@@ -89,6 +89,7 @@ class Backend : public QObject
     Q_PROPERTY(bool reportTool READ reportTool CONSTANT)
     Q_PROPERTY(bool fingerprintSetup READ fingerprintSetup CONSTANT)
     Q_PROPERTY(bool backupTool READ backupTool CONSTANT)
+    Q_PROPERTY(bool agendaTool READ agendaTool CONSTANT)
     Q_PROPERTY(bool snapshotTool READ snapshotTool CONSTANT)
     Q_PROPERTY(int runningSnapshot READ runningSnapshot CONSTANT)
     // The actions that may wait for a password and still run, tag -> what (polkit actions of busAct, omarchy-language of act:
@@ -225,6 +226,12 @@ public:
     // For the unit tests: another program in the place of the installed one. Not reachable from QML.
     void setBackupTool(const QString &program) { m_backupTool = program; }
     static QString backupFixture();
+    // Agenda (ADR-0113): runs a verb of grassfield-agenda (systemguard.h isAgendaCall), in the same way: `request` may hold a password. A
+    // dev session reads `accounts` only (GRASSFIELD_AGENDA_FIXTURE: a canned one).
+    Q_INVOKABLE bool agenda(const QString &verb, const QStringList &args, const QVariantMap &request, const QString &tag);
+    bool agendaTool() const;
+    void setAgendaTool(const QString &program) { m_agendaTool = program; }
+    static QString agendaFixture();
     // Backups > System Snapshots… (ADR-0105): runs a verb of the root helper (systemguard.h snapshotCommand), which asks for an
     // administrator's password, and emits finished(tag, ok, its JSON answer; {"reason":"cancelled"} or "denied" when polkit refused).
     // A pending action of its tag. In a dev session nothing runs: `list` answers GRASSFIELD_SNAPSHOT_FIXTURE when it is set.
@@ -254,6 +261,11 @@ public:
     // Windows › Edit Layouts… (docs/specs/tiling.md TL37): the shell opens the Layout Editor on the active display (`layouts edit`).
     // finished(tag, true, "ok") when it did; "locked" or "unavailable" when it did not, and finished(tag, false, ...) without a shell.
     Q_INVOKABLE void askShellForLayoutEditor(const QString &tag);
+    // Displays › Wireless display (docs/specs/wireless-display.md): the shell opens its panel (`wirelessDisplay open`), or ends the connection
+    // (`wirelessDisplay disconnect`). finished() answers as above.
+    Q_INVOKABLE void askShellForWirelessDisplay(bool on, const QString &tag);
+    // The shell's panel of the phone's camera (docs/specs/phone-camera.md). `use`: "camera" or "documents".
+    Q_INVOKABLE void askShellForPhoneCamera(const QString &use, const QString &tag);
     // Whether a live process holds Omarchy's update lock ($XDG_RUNTIME_DIR/omarchy-update.lock, a flock): read from
     // /proc/locks, never by taking the lock (a test would make `omarchy update` say "already running"). The pane does not
     // wait on an `update-running` answer whose lock nobody holds any more (docs/specs/updates.md U41). False when the file is
@@ -455,9 +467,17 @@ private:
     // is then said for `tag`.
     QStringList shellIpc(const QString &tag, QProcessEnvironment *env);
     QString m_backupTool;
+    QString m_agendaTool;
     QString m_elevator;
     QString m_connectSet; // grassfield-connect-set (ADR-0103 D5)
-    // Runs a program whose answer is JSON whatever its exit status (backup, snapshots): `input` to its standard input, then
+    // What backup and agenda share. `allowed`: the verb and its arguments are Settings'.
+    struct Tool {
+        QString what;
+        QString program;
+        QString fixture;
+    };
+    bool askTool(const Tool &tool, bool allowed, bool query, const QString &verb, const QStringList &args, const QVariantMap &request, const QString &tag, int timeoutMs);
+    // Runs a program whose answer is JSON whatever its exit status (backup, agenda, snapshots): `input` to its standard input, then
     // finished(tag, ok, answer). `pending`: tag is a pending action until then.
     void askProgram(const QString &program, const QStringList &args, const QByteArray &input, const QString &verb, const QString &tag, bool pending, int timeoutMs);
     bool wallpaperAllowed(const QStringList &argv) const;

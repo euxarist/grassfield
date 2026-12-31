@@ -362,7 +362,10 @@ Singleton {
             }
             return;
         }
-        updateProcess.command = Logic.updateCommand(root.updateProgram, kind, ids || [], root.disabledIds);
+        // The agents' programs and the MCP servers they start are third-party processes: inside the shell's unit their memory
+        // counts against grassfield-shell.service's MemoryHigh and can hold the whole shell back, so the updater and all it
+        // starts run in a transient scope of their own (Apps.helperScoped).
+        updateProcess.command = Apps.helperScoped(Logic.updateCommand(root.updateProgram, kind, ids || [], root.disabledIds), "Grassfield Agent Usage update");
         updateProcess.running = true;
     }
 

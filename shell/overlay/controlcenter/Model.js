@@ -172,6 +172,12 @@ function failReasonKey(reason) {
 // The columns of the grid (docs/design-system.md section 12.12).
 const COLUMNS = 4;
 
+// Whether a toggle that can be reached another way (Wireless Display) is shown after `cells` cells of tiles: always on a display with room for
+// one row more, else only in the place beside the last tile, which would have a row of its own.
+function spareTile(cells, roomy) {
+    return roomy === true || cells % COLUMNS === 0;
+}
+
 // How wide the toggles' last tile is after `cells` cells of tiles: what is left of the row they end in, so no hole
 // closes the grid; a row of its own when nothing is left, or one cell only (its state is in words, which take two at least).
 function closingCols(cells) {

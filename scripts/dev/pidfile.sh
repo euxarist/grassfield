@@ -69,8 +69,24 @@ dev_live_pid() { # <file>
   echo "$pid"
 }
 
+# True when <pid> was started by <compositor>, directly or not, and is still in the group and the session that <compositor>
+# leads: stopping the one stops the other. Hyprland may run such a child under its own name. The owner's compositor never
+# is one of them: it does not descend from a nested one.
+dev_own_child() { # <pid> <compositor pid>
+  local p=$1 pgid sid
+  [[ $2 =~ ^[0-9]+$ ]] && (($2 > 1)) || return 1
+  read -r pgid sid < <(ps -o pgid=,sid= -p "$p" 2>/dev/null) || return 1
+  [[ $pgid == "$2" && $sid == "$2" ]] || return 1
+  while [[ $p =~ ^[0-9]+$ ]] && ((p > 1)); do
+    p=$(awk '/^PPid:/ {print $2}' "/proc/$p/status" 2>/dev/null)
+    [[ $p == "$2" ]] && return 0
+  done
+  return 1
+}
+
 # True when <pid> may be signalled (alone or as a process group): it is not a compositor (other than <allowed>), not the
-# group or session of one, and not this script, its group, session or ancestors.
+# group or session of one (other than <allowed> and what it started itself), and not this script, its group, session or
+# ancestors.
 # Fails closed: without ps and pgrep, or when the target cannot be inspected, nothing may be signalled.
 dev_may_signal() { # <pid> [<allowed compositor pid>]
   local target=$1 allowed=${2:-} p hypr comm
@@ -85,6 +101,7 @@ dev_may_signal() { # <pid> [<allowed compositor pid>]
   for hypr in $(pgrep -x Hyprland 2>/dev/null) $(pgrep -x start-hyprland 2>/dev/null) \
     $(hyprctl instances -j 2>/dev/null | jq -r '.[].pid' 2>/dev/null); do
     [[ $hypr == "$allowed" ]] && continue
+    [[ -n $allowed ]] && dev_own_child "$hypr" "$allowed" && continue
     bad[$hypr]=1
     for p in $(ps -o pgid=,sid= -p "$hypr" 2>/dev/null); do bad[$p]=1; done
   done
@@ -97,7 +114,8 @@ dev_may_signal() { # <pid> [<allowed compositor pid>]
   [[ -z ${bad[$target]:-} ]]
 }
 
-# Stops a recorded process (its group when it leads one: started with setsid) and removes the record. A stale record
+# Stops a recorded process (its group when it leads one: started with setsid, and what is left of the group when the
+# process itself has ended) and removes the record. A stale record
 # is removed without signalling anything; a record without a start time (older scripts) is kept and reported.
 dev_stop() { # <file> <name> [<allowed compositor pid>]
   local pid target
@@ -118,8 +136,9 @@ dev_stop() { # <file> <name> [<allowed compositor pid>]
   target=$pid
   [[ $(ps -o pgid= -p "$pid" | tr -d ' ') == "$pid" ]] && target=-$pid
   kill -- "$target" 2>/dev/null
-  for _ in $(seq 1 30); do kill -0 "$pid" 2>/dev/null || break; sleep 0.1; done
-  kill -0 "$pid" 2>/dev/null && kill -9 -- "$target" 2>/dev/null
+  # A group keeps its number for as long as one of its processes is there: what answers is still this group.
+  for _ in $(seq 1 30); do kill -0 -- "$target" 2>/dev/null || break; sleep 0.1; done
+  kill -0 -- "$target" 2>/dev/null && kill -9 -- "$target" 2>/dev/null
   echo "dev: stopped $2 (pid $pid)"
   rm -f "$1" "$1.start"
 }

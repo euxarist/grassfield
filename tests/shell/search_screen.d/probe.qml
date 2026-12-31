@@ -134,6 +134,9 @@ ShellRoot {
         chosen("Snail water", 0, () => {
             search.setQuery("what is it");
             search.activateSelected(false);
+            check("nothing goes before the text could be read", search.question === null && search.details.length === 1);
+            search.detailSince = 0; // it was
+            search.activateSelected(false);
             when("the first words", () => search.detail.text === "Un lac", () => {
                 search.setQuery("what is it no");
                 check("typing goes back to the text and ends the question", search.details.length === 1 && search.detail.id === "screen" && search.question === null && ids() === "ask");

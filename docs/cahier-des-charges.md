@@ -38,6 +38,11 @@
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-166)** : les seuils du démarrage, d'un clic et de la batterie (§ 10).
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-167)** : continuer sur le téléphone la page du navigateur de l'ordinateur (§ 6.16, R-6.16.9).
 - **Décision du propriétaire du 29 décembre 2026 (§ 13, Q-168)** : appeler depuis l'ordinateur, avec son téléphone (§ 6.16, R-6.16.10).
+- **Décisions du propriétaire du 30 décembre 2026 (§ 13, Q-170, Q-171 et Q-173)** : ce que fait le capot fermé, au choix de la personne (§ 6.14, R-6.14.13) ; la vitesse de charge en watts (§ 6.14, R-6.14.14) ; une app Téléphone, avec un clavier pour composer un numéro (§ 6.16, R-6.16.11).
+- **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-174)** : ses neuf idées entrent dans la même candidate que le capot, l'app Téléphone et la vitesse de charge. Chaque idée ajoute ses règles ici avec son code.
+- **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-175)** : les codes à usage unique dans l'app Mots de passe, dans la rc22.
+- **30 décembre 2026** : les clés d'accès dans les navigateurs (§ 6.21, ADR-0117), une des neuf idées de Q-174.
+- **30 décembre 2026** : les mots de passe d'un appareil à l'autre, par un fichier KeePass que la personne choisit (§ 6.20, R-6.20.7, ADR-0120), demandés avec Q-174.
 - **Nouvelles règles** : R-0.5 et R-0.6 (documents, langue), R-4.1.8 (fenêtre active), R-4.2.8 (attention sans saut), R-4.8.5 (lexique), § 4.9 (icônes), § 5.5 (couleurs), R-7.7 (gestes), R-8.5 et R-8.6 (textes longs, sombre complet), § 6.9 à 6.12 (écrans ajoutés).
 - **Valeurs chiffrées** : recette de la Brume, échelle typographique, mouvements, Dock et capsule. Elles sont dans `docs/design-system.md` et `design-tokens.json`.
 - **Test D1a défini précisément** (§ 11) et déjà passé par les jetons livrés : 181 couleurs, aucune à moins de ΔE 9.
@@ -395,6 +400,7 @@ Après une mise à jour, une fenêtre présente les notes signées de `grassfiel
 ### 6.12 Bureau et widgets
 - Les icônes du bureau ont des libellés lisibles sur tout fond : sombres sur un fond clair, blancs sur un fond sombre, selon la luminance du fond.
 - Les widgets sont en Brume (classe panneau), en trois tailles.
+- Un widget répond là où il est (Q-174) : les tâches se cochent, le calendrier ouvre un jour, la batterie allume le mode économie d’énergie, la météo passe des heures aux jours suivants, le système en grande taille montre aussi le stockage et mène à Activité (R-6.19.9).
 - Les widgets tiers ne sont pas dans la v1.
 
 ### 6.13 Fichiers et Regard
@@ -442,6 +448,8 @@ Fichiers est le gestionnaire de fichiers de la session. Regard montre un éléme
 - **R-6.14.10** **Présentation** : retrouver le pointeur, montrer les clics, annoter l'écran.
 - **R-6.14.11** **Clavier** : raccourcis modifiables, touches de modification permutables, aide-mémoire des raccourcis (revue R12). Verrouiller, Arrêter une app et l'arrêt d'un enregistrement gardent toujours leur touche.
 - **R-6.14.12** **Aucun outil ne lit toutes les frappes.** Pas de remappage libre des touches, pas de menu d'accents sur une touche tenue : la touche Compose est là pour les accents.
+- **R-6.14.13** **Capot fermé** (Réglages › Batterie) : mettre en veille ou rester allumé, un choix sur batterie et un sur secteur. Tant que rien n'est choisi, le système décide comme avant et Réglages montre ce qu'il fait : la veille sur batterie, rester allumé sur secteur (Omarchy). La session se verrouille dans les deux cas. Sur batterie, un ordinateur resté allumé dort quand même après le délai d'inactivité choisi ; sur secteur, il reste allumé, sauf si la veille automatique y est permise. Débranché capot fermé, il dort, sauf si « Sur batterie » dit de rester allumé. Le choix ne vaut que pour la session affichée, pas pour l'écran de connexion. Avec un écran externe, rien ne change : l'ordinateur reste allumé et utilisable (Q-170).
+- **R-6.14.14** **Vitesse de charge** : pendant la charge, la puissance qui entre dans la batterie, en watts entiers, dans le menu de la batterie (« En charge : 45 W ») et sur la ligne « Charge » de Réglages › Batterie. C'est la puissance reçue par la batterie, pas celle du chargeur. Une batterie qui ne la donne pas ne montre rien : jamais « 0 W » (Q-173).
 
 ### 6.15 Demander, Dire et Agir (ADR-0094)
 Grassfield utilise les modèles et les agents que la personne a déjà : Ollama, Claude Code, Codex. Il n'en installe aucun et ne garde aucune clé. **Le modèle propose, seule la personne lance** (Q-81).
@@ -473,6 +481,7 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.16.8** Ajouter un téléphone se fait sans connaître le nom d'aucune app : trois étapes dessinées, un code que l'appareil photo lit, et le téléphone qui apparaît sous les étapes dès qu'il est trouvé. Les dessins sont ceux de Grassfield, jamais l'écran d'un fabricant.
 - **R-6.16.9** **Une page se continue sur l'autre appareil**, dans les deux sens et avec le navigateur que la personne a choisi de chaque côté (Q-167, ADR-0110). Une page à la fois, sur une commande : rien n'est lu avant, rien n'est noté. La page que le navigateur dit privée reste où elle est, et la personne le sait.
 - **R-6.16.10** **On appelle depuis l'ordinateur, avec son téléphone** : un nom ou un numéro dans la recherche, ou la personne d'une conversation de Messages (Q-168, ADR-0111). Rien n'appelle par surprise : Entrée ne lance un appel que si la personne l'a demandé par un mot (« appeler Ewa ») ou l'a choisi. Seul un numéro part, jamais un code. L'appel se voit dans la barre de menus dès que le téléphone l'annonce, et son son vient ici.
+- **R-6.16.11** **Une app Téléphone** compose un numéro, avec ses touches ou le clavier, ou trouve un contact par son nom, et le téléphone relié appelle. L'appel lui-même est dans la barre de menus, comme tous les autres. Elle ne garde aucune liste d'appels. Les codes en `*` et `#`, qui changent les réglages d'une ligne, se tapent sur le téléphone (Q-171, ADR-0112).
 
 ### 6.17 Les logiciels depuis le terminal : `grassland` (ADR-0108)
 
@@ -488,6 +497,94 @@ Décisions Q-131 à Q-139, ADR-0103.
 - **R-6.17.8** **Un seul moteur** : la commande et le Store partagent leurs sources, leurs réglages et leurs vérifications.
 - **R-6.17.9** **Rien hors de la session Grassfield** : l'aide pour une commande absente et la réponse à `dnf` ne touchent pas à la session Omarchy.
 - **R-6.17.10** La forme suit les règles communes : français complet, aucune information par la couleur seule, la ligne d'horizon pour la progression, toujours avec un nombre.
+
+### 6.18 Les profils et les groupes de travail (ADR-0115)
+
+*Ajouté* (Q-174) : l'ordinateur prend la forme de ce qu'on fait, et la rend ensuite. Le détail est dans `docs/specs/profiles.md`.
+
+- **R-6.18.1** **Un profil change plusieurs choses d'un coup** : Calme et les apps qu'il laisse passer, l'apparence, le fond d'écran, le Dock, « Rester éveillé », les fenêtres par groupe de travail, une Mise en place. Quatre sont fournis : Travail, Développement, Réunion, Personnel. On en ajoute et on les change dans Réglages › Profils ; on en choisit un dans les Réglages rapides ou la recherche.
+- **R-6.18.2** **Tout revient à la fin.** Ce que la personne a changé pendant le profil est son choix et reste. Le Dock arrangé pendant un profil appartient au profil.
+- **R-6.18.3** **Il peut démarrer seul**, si la personne le demande pour ce profil : à des heures, sur un réseau, quand la caméra sert, pendant une réunion de l'agenda. Aucun ne démarre seul d'origine.
+- **R-6.18.4** **La personne a le dernier mot.** Un profil qu'elle éteint ne revient pas tant que dure ce qui l'avait lancé. Démarré seul, il n'ouvre aucune app et ne déplace aucune fenêtre déjà là.
+- **R-6.18.5** Rien ne commence ni ne finit quand la session est verrouillée.
+- **R-6.18.6** **Les fenêtres par groupe de travail.** Une nouvelle fenêtre s'ouvre sur le bureau de son groupe : Développement, Administration, Communication, Recherche, Création, Loisirs. Éteint d'origine. Ce bureau naît avec la première fenêtre et part avec la dernière, sauf si la personne l'a renommé.
+- **R-6.18.7** **La règle se lit et se corrige.** Le groupe vient de ce que l'app dit d'elle-même ; le choix de la personne passe devant (Réglages › Fenêtres). Une app sans groupe reste où elle s'ouvre. Aucun titre ni contenu n'est lu.
+- **R-6.18.8** **Une fois pour toutes les fenêtres** : la recherche a « Trier les fenêtres par groupe de travail », et l'annule.
+
+### 6.19 Agenda, tâches et point du jour (ADR-0113, ADR-0116)
+
+*Ajouté* (Q-174) : les événements de la personne, là où elle les a déjà. Le détail est dans `docs/specs/agenda.md`, `docs/specs/tasks.md` et `docs/specs/day.md`.
+
+- **R-6.19.1** **Grassfield lit, il n'écrit pas.** Un événement se crée et se change dans l'app de son calendrier.
+- **R-6.19.2** **Éteint d'origine.** Sans compte, rien ne tourne et aucun serveur n'est interrogé. Il n'y a jamais de service en attente : un programme lit, répond et se termine.
+- **R-6.19.3** **Chacun garde son calendrier** : Google, iCloud, Nextcloud, Outlook, un autre serveur, une adresse ou un fichier. L'interface dit, pour chacun, quoi saisir et où le trouver.
+- **R-6.19.4** **Un mot de passe ne va qu'au serveur que la personne a nommé**, toujours chiffré. Lui et l'adresse secrète d'un calendrier sont dans le Coffre, et nulle part ailleurs.
+- **R-6.19.5** **On garde le moins possible** : le titre, le lieu, l'heure, la réponse de la personne et l'adresse de la réunion, pour les calendriers cochés. Jamais la description, ni les adresses des autres.
+- **R-6.19.6** **Une panne ne vide rien.** Les derniers événements restent, avec l'heure de leur lecture, et la page dit ce qui ne va pas et quoi faire.
+- **R-6.19.7** **Rien ne surprend** : une lecture que personne n'a demandée ne fait jamais demander le Coffre, et n'insiste pas avec un mot de passe refusé.
+- **R-6.19.8** On ne propose de rejoindre une réunion que par un service connu : n'importe qui peut envoyer une invitation.
+- **R-6.19.9** **Les tâches sont à la personne**, sur cet ordinateur seulement : dans la recherche (« tâche appeler Awa demain »), sur le bureau, dans le Fil. On les coche, on les ajoute et on les change là où on les voit. Un jour peut leur être donné ; aucune n'expire. Un widget agit par ses propres commandes et ouvre le reste dans une petite fenêtre au même endroit ; le calendrier montre les jours occupés et ouvre un jour.
+- **R-6.19.10** **Le point du jour** (ADR-0116) dit l'essentiel en quelques phrases : la réunion en cours, ce qui vient, les tâches qui pressent, la météo si la personne l'affiche déjà ; le soir, ce qui est fait et comment commence demain. Une carte en haut du Fil, qu'on replie jusqu'au lendemain. Sans rien à dire, elle n'est pas là.
+- **R-6.19.11** **Des règles l'écrivent**, sur cet ordinateur. Il ne demande rien de plus que ce que la personne a déjà donné, et n'invente rien.
+- **R-6.19.12** **Un modèle de cet ordinateur peut le dire en peu de mots**, seulement quand la personne le demande, depuis la vue qui montre le texte entier. Jamais de lui-même, jamais par un service d'Internet.
+- **R-6.19.13** **Les avis sont peu nombreux** : un par matin si la personne le veut (éteint d'origine), un avant chaque événement (dix minutes, réglable, ou jamais), avec « Rejoindre » pour une réunion. Calme les retient comme les autres.
+
+### 6.20 Mots de passe (ADR-0114)
+
+*Ajouté* : une app pour voir, corriger, créer et transporter les mots de passe que Sanaga enregistre et remplit. Ils sont et restent dans le Coffre. Le détail est dans `docs/specs/passwords.md`.
+
+- **R-6.20.1** **Une seule place : le Coffre.** L'app ne garde rien à elle : ce qu'on y ajoute ou modifie est ce que Sanaga remplit, et ce que Sanaga enregistre y paraît. Seuls les mots de passe des sites et des emplacements réseau sont listés ; les secrets propres à Sanaga et ceux des autres apps ne le sont jamais.
+- **R-6.20.2** **Rien ne se montre sans une confirmation.** Afficher, copier, modifier ou exporter un mot de passe demande d'abord le mot de passe de la session, dans la feuille d'authentification de Grassfield. L'app ne le voit pas. Un export a sa propre question, posée à chaque fois, qui dit que c'en est un ; le fichier partagé entre appareils (R-6.20.7) a la sienne, posée à chaque fois elle aussi : pour l'activer, l'arrêter ou voir le mot de passe de ce fichier. Refusée, fermée ou impossible, la confirmation ne donne rien, et la fenêtre le dit.
+- **R-6.20.3** **Affiché peu de temps.** Trente secondes au plus, et jamais dans une fenêtre qui n'a plus le clavier ni dans une session verrouillée. La copie est marquée pour que l'historique ne la garde pas, et quitte le presse-papiers après une minute.
+- **R-6.20.4** **La liste ne contient aucun mot de passe**, et la fenêtre est noire dans une capture ou un partage d'écran.
+- **R-6.20.5** **Un générateur** propose un mot de passe : une longueur, des symboles ou non, le hasard du système.
+- **R-6.20.6** **Facile à deviner, utilisé pour plusieurs sites** : l'app le dit quand on le lui demande, après la confirmation, par un calcul fait ici, jamais écrit et jamais envoyé.
+- **R-6.20.7** **Aucun réseau.** Ni icône de site, ni recherche de fuite, ni synchronisation cachée, ni serveur à nous. D'un appareil à l'autre, les mots de passe des sites passent par **un fichier KeePass que la personne choisit**, dans un dossier que ses propres programmes transportent déjà. Désactivé au départ ; l'activer comme l'arrêter demande la confirmation. Rien de ce qu'une autre app a mis dans ce fichier n'est perdu, une version remplacée reste dans son historique, et une disparition en nombre attend une réponse. Un Coffre refait ou une version plus ancienne du fichier remise à sa place n'effacent rien, et ce qu'un navigateur enregistre pendant ce temps reste. Fermée, l'app ne regarde ce fichier que dans une session ouverte, sans jamais rien demander (ADR-0120).
+- **R-6.20.8** **Importer** un fichier CSV d'un navigateur ou de Bitwarden montre d'abord ce qui sera ajouté, modifié ou laissé, puis propose de mettre à la corbeille ce fichier, qui contient les mots de passe en clair. **Exporter** le dit avant d'écrire.
+- **R-6.20.9** **Une liste vide dit comment elle se remplit**, et un Coffre verrouillé s'ouvre par un seul bouton.
+
+### 6.21 Clés d'accès (ADR-0117)
+
+*Ajouté* (Q-174) : se connecter à un site avec une clé d'accès (« passkey ») à la place d'un mot de passe, dans Chromium, Firefox et les navigateurs qui en viennent. Le détail est dans `docs/specs/passkeys.md`.
+
+- **R-6.21.1** **Désactivé par défaut.** Désactivé, il n'y a ni processus, ni appareil, ni mémoire prise.
+- **R-6.21.2** **Rien à installer dans le navigateur.** Grassfield se présente à lui comme une clé de sécurité, et ne peut se présenter comme rien d'autre : ni clavier, ni souris.
+- **R-6.21.3** **Les clés sont dans le Coffre**, et seulement là. Aucune n'est montrée, écrite ailleurs ou envoyée.
+- **R-6.21.4** **Chaque création et chaque connexion se demandent**, puis se prouvent : la fenêtre dit le site et le compte, et la personne donne son mot de passe ou son empreinte. Rien n'est gardé pour la fois suivante.
+- **R-6.21.5** **Sans oui, rien n'est signé** : session verrouillée, fenêtre fermée, preuve refusée, temps écoulé.
+- **R-6.21.6** **Le site se lit en entier**, tel que le navigateur le nomme. Une lettre d'un autre alphabet se voit. Ce qu'un site écrit n'est que du texte.
+- **R-6.21.7** **Une seule question à la fois.** Une demande qui se répète après des refus attend, de plus en plus longtemps.
+- **R-6.21.8** **Un site n'apprend pas ce que la personne n'a pas vu** : qu'une clé d'accès existe ici se dit au site après la personne, jamais avant.
+- **R-6.21.9** **La personne reste maîtresse de ses clés** : elle les voit, les nomme et les oublie. Grassfield dit ce que perdre l'ordinateur ferait perdre, et conseille un autre moyen de connexion.
+- **R-6.21.10** Une vraie clé de sécurité ou le téléphone restent utilisables à côté.
+
+### 6.23 Écran sans fil (ADR-0118)
+
+*Ajouté* (Q-174) : montrer l'image de l'ordinateur sur un téléviseur, sans câble. Le détail est dans `docs/specs/wireless-display.md`.
+
+- **R-6.23.1** **Étendre ou recopier.** On choisit un téléviseur dans une liste, puis ce qu'il montre : un écran de plus, à droite des autres, ou l'image de l'écran qu'on regarde. Seuls les appareils capables de montrer un écran sont dans la liste.
+- **R-6.23.2** **Éteint, rien ne tourne** : ni recherche sur le réseau, ni port, ni programme. On ne cherche que panneau ouvert ; un programme ne travaille que pendant une connexion.
+- **R-6.23.3** **Tout est rendu à la fin** : demandée, ratée, téléviseur éteint, programme en panne, shell relancé, session fermée. L'écran de plus disparaît, et ses fenêtres reviennent sur les autres.
+- **R-6.23.4** **Un seul clic suffit, et il ne vaut qu'une fois.** L'écran choisi dans notre panneau n'est pas redemandé par la fenêtre de partage. Au moindre doute sur qui demande, cette fenêtre s'ouvre et attend la personne.
+- **R-6.23.5** **On le voit tant que cela dure** : l'indicateur de partage et l'activité en cours de la barre des menus, avec « Déconnecter ».
+- **R-6.23.6** **Des mots honnêtes** : l'image arrive avec un peu de retard ; c'est fait pour un film ou des diapositives, pas pour un jeu. Un échec dit pourquoi, et quoi faire.
+- **R-6.23.7** **Le programme qui parle aux téléviseurs s'installe si on le veut**, depuis Réglages, comme les autres programmes facultatifs. Il est derrière un seul service, pour qu'on puisse en changer.
+- **R-6.23.8** Grassfield n'ouvre pas le pare-feu de lui-même : quand un téléviseur AirPlay en a besoin, le panneau dit quels ports ouvrir, au réseau local seulement.
+- **R-6.23.9** Miracast attend un essai sur de vrais appareils ; il viendra derrière le même service.
+
+### 6.24 Le téléphone comme caméra (ADR-0119)
+
+*Ajouté* (Q-174) : la caméra du téléphone sert de webcam, de seconde caméra ou de numériseur de documents. Le détail est dans `docs/specs/phone-camera.md`.
+
+- **R-6.24.1** **N'importe quel téléphone qui a un navigateur**, iPhone compris, sans rien installer : l'ordinateur montre un code, le téléphone ouvre la page que l'ordinateur sert lui-même. Un téléphone déjà associé dans Connect la reçoit d'un clic.
+- **R-6.24.2** **Rien ne quitte le réseau de la maison.** Les images vont du téléphone à l'ordinateur, chiffrées, sans service entre les deux.
+- **R-6.24.3** **Rien n'écoute quand ce n'est pas utilisé.** Le programme commence à la demande de la personne et finit seul. Le verrouillage l'arrête, et rien ne commence dans une session verrouillée.
+- **R-6.24.4** **Un code, un téléphone, quelques minutes.** Sans le code, l'ordinateur ne montre rien et ne prend rien.
+- **R-6.24.5** **On dit d'avance ce que le téléphone dira** : il ne connaît pas cet ordinateur et avertit une fois. Le panneau l'explique avec les mots de l'iPhone et d'Android, et conseille un réseau de confiance.
+- **R-6.24.6** **Une caméra parmi les autres**, à côté de celle de l'ordinateur, sous un nom clair. Quand toutes les apps ne la voient pas, le panneau le dit et donne ce qu'il faut faire une fois.
+- **R-6.24.7** **Ce qui est allumé se voit** : la barre des menus le montre avec « Arrêter », et le téléphone aussi. L'écran du téléphone n'envoie rien avant que la personne démarre la caméra.
+- **R-6.24.8** **Les images de la caméra ne sont jamais enregistrées.** Les documents vont dans Téléchargements, en un PDF ou en images, sous un nom nouveau, sans remplacer un fichier ; un avis les montre. Le lieu écrit dans une photo n'y arrive pas.
+- **R-6.24.9** **Pas de redressement ici** : l'outil de numérisation du téléphone le fait, et la page accepte son fichier.
 
 ---
 
@@ -807,6 +904,12 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-167 | 29 déc. | Continuer une page sur le téléphone | **« Continuer sur “Pixel 9” » pour la page de n'importe quel navigateur**, vers le navigateur par défaut du téléphone, et dans la 1.0. Demande du propriétaire, seconde exception à Q-163. Sans extension : le navigateur donne l'adresse par ses propres touches, à la demande seulement ; la page que le navigateur dit privée ne part pas (R-6.16.9, ADR-0110). |
 | Q-168 | 29 déc. | Appeler depuis l'ordinateur | **Un appel se lance depuis l'ordinateur**, avec le téléphone relié : dans la recherche, par un nom ou un numéro, et dans Messages. Demande du propriétaire, troisième exception à Q-163. Les appels du téléphone lui-même ; ceux de WhatsApp ou de Telegram se prennent ici, et se lancent dans leur app (R-6.16.10, ADR-0111). |
 | Q-169 | 29 déc. | La barre de menus en apparence sombre | **La bande est sombre sur tout fond d'écran** quand l'apparence est sombre ; en apparence claire, son ton suit toujours le fond d'écran sous la barre. Un diaporama ne fait plus passer la barre du sombre au clair. La barre reste transparente par défaut (Q-19), et la bande apparaît dans les mêmes cas (§ 6.1, n° 285). |
+| Q-170 | 30 déc. | Le capot fermé | **Un réglage dans Réglages › Batterie** : « Mettre en veille » ou « Rester allumé », sur batterie et sur secteur. Demande du propriétaire, quatrième exception à Q-163. Le verrouillage n'est pas un choix : un capot fermé verrouille toujours (R-6.14.13, ADR-0010, modification du 30 décembre). |
+| Q-171 | 30 déc. | Composer un numéro | **Une app Téléphone**, avec un clavier, à côté de la recherche et de Messages (Q-168). Demande du propriétaire, cinquième exception à Q-163. Elle n'apparaît que si Connect est activé (R-6.16.11, ADR-0112). |
+| Q-172 | 30 déc. | Neuf idées de plus | Notées le matin pour après la 1.0, puis décidées le jour même : **Q-174**. |
+| Q-173 | 30 déc. | La vitesse de charge | **En watts, dans le menu de la batterie et dans Réglages › Batterie**, pendant la charge seulement. Demande du propriétaire, sixième exception à Q-163 (R-6.14.14). |
+| Q-174 | 30 déc. | Les neuf idées, et quand | **Toutes, dans une seule candidate**, avec le capot (Q-170), l'app Téléphone (Q-171) et la vitesse de charge (Q-173) : profils ; fenêtres par groupes de travail ; widgets avec lesquels on agit ; clavier et souris partagés ; mots de passe ; fichiers entre appareils ; écran externe sans fil ; téléphone comme caméra et scanner ; point du jour. Décision du propriétaire, septième exception à Q-163. La rc21 n'est pas étiquetée avant qu'ils y soient. Une partie que le matériel ou un tiers empêche est dite dans les notes, jamais annoncée comme faite (`docs/release/1.0-plan.md`, § 5). |
+| Q-175 | 30 déc. | Les codes à usage unique | **Dans l'app Mots de passe, dans la rc22** : elle donne aussi les codes à six chiffres que les sites demandent après le mot de passe. Demande du propriétaire, huitième exception à Q-163. Les règles s'ajoutent au § 6.20 avec le code. |
 
 Toutes les questions de direction sont tranchées.
 

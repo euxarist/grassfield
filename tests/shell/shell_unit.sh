@@ -19,6 +19,9 @@ check test "$exec_line" = "ExecStart=/usr/bin/qs -n -p $SYSTEM_PATH"
 # process alive under a relaunched child).
 desc="Quickshell's crash handler is off (Environment=QS_DISABLE_CRASH_HANDLER=1): a crash ends the process and systemd restarts it"
 check grep -qx 'Environment=QS_DISABLE_CRASH_HANDLER=1' "$unit"
+# Q-164: with Qt's own 100 ms, the surfaces of a slow computer draw each other late without end, with nothing to draw.
+desc="a frame that comes late does not make the shell draw everything again (Environment=QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=2000)"
+check grep -qx 'Environment=QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=2000' "$unit"
 # The opus delta review of 122f8d67 (MAJOR): this process hosts the polkit agent and the secret sheets; its core would keep
 # their passwords in a user-readable file.
 desc="no core file (LimitCORE=0, once): a crash is logged in the journal, its memory never stored"

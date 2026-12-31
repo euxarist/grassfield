@@ -163,6 +163,12 @@ Singleton {
     readonly property int calmUntil: store.calmUntil
     readonly property string calmDays: store.calmDays
     readonly property var calmAllowedApps: store.calmAllowedApps
+    readonly property bool dayCard: store.dayCard
+    readonly property bool dayNotice: store.dayNotice
+    readonly property int dayAt: store.dayAt
+    readonly property int dayMeetings: store.dayMeetings
+    readonly property string profilesActive: store.profilesActive
+    readonly property var profilesList: store.profilesList
     readonly property string notificationsPreviews: store.notificationsPreviews
     readonly property var notificationsAppPreviews: store.notificationsAppPreviews
     readonly property var notificationsAppStyles: store.notificationsAppStyles
@@ -190,6 +196,9 @@ Singleton {
     readonly property string lockMessage: store.lockMessage
     readonly property bool energyPreventSleep: store.energyPreventSleep
     readonly property int energyBatterySleepMinutes: store.energyBatterySleepMinutes
+    // Closing the lid, by power source: "sleep" or "stay" (LidChoice).
+    readonly property string energyLidOnBattery: store.energyLidOnBattery
+    readonly property string energyLidOnPower: store.energyLidOnPower
     readonly property bool searchShowApps: store.searchShowApps
     readonly property bool searchShowDocuments: store.searchShowDocuments
     readonly property bool searchShowRecents: store.searchShowRecents
@@ -237,6 +246,8 @@ Singleton {
     readonly property var desktopNames: store.desktopNames
     readonly property var windowLayouts: store.windowLayouts
     readonly property var windowSets: store.windowSets
+    readonly property bool windowsGroupsAuto: store.windowsGroupsAuto
+    readonly property var windowsGroupsApps: store.windowsGroupsApps
     readonly property var activeLayoutsDisplays: store.activeLayoutsDisplays
     readonly property var activeLayoutsDesktops: store.activeLayoutsDesktops
     // The remembered choices of the main display (ui/Grassfield/Ui/DisplayRole.js); services/MainDisplay.qml resolves them.
@@ -464,6 +475,18 @@ Singleton {
 
     function setFolderColor(value: string): void {
         store.setFolderColor(value);
+    }
+
+    function setWallpaperChoice(choice: var): void {
+        store.setWallpaperChoice(choice);
+    }
+
+    function setProfilesActive(id: string): void {
+        store.setProfilesActive(id);
+    }
+
+    function setWindowsGroupsAuto(value: bool): void {
+        store.setWindowsGroupsAuto(value);
     }
 
     function setCalmOn(value: bool): void {

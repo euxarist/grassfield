@@ -288,6 +288,11 @@ part_three() {
   is "a file that is not a sheet is the person's to replace" "$(gb sheet "$t/stick/letter.txt" | jq -r .ok)" true
   { echo "of the kitchen"; cat "$t/stick/letter.txt"; } >"$t/stick/changed.txt"
   is "a sheet that was changed by hand is not written over" "$(gb sheet "$t/stick/changed.txt" | jq -r .reason) $(head -1 "$t/stick/changed.txt")" "othersheet of the kitchen"
+  # Another program's password in it alone, which only its own form tells; then the spaces that set its lines in, lost in a mail.
+  sed -i "s/$(key "$id")/their own words/" "$t/stick/changed.txt"
+  is "nor one with a password of another program alone" "$(gb sheet "$t/stick/changed.txt" | jq -r .reason) $(grep -c "their own words" "$t/stick/changed.txt")" "othersheet 1"
+  sed 's/^ *//' "$t/stick/letter.txt" >"$t/stick/changed.txt"
+  is "nor one whose lines lost their spaces" "$(gb sheet "$t/stick/changed.txt" | jq -r .reason)" othersheet
   rm "$t/stick/changed.txt"
   chmod 000 "$t/stick/letter.txt"
   is "one that cannot be read stays" "$(gb sheet "$t/stick/letter.txt" | jq -r .reason)" readonly
@@ -387,6 +392,8 @@ part_three() {
   is "then both" "$(json '[.destinations[].lastResult] | join(" ")')" "ok ok"
   is "a third one takes the key of ours, and its sheet" "$(a=$(gb setup <<<"$(folder far)"); jq -r .sheet <<<"$a"; key "$(jq -r .id <<<"$a")")" "true"$'\n'"$key"
   is "a sheet that has both is not written over by one that has one" "$(gb remove "$id" >/dev/null; gb sheet "$t/cleo.txt" | jq -r .reason)" othersheet
+  sed 's/^    my own words 1$/my own words 1/' "$t/cleo.txt" >"$t/cleo2.txt"
+  is "nor when the line of the other password alone lost its spaces" "$(gb sheet "$t/cleo2.txt" | jq -r .reason) $(grep -c "^my own words 1$" "$t/cleo2.txt")" "othersheet 1"
   mkdir -p "$t/thirty"
   RESTIC_PASSWORD=abcdefghjk0123456789mnpqrstvwx "$restic" -q -r "$t/thirty/restic" init
   is "a password of the form of our keys is tried as it was typed" \

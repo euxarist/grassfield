@@ -3,7 +3,7 @@
 # interpreter against a stub of Hyprland's `hl` table, binds every shell key to Hyprland's `event` dispatcher
 # (`gfkey/1 <target> <function> [argument...]` on socket2, read by shell/platform/shortcuts) and no shell key starts a
 # process any more, but two that must work with the UI process dead: the lock key (a `qs ipc` call to the security process, with
-# its stand-in) and Log Out (the System menu, else the session's end; ADR-0112 decision 11); the Overview and Apps gestures send their progress (begin, updates of at least 1 %, an end that says
+# its stand-in) and Log Out (the System menu, else the session's end; ADR-0121 decision 11); the Overview and Apps gestures send their progress (begin, updates of at least 1 %, an end that says
 # commit or back); a Hyprland without the event dispatcher gets the `qs ipc` path of before. Whether Hyprland delivers the
 # event is the owner's real-session check. Needs `lua`.
 set -euo pipefail

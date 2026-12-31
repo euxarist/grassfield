@@ -1520,7 +1520,7 @@ Goal: no input a process reads from the system, a file or another process can cr
   installed Hyprland, data; `coredumpctl` is the fallback); if so it loads nothing, writes why in the runtime note, and
   the shell posts "The compositor extension was turned off after a crash" with "Turn On Again" (Settings > Desktop &
   Dock > Windows). One login without the extension, never a silent permanent loss.
-  *As built (2026-12-30, ST-L01 of the stability audit, ADR-0112):* `grassfield-login` reads the report once the session has
+  *As built (2026-12-30, ST-L01 of the stability audit, ADR-0121):* `grassfield-login` reads the report once the session has
   ended and leaves its finding in `~/.local/state/grassfield/login-compositor-crash`, which `compositor.lua` and
   `grassfield-compositor-rebuild --status` read (not the runtime note); only a frame of the backtrace counts, since every
   report lists the loaded plugins; `coredumpctl` is not used; the notice's click turns it on again (no row in Settings).

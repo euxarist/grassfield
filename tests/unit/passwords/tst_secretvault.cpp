@@ -1,0 +1,158 @@
+// The Vault through libsecret, against the gnome-keyring of tests/integration/passwords_vault.sh: a throwaway one on a private bus, in which that script put,
+// with secret-tool as Sanaga does, two logins and secrets that are not to be listed. Skipped anywhere else: never a person's own Vault.
+#include "secretvault.h"
+
+#include <QCoreApplication>
+#include <QElapsedTimer>
+
+#include <gtest/gtest.h>
+
+using namespace passwords;
+using Result = Vault::Result;
+
+namespace {
+QString s(const char *text)
+{
+    return QString::fromUtf8(text);
+}
+void wait(const bool &done)
+{
+    QElapsedTimer clock;
+    clock.start();
+    while (!done && clock.elapsed() < 10000)
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    ASSERT_TRUE(done);
+}
+} // namespace
+
+class RealVault : public testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        if (qgetenv("GF_TEST_KEYRING") != "1")
+            GTEST_SKIP() << "run by tests/integration/passwords_vault.sh";
+    }
+    QList<Entry> list(bool *locked = nullptr)
+    {
+        QList<Entry> out;
+        bool done = false;
+        vault.list(searches(), [&](Result result, const Vault::Contents &contents) {
+            EXPECT_EQ(result, Result::Ok);
+            for (const Item &item : contents.items) {
+                Entry entry;
+                if (entryOf(item, &entry))
+                    out.append(entry);
+            }
+            if (locked)
+                *locked = contents.locked;
+            done = true;
+        });
+        wait(done);
+        return out;
+    }
+    // The four that Sanaga writes: gnome-keyring adds the name of its own kind (xdg:schema) to an item it writes again.
+    static Attributes four(Attributes attributes)
+    {
+        attributes.remove(s("xdg:schema"));
+        return attributes;
+    }
+    Entry find(const char *site, const char *user)
+    {
+        for (const Entry &entry : list()) {
+            if (entry.site == s(site) && entry.user == s(user))
+                return entry;
+        }
+        return {};
+    }
+    template <typename Call>
+    Result run(Call call)
+    {
+        bool done = false;
+        Result out = Result::Failed;
+        call([&](Result result) {
+            out = result;
+            done = true;
+        });
+        wait(done);
+        return out;
+    }
+    QByteArray secret(const QString &id, Result expected = Result::Ok)
+    {
+        bool done = false;
+        QByteArray out;
+        vault.secret(id, [&](Result result, const QByteArray &secret) {
+            EXPECT_EQ(result, expected);
+            out = secret;
+            done = true;
+        });
+        wait(done);
+        return out;
+    }
+
+    SecretVault vault;
+};
+
+TEST_F(RealVault, ListsReadsChangesAddsAndRemoves)
+{
+    bool locked = true;
+    QStringList sites;
+    for (const Entry &entry : list(&locked)) {
+        sites.append(entry.kind + QLatin1Char(' ') + entry.site + QLatin1Char(' ') + entry.user + QLatin1Char(' ') + entry.profile);
+        EXPECT_GT(entry.changed, 1700000000);
+        EXPECT_GT(entry.made, 1700000000);
+    }
+    sites.sort();
+    EXPECT_FALSE(locked);
+    EXPECT_EQ(sites, (QStringList{s("login https://example.com ana "), s("login https://example.com ana work"), s("network smb://nas.local ana ")}));
+
+    const Entry before = find("https://example.com", "ana");
+    EXPECT_TRUE((QList<QByteArray>{"main-secret ☀", "work-secret"}).contains(secret(before.id)));
+
+    // The password alone: the same item, the same attributes.
+    EXPECT_EQ(run([&](auto done) { vault.setSecret(before.id, "changed ☀", done); }), Result::Ok);
+    const Entry after = find("https://example.com", "ana");
+    EXPECT_EQ(after.id, before.id);
+    EXPECT_EQ(four(after.attributes), four(before.attributes));
+    EXPECT_EQ(four(after.attributes).size(), 4);
+    EXPECT_EQ(secret(before.id), QByteArray("changed ☀"));
+    EXPECT_EQ(after.made, before.made);
+    // As a browser saves it, by its attributes: still the item that was made then.
+    EXPECT_EQ(run([&](auto done) { vault.add(loginLabel(before.attributes), before.attributes, "changed ☀", done); }), Result::Ok);
+    bool looked = false;
+    loginsNow(&vault, before.profile, before.site, before.user, [&](Result result, const QList<Entry> &found) {
+        EXPECT_EQ(result, Result::Ok);
+        ASSERT_EQ(found.size(), 1);
+        EXPECT_EQ(found.at(0).id, before.id);
+        EXPECT_EQ(found.at(0).made, before.made);
+        EXPECT_GE(found.at(0).changed, after.changed);
+        looked = true;
+    });
+    wait(looked);
+
+    // One that is added is found by the script as Sanaga looks for it.
+    const Attributes added = loginAttributes(s("https://added.example"), s("-bob"));
+    EXPECT_EQ(run([&](auto done) { vault.add(loginLabel(added), added, "added secret", done); }), Result::Ok);
+    const Entry made = find("https://added.example", "-bob");
+    EXPECT_EQ(secret(made.id), QByteArray("added secret"));
+    // Renamed as the app does it: every attribute there is, the user apart.
+    Attributes renamed = made.attributes;
+    renamed.insert(s("user"), s("bob"));
+    EXPECT_EQ(run([&](auto done) { vault.add(loginLabel(renamed), renamed, "added secret", done); }), Result::Ok);
+    EXPECT_EQ(run([&](auto done) { vault.remove(made.id, done); }), Result::Ok);
+    EXPECT_TRUE(find("https://added.example", "-bob").id.isEmpty());
+    EXPECT_EQ(four(find("https://added.example", "bob").attributes), four(renamed));
+}
+
+TEST_F(RealVault, ALockedVaultGivesNothing)
+{
+    bool locked = false;
+    list(&locked);
+    EXPECT_TRUE(locked);
+}
+
+TEST_F(RealVault, NoServiceIsAnAnswer)
+{
+    EXPECT_EQ(run([&](auto done) { vault.list(searches(), [done](Result result, const Vault::Contents &) { done(result); }); }), Result::Absent);
+    EXPECT_EQ(run([&](auto done) { vault.unlock(done); }), Result::Absent);
+}

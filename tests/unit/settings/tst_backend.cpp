@@ -868,6 +868,25 @@ TEST_F(BackendTest, TheLayoutEditorIsAskedOfTheRunningShell)
     EXPECT_TRUE(calls.at(0).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call layouts edit|"))) << calls.at(0).toStdString();
 }
 
+// Displays › Wireless display asks the same shell for its panel, or to disconnect (docs/specs/wireless-display.md).
+TEST_F(BackendTest, AWirelessDisplayIsAskedOfTheRunningShell)
+{
+    writeRecorder(QStringLiteral("qs"), "ok");
+    Answers seen;
+    Backend backend;
+    seen.listen(backend);
+    const QString tag = QStringLiteral("display.wireless");
+    backend.askShellForWirelessDisplay(true, tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 1; }));
+    EXPECT_EQ(seen.output.value(tag).trimmed(), QStringLiteral("ok"));
+    backend.askShellForWirelessDisplay(false, tag);
+    ASSERT_TRUE(spinUntil([&] { return seen.finished.value(tag) >= 2; }));
+    const QStringList calls = recorded(QStringLiteral("qs"));
+    ASSERT_EQ(calls.size(), 2);
+    EXPECT_TRUE(calls.at(0).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call wirelessDisplay open|"))) << calls.at(0).toStdString();
+    EXPECT_TRUE(calls.at(1).startsWith(QStringLiteral("ipc -p /usr/share/grassfield/shell call wirelessDisplay disconnect|"))) << calls.at(1).toStdString();
+}
+
 // A dev session asks the shell GRASSFIELD_SHELL_DIR names, and no shell at all without it (never the installed one).
 TEST_F(BackendTest, ADevSessionAsksOnlyItsOwnShell)
 {
@@ -1642,6 +1661,58 @@ TEST_F(BackendTest, ADevSessionRunsNoSnapshotVerb)
     ASSERT_TRUE(backend.snapshots(QStringLiteral("list"), 0, QStringLiteral("snapshots.act")));
     ASSERT_TRUE(spinUntil([&] { return !answers.isEmpty(); }));
     EXPECT_EQ(answers, QStringList{QStringLiteral("{\"ok\":true}")});
+}
+
+// Agenda (ADR-0113): as for the backups, the password goes to the standard input and nowhere else.
+TEST_F(BackendTest, AnAgendaRequestGoesThroughTheStandardInput)
+{
+    QFile f(scratch(QStringLiteral("agenda-tool")));
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+    f.write("#!/bin/sh\necho \"$*\" >> '" + QFile::encodeName(scratch(QStringLiteral("agenda.args"))) + "'\n/usr/bin/cat > '" + QFile::encodeName(scratch(QStringLiteral("agenda.stdin")))
+            + "'\necho '{\"ok\":false,\"why\":\"refused\"}'\nexit 1\n");
+    f.close();
+    ASSERT_TRUE(f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner));
+    const auto read = [this](const char *name) {
+        QFile file(scratch(QLatin1String(name)));
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    Backend backend;
+    backend.setAgendaTool(f.fileName());
+    EXPECT_TRUE(backend.agendaTool());
+    QStringList answers;
+    QObject::connect(&backend, &Backend::finished, &backend, [&](const QString &tag, bool ok, const QString &out) { answers << tag + (ok ? QStringLiteral("+") : QStringLiteral("-")) + out.trimmed(); });
+    const QString tag = QStringLiteral("agenda.add.act");
+    const QVariantMap request{{QStringLiteral("kind"), QStringLiteral("caldav")}, {QStringLiteral("password"), QStringLiteral("hush")}};
+    ASSERT_TRUE(backend.agenda(QStringLiteral("add"), {}, request, tag));
+    EXPECT_FALSE(backend.agenda(QStringLiteral("add"), {}, request, tag)) << "one at a time";
+    ASSERT_TRUE(spinUntil([&] { return !answers.isEmpty(); }));
+    EXPECT_EQ(answers, QStringList{tag + QStringLiteral("-{\"ok\":false,\"why\":\"refused\"}")});
+    EXPECT_EQ(read("agenda.args"), "add\n");
+    EXPECT_EQ(QJsonDocument::fromJson(read("agenda.stdin")).object().value(QStringLiteral("password")).toString(), QStringLiteral("hush"));
+    EXPECT_FALSE(backend.agenda(QStringLiteral("refresh"), {}, {}, tag)) << "the shell's";
+    EXPECT_FALSE(backend.agenda(QStringLiteral("events"), {}, {}, tag));
+}
+
+TEST_F(BackendTest, ADevSessionChangesNoAccount)
+{
+    EnvGuard env({"GRASSFIELD_DEV", "GRASSFIELD_SESSION", "GRASSFIELD_AGENDA_FIXTURE"});
+    qputenv("GRASSFIELD_DEV", "1");
+    qunsetenv("GRASSFIELD_SESSION");
+    QFile f(scratch(QStringLiteral("accounts.json")));
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+    f.write("{\"accounts\":[]}");
+    f.close();
+    qputenv("GRASSFIELD_AGENDA_FIXTURE", QFile::encodeName(f.fileName()));
+    Backend backend;
+    backend.setAgendaTool(scratch(QStringLiteral("gone")));
+    EXPECT_TRUE(backend.agendaTool());
+    QStringList answers;
+    QObject::connect(&backend, &Backend::finished, &backend, [&](const QString &, bool, const QString &out) { answers << out; });
+    EXPECT_FALSE(backend.agenda(QStringLiteral("refresh"), {QStringLiteral("--asked")}, {}, QStringLiteral("agenda.refresh.act")));
+    EXPECT_FALSE(backend.agenda(QStringLiteral("add"), {}, {{QStringLiteral("kind"), QStringLiteral("file")}}, QStringLiteral("agenda.add.act")));
+    ASSERT_TRUE(backend.agenda(QStringLiteral("accounts"), {}, {}, QStringLiteral("agenda.accounts")));
+    ASSERT_TRUE(spinUntil([&] { return !answers.isEmpty(); }));
+    EXPECT_EQ(answers, QStringList{QStringLiteral("{\"accounts\":[]}")});
 }
 
 TEST_F(BackendTest, ADevSessionChangesNoBackup)

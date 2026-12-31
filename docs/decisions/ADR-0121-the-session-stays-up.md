@@ -1,4 +1,4 @@
-# ADR-0112: The session stays up, and says what it lost
+# ADR-0121: The session stays up, and says what it lost
 
 Status: Accepted (asked by the owner, 2026-12-30: "zero crash and maximum stability") · Date: 2026-12-30 · Decider: owner (the need); the lead, by
 delegation, for the way · Amends: ADR-0034 (section 5: a pinned store that breaks a rule), ADR-0041 (step 6b: a crash of the compositor; the liveness

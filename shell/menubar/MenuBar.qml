@@ -352,7 +352,7 @@ Scope {
     function calmLetsThrough(app: string): bool {
         if (app === "")
             return false;
-        const list = Settings.calmAllowedApps;
+        const list = Notifications.calmApps;
         return NotificationPrefs.allowedIn(list, Apps.nameFor(app)) || NotificationPrefs.allowedIn(list, app);
     }
     function momentContext(m: var): var {
@@ -2308,7 +2308,7 @@ Scope {
                             shadowColor: win.barShadow
                             padding: Tokens.menubarStatusItemPadding
                             visible: win.showSystemStats && !win.hiddenStatus.systemstats
-                            accessibleName: StatsSampler.haveSample ? qsTr("System Stats, processor %1%, memory %2%").arg(Math.round(StatsSampler.cpu * 100)).arg(Math.round(StatsSampler.memoryShare * 100)) : qsTr("System Stats")
+                            accessibleName: systemStatsButton.sampling && StatsSampler.haveSample ? qsTr("System Stats, processor %1%, memory %2%").arg(Math.round(StatsSampler.cpu * 100)).arg(Math.round(StatsSampler.memoryShare * 100)) : qsTr("System Stats")
                             active: win.isOpen("systemstats")
                             onActivated: win.popup("systemstats")
                             opensMenu: true
@@ -2340,7 +2340,8 @@ Scope {
                                 width: Math.max(implicitWidth, statsWidest.advanceWidth)
                                 horizontalAlignment: Text.AlignRight
                                 textFormat: Text.PlainText
-                                text: qsTr("%1%").arg(StatsSampler.haveSample ? Math.round(StatsSampler.cpu * 100) : 0)
+                                // Only its own samples: a hidden figure that follows a widget's would draw the whole bar again each time.
+                                text: qsTr("%1%").arg(systemStatsButton.sampling && StatsSampler.haveSample ? Math.round(StatsSampler.cpu * 100) : 0)
                                 color: win.barText
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyMenuSize
@@ -2354,6 +2355,7 @@ Scope {
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyMenuSize
                                 font.weight: Tokens.typographyMenuWeight
+                                font.features: {"tnum": 1}
                             }
                         }
 

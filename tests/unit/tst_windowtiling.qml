@@ -646,6 +646,14 @@ TestCase {
 
     // gfc1-reply: the reply's unfitZones, per window, for the Window menu.
     // A5-43, A6-18, A2b-14: the windows another window opened, and whose they are.
+    // The question of a passkey is Passwords' for the menu bar, and has no tile in the Dock (docs/specs/dock.md, 3b).
+    function test_questionOf(): void {
+        compare(WindowTiling.questionOf("org.grassfield.Passkeys"), "org.grassfield.Passwords");
+        compare(WindowTiling.questionOf("org.grassfield.Passwords"), "", "the app itself has its tile");
+        compare(WindowTiling.questionOf("chromium"), "");
+        compare(WindowTiling.questionOf(""), "");
+    }
+
     function test_parents() {
         const reply = '{"v":"gfc/1","type":"tiling","gen":1,"outputs":[],"parents":[{"address":"0xA1","parent":"b2","modal":true},{"address":"c3","parent":"a1","modal":true},{"address":"d4","parent":"b2","modal":false},{"address":"no","parent":"b2"},{"address":"e5","parent":"e5"},7]}';
         const p = WindowTiling.parseParents(reply);

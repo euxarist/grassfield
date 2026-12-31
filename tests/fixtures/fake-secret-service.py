@@ -15,7 +15,8 @@ kwallet        owns org.kde.secretservicecompat, as KWallet's ksecretd does: one
 keychain       owns org.freedesktop.secrets, as gnome-keyring does: a "login" collection with the alias "default", already
                holding the example app's item (same attributes, another value, so an overwrite shows). --locked as above.
                --no-default: no collection yet; CreateCollection answers with a prompt. CreateItem appends what it stored to
-               --store (fake values only: this is a test world).
+               --store (fake values only: this is a test world), in place of the item with the same attributes when it is told to replace.
+               Item.Delete removes one.
 leftover       owns org.freedesktop.secrets and exports /MainApplication's org.qtproject.Qt.QCoreApplication.quit, as a
                ksecretd left over from an earlier session does; it exits on quit, or ignores it with --ignore-quit. It logs
                SIGTERM (method "SIGTERM") before it exits on it.
@@ -77,6 +78,8 @@ XML = """<node>
   <method name="OpenSession"><arg type="s" direction="in"/><arg type="v" direction="in"/><arg type="v" direction="out"/><arg type="o" direction="out"/></method>
   <method name="SearchItems"><arg type="a{ss}" direction="in"/><arg type="ao" direction="out"/><arg type="ao" direction="out"/></method>
   <method name="Unlock"><arg type="ao" direction="in"/><arg type="ao" direction="out"/><arg type="o" direction="out"/></method>
+  <method name="Lock"><arg type="ao" direction="in"/><arg type="ao" direction="out"/><arg type="o" direction="out"/></method>
+  <method name="GetSecrets"><arg type="ao" direction="in"/><arg type="o" direction="in"/><arg type="a{o(oayays)}" direction="out"/></method>
   <method name="ReadAlias"><arg type="s" direction="in"/><arg type="o" direction="out"/></method>
   <method name="CreateCollection"><arg type="a{sv}" direction="in"/><arg type="s" direction="in"/><arg type="o" direction="out"/><arg type="o" direction="out"/></method>
   <property name="Collections" type="ao" access="read"/>
@@ -89,6 +92,7 @@ XML = """<node>
 </interface>
 <interface name="org.freedesktop.Secret.Item">
   <method name="GetSecret"><arg type="o" direction="in"/><arg type="(oayays)" direction="out"/></method>
+  <method name="Delete"><arg type="o" direction="out"/></method>
   <property name="Attributes" type="a{ss}" access="read"/>
   <property name="Label" type="s" access="read"/>
   <property name="Locked" type="b" access="read"/>
@@ -144,11 +148,13 @@ class World:
         self.collections[path] = {"label": label, "locked": locked, "items": [], "pending": []}
         if alias:
             self.aliases[alias] = path
+            self.export("%s/aliases/%s" % (ROOT, alias), "org.freedesktop.Secret.Collection")  # where libsecret stores
         self.export(path, "org.freedesktop.Secret.Collection")
 
     def add_item(self, collection, label, attributes, value, modified=1000, pending=False):
         c = self.collections[collection]
-        path = "%s/%d" % (collection, len(c["items"]) + len(c["pending"]) + 1)
+        self.numbers = getattr(self, "numbers", 0) + 1
+        path = "%s/%d" % (collection, self.numbers)  # never one that a deleted item had
         self.items[path] = {"collection": collection, "label": label, "attributes": dict(attributes), "value": value, "type": "text/plain",
                             "modified": modified}
         # A pending entry is listed once the collection is unlocked (ksecretd's onWalletChangeState).
@@ -156,25 +162,30 @@ class World:
         self.export(path, "org.freedesktop.Secret.Item")
         return path
 
-    def prompt(self, on_accept):
+    def prompt(self, on_accept, refused=None):
         path = self.fresh("prompt")
         self.export(path, "org.freedesktop.Secret.Prompt")
         self.prompts = getattr(self, "prompts", {})
         self.prompts[path] = on_accept
+        self.refused = getattr(self, "refused", {})
+        self.refused[path] = refused if refused is not None and self.args.answer != "nonsense" else V("s", "")
         return path
 
     def complete(self, path):
         accept = self.args.answer == "accept"
-        result = self.prompts[path]() if accept else V("s", "")
+        result = self.prompts[path]() if accept else self.refused[path]
         self.conn.emit_signal(None, path, "org.freedesktop.Secret.Prompt", "Completed", V("(bv)", (not accept, result)))
         return False
+
+    def real(self, path):
+        return self.aliases.get(path.removeprefix(ROOT + "/aliases/"), path)
 
     # --- dispatch -----------------------------------------------------------------------------------------------------
     def get(self, conn, sender, path, interface, prop):
         if interface == "org.freedesktop.Secret.Service" and prop == "Collections":
             return V("ao", list(self.collections))
         if interface == "org.freedesktop.Secret.Collection":
-            c = self.collections[path]
+            c = self.collections[self.real(path)]
             return {"Items": V("ao", c["items"]), "Locked": V("b", c["locked"]), "Label": V("s", c["label"])}[prop]
         if interface == "org.freedesktop.Secret.Item":
             i = self.items[path]
@@ -211,8 +222,16 @@ class World:
                 unlocked = [p for p in found if not self.collections[self.items[p]["collection"]]["locked"]]
                 locked = [p for p in found if p not in unlocked]
                 return invocation.return_value(V("(aoao)", (unlocked, locked)))
+            if method == "GetSecrets":  # the locked ones are left out, as gnome-keyring does
+                if args[1] not in self.sessions:
+                    return invocation.return_dbus_error("org.freedesktop.Secret.Error.NoSession", "unknown session")
+                readable = [p for p in args[0] if p in self.items and not self.collections[self.items[p]["collection"]]["locked"] and not self.args.fail_get]
+                return invocation.return_value(V("(a{o(oayays)})", ({p: (args[1], b"", self.items[p]["value"].encode(), self.items[p]["type"])
+                                                                     for p in readable},)))
             if method == "Unlock":
-                targets = [p for p in args[0] if p in self.collections and self.collections[p]["locked"]]
+                # A collection by its alias too, and an item by its collection.
+                named = [self.items[p]["collection"] if p in self.items else self.real(p) for p in args[0]]
+                targets = [p for p in dict.fromkeys(named) if p in self.collections and self.collections[p]["locked"]]
                 if not targets:
                     return invocation.return_value(V("(aoo)", (list(args[0]), "/")))
 
@@ -223,7 +242,12 @@ class World:
                         self.collections[p]["pending"] = []
                     return V("ao", targets)
 
-                return invocation.return_value(V("(aoo)", ([], self.prompt(accept))))
+                return invocation.return_value(V("(aoo)", ([], self.prompt(accept, V("ao", [])))))
+            if method == "Lock":
+                targets = [p for p in map(self.real, args[0]) if p in self.collections]
+                for p in targets:
+                    self.collections[p]["locked"] = True
+                return invocation.return_value(V("(aoo)", (targets, "/")))
             if method == "ReadAlias":
                 return invocation.return_value(V("(o)", (self.aliases.get(args[0], "/"),)))
             if method == "CreateCollection":
@@ -236,6 +260,7 @@ class World:
                 return invocation.return_value(V("(oo)", ("/", self.prompt(accept))))
         if interface == "org.freedesktop.Secret.Collection" and method == "CreateItem":
             props, secret, replace = args
+            path = self.real(path)
             c = self.collections[path]
             if c["locked"]:
                 return invocation.return_dbus_error("org.freedesktop.Secret.Error.IsLocked", "locked")
@@ -243,7 +268,12 @@ class World:
                 return invocation.return_dbus_error("org.freedesktop.Secret.Error.NoSession", "unknown session")
             value = bytes(secret[2]).decode()
             attributes = props.get("org.freedesktop.Secret.Item.Attributes", {})
-            item = self.add_item(path, props.get("org.freedesktop.Secret.Item.Label", ""), attributes, value)
+            label = props.get("org.freedesktop.Secret.Item.Label", "")
+            item = next((p for p in c["items"] if replace and self.items[p]["attributes"] == attributes), None)
+            if item:
+                self.items[item].update(label=label, value=value)
+            else:
+                item = self.add_item(path, label, attributes, value)
             with open(self.args.store, "a") as f:
                 f.write(json.dumps({"label": self.items[item]["label"], "attributes": attributes, "value": value, "replace": replace}) + "\n")
             return invocation.return_value(V("(oo)", (item, "/")))
@@ -256,6 +286,13 @@ class World:
             if args[0] not in self.sessions:
                 return invocation.return_dbus_error("org.freedesktop.Secret.Error.NoSession", "unknown session")
             return invocation.return_value(V("((oayays))", ((args[0], b"", i["value"].encode(), i["type"]),)))
+        if interface == "org.freedesktop.Secret.Item" and method == "Delete":
+            c = self.collections[self.items[path]["collection"]]
+            if c["locked"]:
+                return invocation.return_dbus_error("org.freedesktop.Secret.Error.IsLocked", "locked")
+            c["items"].remove(path)
+            del self.items[path]
+            return invocation.return_value(V("(o)", ("/",)))
         if interface == "org.freedesktop.Secret.Prompt":
             if method == "Prompt":
                 invocation.return_value(None)
@@ -283,7 +320,7 @@ def main():
     ap.add_argument("--old-entry", action="store_true")
     ap.add_argument("--empty-value", action="store_true")
     ap.add_argument("--fail-get", action="store_true")
-    ap.add_argument("--answer", choices=["accept", "dismiss"], default="accept")
+    ap.add_argument("--answer", choices=["accept", "dismiss", "nonsense"], default="accept")
     ap.add_argument("--delay", type=float, default=0.2)
     args = ap.parse_args()
     addr = os.environ.get("DBUS_SESSION_BUS_ADDRESS", "")

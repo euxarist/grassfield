@@ -63,10 +63,11 @@ TestCase {
     // Logic.PROTECTED_FILE) and privacy.lua applies the same file; no copy of the list anywhere else.
     function test_protectedClassesAreOneFile() {
         compare(protectedList, ["^(1[pP]assword|com\\.onepassword\\.OnePassword)$", "^([bB]itwarden)$", ".*nngceckbapebfimnlniiiahkandclblb.*",
-            "^(org\\.keepassxc\\.KeePassXC|[kK]ee[pP]ass(XC|xc|X|2)?)$", "^org\\.gnome\\.World\\.Secrets(\\.Devel)?$", "^(me\\.proton\\.Pass|[pP]roton[ -]?[pP]ass)$", "^[eE]npass$", "^org\\.gnome\\.seahorse\\.Application$", "^(org\\.kde\\.)?kwalletmanager[56]?$"]);
+            "^(org\\.keepassxc\\.KeePassXC|[kK]ee[pP]ass(XC|xc|X|2)?)$", "^org\\.gnome\\.World\\.Secrets(\\.Devel)?$", "^(me\\.proton\\.Pass|[pP]roton[ -]?[pP]ass)$", "^[eE]npass$", "^org\\.gnome\\.seahorse\\.Application$", "^(org\\.kde\\.)?kwalletmanager[56]?$",
+            "^org\\.grassfield\\.Passwords$"]);
         // S2-22: the managers one installs from the Store, by the ids and classes they give their windows.
         for (const cls of ["org.keepassxc.KeePassXC", "keepassxc", "KeePassXC", "KeePass2", "org.gnome.World.Secrets", "Proton Pass", "proton-pass", "me.proton.Pass", "Enpass",
-                           "org.gnome.seahorse.Application", "org.kde.kwalletmanager", "org.kde.kwalletmanager5"])
+                           "org.gnome.seahorse.Application", "org.kde.kwalletmanager", "org.kde.kwalletmanager5", "org.grassfield.Passwords"])
             verify(Logic.isProtectedClass(cls, protectedList), cls);
         for (const cls of ["org.gnome.World.SecretsKeeper", "keepass-notes", "proton-mail", "org.gnome.TextEditor", "kwalletmanagerx"])
             verify(!Logic.isProtectedClass(cls, protectedList), cls);

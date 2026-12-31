@@ -35,7 +35,7 @@ namespace gf::connect {
         });
         connect(&m_engine, &Engine::callAnnounced, this, [this](const QString& id, const QString& number, const QString& name) {
             if (const Device* device = m_engine.device(id))
-                m_calls.announced(device->name, number, name);
+                m_calls.announced(device->ownName, number, name); // as Bluetooth knows it
         });
         const auto phones = [this] {
             if (!m_changed.isActive())
@@ -86,7 +86,7 @@ namespace gf::connect {
             for (const Folders::Folder& folder : m_folders.folders(device.id))
                 folders.append(QJsonObject{{QStringLiteral("name"), folder.name}, {QStringLiteral("path"), folder.path}});
             one.insert(QStringLiteral("files"), QJsonObject{{QStringLiteral("state"), open.at(int(m_folders.state(device.id)))}, {QStringLiteral("folders"), folders}});
-            one.insert(QStringLiteral("caller"), callerOf(device.name));
+            one.insert(QStringLiteral("caller"), callerOf(device.ownName));
             devices.append(one);
         }
         QJsonArray phones;
@@ -205,6 +205,10 @@ namespace gf::connect {
             m_phoneTexts.write(device, numbers, text, answer());
         else
             m_texts.write(device, numbers, text, answer());
+    }
+
+    QString Service::Callees(const QString& words) {
+        return QString::fromUtf8(QJsonDocument(m_engine.unlocked() ? m_calls.calleesFor(words) : QJsonArray()).toJson(QJsonDocument::Compact));
     }
 
     void Service::Call(const QString& phone, const QString& number) {

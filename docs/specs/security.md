@@ -242,6 +242,7 @@ function gives that answer in a real session.
 | agent | answer | dev | answers the request in the person's place, or presses Stop: **refused in a real session**, where only the person answers (ADR-0094 D-5) |
 | picker | request | action | `packaging/session-bin/hyprland-share-picker`, the stand-in xdph runs as its screen-sharing picker (ADR-0035 D-6). Answers `accepted`, `busy` (one picker at a time, and none while a sheet that asks for a password has the keyboard), `locked` (refused while the session is locked, owner decision Q15) or `refused` (an id or socket not of the stand-in's form: a 128-bit hex id, a 128-bit hex name in `$XDG_RUNTIME_DIR/grassfield/picker/`); accepted, the shell connects to that socket only, shows the panel once the stand-in's window list has come, and answers one choice or a cancel there. The stand-in checks the answer again before xdph reads it (a listed window, a display Hyprland lists). The answer gives the app a token for its choice when Remember this choice is ticked, or when the app asked to keep it only while it runs (read from the portal's own call on the session bus; the token then goes with the app and is never written: system-dialogs.md SP10) |
 | picker | status, choose | dev | `status` returns the open request and xdph's window titles; `choose` answers the open panel as the user would (`tests/shell/share_picker_ipc.sh`) |
+| lid | choice | action | `packaging/bin/grassfield-lid closed`, once the lock was asked for: what Settings > Battery says the lid does on the power source in use, `sleep`, `stay` or `auto` (Q-170; "Lid" below). Read-only |
 | update | check | action | `packaging/shims/omarchy-shell` (Omarchy's update status from inside `omarchy update`, ADR-0033 U9: origin `omarchy`); Grassfield Settings and Grassfield Store (origin `user`: "Check Now", opening the pane); `packaging/bin/grassfield-pacman-watch` from `grassfield-pacman-watch.service`, started by its path unit when pacman's local database changed (ADR-0041 U31: origin `system`, announced as a scheduled check is). Runs Grassfield's own checker once (a running check is joined, never a second one), answers `ok`, or `refused` for another origin; returns nothing it found (the result goes to `software-update.json`, ADR-0020) |
 | network | airplane | action | Grassfield Settings' Network page (`apps/settings/src/backend.cpp` `askShellAirplane`, through `shellIpcArgs()`): Airplane Mode on or off, as Quick Settings' tile does (REQ-QS-CC3; a soft block of the radios, which any process of the user can set itself). Answers `ok`, `unavailable` or `invalid`; returns no state |
 | launcher | open | action | `packaging/bin/grassfield-launch-key` (the keyboard's launch keys: Calculator, Mail, Web, Files, Settings, Music, Activity): an installed desktop entry's id, which `Apps.open` brings forward when it is open and starts otherwise (audit of 2026-12-24, T7); answers `activated`, `launched` or `unknown`; it takes no command and no argument for the app |
@@ -258,6 +259,9 @@ function gives that answer in a real session.
 | desktops | go, send | action | SUPER+CTRL+1..9 and SUPER+ALT+LEFT/RIGHT, with SHIFT for `send` (the window in front goes along): one argument, `previous`, `next` or a digit, resolved to a desktop of the display in use; refused while the session is locked |
 | windows | minimize, tile, arrange, tilePopover, nextOutput, hide, quit, cycleApp, showDesktop | action | SUPER+M, SUPER+CTRL+arrows/R/U/I/J/K/RETURN/C, SUPER+CTRL+SHIFT+arrows and SUPER+CTRL+ALT+SHIFT+arrows (`arrange`: a layout of the catalogue), SUPER+CTRL+L (`tilePopover`: the tiling popover of the focused window), SUPER+CTRL+ALT+LEFT/RIGHT (`nextOutput`: the focused window onto the next output), SUPER+H, SUPER+Q (`quit`: every window of the app in front is asked to close, as a click on its x does; nothing is killed, and an app may ask first; refused while the session is locked), SUPER+`, SUPER+F3 (Show Desktop: moves windows aside and back, never launches or reads anything); the tiling functions move only the focused window and the next ones of its output, through the plugin's validated verbs (docs/specs/tiling.md TL26) |
 | screenreader | toggle | action | SUPER+F5 (`config/hypr/grassfield/bindings.lua`); changes `accessibility.screenReader` only, which starts or stops Orca's own user service; without Orca it opens Settings on the page that installs it |
+| wirelessDisplay | open, disconnect | action | Grassfield Settings › Displays › Wireless display: `open` opens the panel, where the person chooses; `disconnect` ends a connection. Both answer `ok`, or `locked` while the session is locked. Neither connects anything, and no name is returned (docs/specs/wireless-display.md WD5) |
+| phonecamera | open | action | Grassfield Settings › Connect › Your Phone’s Camera: `camera`, or `documents` for the scanner; anything else opens the camera's panel. Opens the panel, where the person shows the code to a phone. Answers `ok`, or `refused` while the session is locked. No address and no code is returned (`docs/specs/phone-camera.md`) |
+| wirelessDisplay | status | dev | the phase, the receivers and what was asked, for the tests |
 | layouts | arrange, next, previous, edit | action | SUPER+CTRL+O (`arrange`: the windows of the desktop into its active layout), SUPER+CTRL+P and SUPER+CTRL+SHIFT+P (`next`, `previous`: which layout is active on the desktop shown), Grassfield Settings › Windows › Edit Layouts… (`edit` opens the Layout Editor; it answers `ok`, `locked` or `unavailable`); each refused while locked first; no layout, name or window is returned (docs/specs/tiling.md TL37, TL38) |
 
 | zoom | toggle, zoomIn, zoomOut | action | SUPER+ALT+8, SUPER+ALT+= and SUPER+ALT+- (`config/hypr/grassfield/bindings.lua`); change `accessibility.zoom` and `zoomLevel` only |
@@ -1192,6 +1196,52 @@ answer here. The lock closes the clipboard, files and links, the session's list,
 pointer and the keyboard as well; without the shell the session counts as locked. The rules, the protocol of the shell's socket, the points for the review and the tests:
 `docs/specs/connect.md`, "Security (R12)".
 
+## Passwords (ADR-0114, ADR-0120; R12 review required)
+
+`apps/passwords` reads and writes passwords of the Vault for the person. The rules are in `docs/specs/passwords.md`; what a reader of the code should hold it to:
+
+- **What it can meet.** Two searches of the Secret Service and one filter (`passwordlogic.cpp`, `searches` and `entryOf`), before anything else sees an item: the logins of websites that Sanaga keeps, and the network places. Sanaga's own secrets are out.
+- **When a password leaves the Vault.** `Vault::secret` is called from three files. `passwordsapp.cpp` and `devices.cpp`, behind `confirmed()`: polkit's `org.grassfield.passwords.reveal` (`auth_self_keep`, active session only), `org.grassfield.passwords.export` for an export and
+  `org.grassfield.passwords.devices` for the password of the file between devices (`auth_self`: every time), asked with `CheckAuthorization` for the process's own name on the system bus. `sync.cpp`, without a question once the person turned the file on (below). Any answer but a yes reads nothing. The authorization sheet of `shell/security` asks as for any other action, and nothing there changed.
+- **The file between the devices** (off at first). A third action, `org.grassfield.passwords.devices` (`auth_self`: every time), turns it on and off, and shows or copies the file's password. From then on `sync.cpp` reads the passwords of the websites without a question, in the app and in
+  `grassfield-passwords --sync`, and writes them only to a KDBX 4 file whose password is in the Vault, in an item no list meets. `kdbx.cpp` reads a file that comes from elsewhere: bounds before memory, codes before content, no document type; a file it does not
+  understand whole is not written. A file beside it with the name of a conflict's copy may be anybody's: its key never costs more than the file's own, it is counted before it is looked at (after three runs that ended there it is left alone), and all of them have 30 s. One that is an older version of the file, put there by somebody who cannot open it, changes nothing: what it says is older, and a deletion that came after stands. The short run reads nothing in a locked or hidden session, never prompts, has no network family, no core and no swap (`grassfield-passwords-sync.service`), and logs the kind of a trouble only.
+- **What a synchronisation may delete.** Only a login that the state knows on both sides, by an item with the same number and the same date of making (or the same name), and only up to the version that whoever deleted it knew, by its date or by what the recycle bin has; never for a file older than one that was seen; never without an answer when more than five are gone from the Vault, when nothing known is left in it, when a login of it is older than it was, when two or more of those that are missing were made after the last known change of the others, or when more than five that are more than half are gone from the file. The answer is for one run. Two entries of one login become one, with every version in its history.
+- **What the confirmation is.** A question to the person, not a barrier between programs: any program of the session can ask the Secret Service while the Vault is open.
+- **Where a password goes.** The window (30 s at most, with the keyboard, session unlocked), the clipboard (marked for histories, 60 s, emptied by a lock), a CSV file asked for (mode 0600), the encrypted file between the devices. Never a log, an argument, an environment variable, a D-Bus error or a file of the app.
+- **The process.** No core file, not dumpable, the class in `protected-classes.txt`, `GrassfieldInput::keepSecrets()` for its fields, refused in a development run on any bus but a private test one.
+- **What comes from outside** (a CSV file, the names of an item) is bounded and drawn as plain text; an address is opened only when it is `http` or `https`.
+
+Tests: `tests/unit/passwords`, `tests/integration/passwords_vault.sh` (the real gnome-keyring), `tests/integration/passwords_kdbx.sh` (KeePassXC, pykeepass), `tests/ci/passwords_sync_off.py`, `tests/unit/tst_passwords.qml`.
+
+## Passkeys (ADR-0117)
+
+Off by default, and off nothing runs: a socket of systemd's waits, `/run/grassfield-passkeys/broker.sock` (0666). On, `grassfield-passkeys` (a user unit) is a FIDO2 security key for the browsers. Three things for the review:
+the broker, a system service that has `/dev/uhid` from systemd and nothing else (`packaging/passkeys/grassfield-passkeys-broker@.service`), makes one device with a descriptor that is its own, passes reports of
+64 bytes, never a file descriptor (`AcceptFileDescriptors=no`), and serves the person on the screen alone (`SO_PEERCRED`, logind); the polkit action `org.grassfield.passkeys.use` (`auth_self`, never kept), which the program asks about itself before each creation and each signature, and whose
+answer without a question is refused; the private keys, in the Vault, read after the proof and never printed. A locked session signs nothing. The threat model, with what is not protected, is in ADR-0117; the
+rules and the tests, in `docs/specs/passkeys.md`.
+
+## The phone as a camera (ADR-0119; R12 review required)
+
+`apps/phone-camera` opens a port to the local network while the person uses their phone as a camera or a scanner. The rules are in `docs/specs/phone-camera.md`; what a reader of the code should hold it to:
+
+- **When it listens.** From the person's request to its end (`main.cpp`, `desk.cpp`): the shell holds its standard input, and the lock closes it (`shell/services/PhoneCamera.qml`). No unit, no autostart.
+- **Where.** The private and link-local IPv4 addresses of physical cards and of the one in use (`network.cpp`), a port of Connect's range. It changes no rule of the firewall.
+- **Before a request is believed.** `server.cpp` and `request.cpp` read bytes of anybody: TLS by Qt and OpenSSL, then a parser that takes `GET` and `POST` with a length, bounded in size, headers, time and connections (`bounds.h`). An address has eight connections,
+  all of them thirty-two, and one that has not shown the code makes room for the next. `gate.cpp` compares the token and the session word in constant time, and ties the session to one address.
+- **What is decoded.** JPEG by libjpeg through Qt, after its size and its scans were read from its head and its marks, within a time of the processor; a PDF is not opened, only recognised (`picture.cpp`, `documents.cpp`).
+- **What a flaw could reach.** `sandbox.cpp`, before the first connection: Landlock and a filter of the system calls written there, no new privileges, no core, a memory limit. What stays: the system's files to read, new files in Downloads, the loopback devices to
+  write, the connections that are open. **Where v4l2loopback is not installed, one of these is PipeWire's**, and through it the session's other nodes, the microphone included. The whole list is in ADR-0119, "What the program may do once it listens". A new thing that the
+  program needs is opened before `confine()`, never allowed after it.
+- **What the shell believes.** `shell/services/PhoneCameraLogic.js`: a line only where it is expected; names of documents, which the shell puts in the folder it gave itself and opens only as files, not links; no command. The program is killed 2 seconds after its end, and
+  dies with the shell.
+- **What it writes.** `documents.cpp`: names of ours, new files in Downloads, so many and no more, with room left on the disk; the certificates with their keys, 0600 in a 0700 folder (`certificate.cpp`).
+- **What the certificate is worth** against somebody who takes this computer's place on the network, and what it says to who only connects: ADR-0119. The panel says to use a network one trusts.
+
+Tests: `tests/unit/phone-camera` (hostile requests, the gate, the limits, what the confined program still reaches), `tests/integration/phone_camera.sh` (strangers and crowds of them, a second phone, what is too big or too slow, the death of the shell),
+`tests/unit/tst_phonecamera.qml` (what the program may not say), `tests/shell/phone_camera.sh` (the lock, a program that stays, a link).
+
 ## Upstream base (GF-031)
 Forks reviewed against Omarchy **v4.0.6** = `basecamp/omarchy@237f1b4071a0bff2296c6d740ba2b9fd695ebfa0`, the installed
 package since 2026-11-03 (4.0.6-1; previously 4.0.4 = `c668141e9c42b13c80c9ca4ea108e11708c5e8a5`), and against
@@ -1341,7 +1391,7 @@ match = …, no_screen_share = true })`. With Omarchy 4.0.4/4.0.6: 1Password, Bi
 window; with 4.5.0 also 1Password 8.12's app id `com.onepassword.OnePassword`, `bitwarden` and the extension's window in any
 browser and profile. A later Omarchy addition is picked up without a Grassfield change. The password managers of
 `shell/services/protected-classes.txt` (Omarchy 4.5.0's three matches, each covering the 4.0.6 one it replaced, then the other managers a
-person can install here: KeePassXC and KeePass, GNOME Secrets, Proton Pass, Enpass, Passwords and Keys, KWallet Manager; one class
+person can install here: KeePassXC and KeePass, GNOME Secrets, Proton Pass, Enpass, Passwords and Keys, KWallet Manager; Grassfield Passwords; one class
 regex per line) are always added (duplicates dropped), so a rule file that stops early or disappears never leaves a password
 manager unprotected; when nothing at all is read, Hyprland's log says so. That file is the ONE list (R7-SEC-03 and its
 security review): privacy.lua reads it from the shell's folder as `bindings.lua` finds the shell (`GRASSFIELD_SHELL_DIR` in a
@@ -1405,6 +1455,32 @@ screen): NOT VERIFIED.
   in clamshell mode: a physical external output is active (`LockMachine.lidShouldLock`: `DP-n`, `HDMI-X-n`, `DVI-X-n`,
   `VGA-n`, `TV-n`, `USB-n`; the built-in panel, headless and nested outputs do not count), as macOS and Omarchy's
   `omarchy-system-lid-close` do. When logind suspends, the lock is already on its way before `PrepareForSleep`.
+- The lid's choice (Settings > Battery, Q-170, cahier R-6.14.13; `energy.lidOnBattery`, `energy.lidOnPower`: `auto`, the default, `sleep` or
+  `stay`). The lock does not depend on it: the lid's binding asks for it first, on every close, in the security process, which does not read
+  this setting.
+  - `auto`: logind alone, as before the setting: sleep on battery, and on the power adapter what `HandleLidSwitchExternalPower` says (Omarchy:
+    `ignore`, so the computer stays on, locked). Settings shows it as Sleep or Stay on.
+  - `stay`: while it is the choice of the power source in use, `shell/services/LidChoice.qml`, in the shell, holds logind's block on
+    `handle-lid-switch` (`systemd-inhibit`, no password for a session at the computer: `org.freedesktop.login1.inhibit-handle-lid-switch`), and
+    nothing otherwise. The displays go off 30 s after the lock, and the computer sleeps by itself when it would with its lid open
+    (`IdleModel.sleepPrevented`): on battery after `energy.batterySleepMinutes`, on the power adapter only when `energy.preventSleep` is off.
+    Held only while this person's session is the one on the screen (logind's `ActiveSession` of the seat): at the login screen and in another
+    person's session it is given back, because logind would keep the block of a session nobody sees and the computer would stay on in a bag. When "On battery" alone
+    says Stay on and logind leaves the computer on on the adapter, it is held on the adapter already: unplugged under a closed lid, logind looks at
+    the lid at once. It fails towards logind's own rule: the block ends with the shell (`setpriv --pdeathsig`, and the end of its
+    input), and logind looks at the lid again as long as it is closed, so unplugging the power adapter under a closed lid puts the computer to
+    sleep when "On battery" does not say Stay on.
+  - `sleep`: logind's own doing. Where its rule leaves the computer on (`ignore`, `lock`), `grassfield-lid closed` asks for sleep
+    (`systemctl --no-ask-password suspend`: refused, no authorization sheet waits behind the lock), and only once the compositor says that the
+    lock is on every display (the stand-in's `lock status`, waited for for 15 s): a security process that did not answer is being replaced
+    then, and a computer that slept unlocked would show its session when the lid opens. The shell has 20 s to say the choice, asked again while
+    it starts. Refused (a Store installation or Software Update holds the sleep), not locked yet (the lock is asked for again), or without an answer
+    of the shell or to any one of logind's questions, all of it is done again every minute, until the lid opens or closes anew.
+    Never when logind sleeps by itself, with an external display, with the lid open again, while a program holds `handle-lid-switch`, nor
+    on a monitor event (a resume under a closed lid does not put the computer back to sleep). So an external display unplugged under a closed
+    lid, on the power adapter, locks the session and leaves the computer on.
+  Never in a dev session. `tests/unit/tst_lidlogic.qml`, `tests/shell/lid_choice.sh` (what is held, when, whose session is on the
+  screen, and that it dies with the shell), `tests/shell/lid.sh` (when sleep is asked for).
   Hardware lid NOT VERIFIED (L2†; nested: `qs ipc call lock lid` locks, outputs WAYLAND-1 and GF-REF are not external).
 - Display power-off: `Idle.qml` watches input while the lock is secured (`Lock.holding`: confirmed by the compositor,
   never while it is still being acquired; `IdleMonitor`, `respectInhibitors: false`) and after

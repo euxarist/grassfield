@@ -26,6 +26,8 @@ namespace gf::connect {
         // refused or did not answer).
         using Done = std::function<void(const QString& error)>;
 
+        static constexpr int kAskAgainMs = 2000; // after an answer that did not come
+
         Engine(const QDBusConnection& bus, const EngineConfig& config, Grants& grants, QObject* parent = nullptr);
 
         // Follows the engine from now on. Call it after the policy was written for the devices paired already.
@@ -157,16 +159,22 @@ namespace gf::connect {
 
       private:
         void call(const QString& path, const QString& interface, const QString& method, const QVariantList& arguments, const Answer& answer);
+        void callOff(const QString& id, const Done& done);
         void act(const QString& path, const QString& interface, const QString& method, const QVariantList& arguments, const Done& done);
 
         void connected();
         void lost();
-        void readList();
+        void again(int left, const std::function<void()>& ask);
+        void readList(int left);
+        void readName(int left);
+        void readAddresses(int left);
         void read(const QString& id);
         void stillListed(const QString& id);
         void take(const QString& id, const QVariantMap& properties);
         void readBattery(const QString& id);
         void drop(const QString& id);
+        // The name each device is shown under, after one came, went, was renamed or was paired. True when one changed.
+        bool nameDevices();
         void announce(const QString& id);
         // Writes `states` through the engine, one plugin after the other.
         void write(const QString& id, const PluginStates& states, const Done& done);
@@ -193,9 +201,12 @@ namespace gf::connect {
         QHash<QString, qint64> m_askedAt;  // when this computer asked (monotonic ms); no entry once cancelled here
         QSet<QString>          m_asking;    // our question to it is on its way to the engine
         QSet<QString>          m_calledOff; // and the person called it off meanwhile
+        QSet<QString>          m_accepted;  // the engine said that they are paired, last
+        QHash<QString, qint64> m_refusedAt; // when the person said no to a question of this computer's (monotonic ms)
         QSet<QString>          m_reading;
         QSet<QString>          m_readAgain;
         QStringList            m_addresses;
+        bool                   m_addressesRead = false;
         QString                m_computerName;
         QString                m_owner;
         qint64                 m_pid      = 0;

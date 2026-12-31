@@ -181,7 +181,6 @@ Session::Session(const Request &request, QObject *parent)
     ghostty_render_state_new(nullptr, &m_frame);
     const GhosttyRenderStateOverscan below{0, 1}; // the row that shows while the view stands between two
     ghostty_render_state_set(m_frame, GHOSTTY_RENDER_STATE_OPT_OVERSCAN, &below);
-    ghostty_search_new(nullptr, &m_search, m_engine);
     m_directory = QFile::decodeName(request.directory);
     // A family or a flag is one character, two cells wide, as Unicode counts it.
     GhosttyTerminalModeConfig clusters{};
@@ -223,7 +222,7 @@ Session::~Session()
         if (::waitpid(pid, nullptr, WNOHANG) == 0)
             std::thread([pid] { ::waitpid(pid, nullptr, 0); }).detach();
     }
-    ghostty_search_free(m_search);
+    m_find.clear();
     ghostty_render_state_free(m_frame);
     ghostty_terminal_free(m_engine);
 }
@@ -639,7 +638,7 @@ void Session::take()
         emit pointerShapeChanged();
     }
     updateSelection();
-    if (m_searching && !m_searchTimer.isActive())
+    if (m_find.looking() && !m_searchTimer.isActive())
         m_searchTimer.start(kSearchAgainMs);
     if (held && !m_holdTimer.isActive())
         m_holdTimer.start(kHoldMs); // a program that never lets go is drawn all the same
@@ -1197,17 +1196,13 @@ void Session::answerClipboardRead(const QString &value)
 
 void Session::find(const QString &needle)
 {
-    const QByteArray bytes = needle.toUtf8();
-    const GhosttyString s = borrowed(bytes);
     {
         Hold hold(this);
-        ghostty_search_set(m_search, GHOSTTY_SEARCH_OPT_NEEDLE, bytes.isEmpty() ? nullptr : &s);
+        m_find.look(needle);
     }
-    m_searching = !bytes.isEmpty();
-    m_searchStep = 1; // to the most recent match, as soon as there is one
     m_matchCount = 0;
     m_matchIndex = -1;
-    if (m_searching)
+    if (m_find.looking())
         m_searchTimer.start(0);
     else
         m_searchTimer.stop();
@@ -1217,86 +1212,35 @@ void Session::find(const QString &needle)
 
 void Session::searchSome()
 {
-    if (!m_searching)
+    if (!m_find.looking())
         return;
-    QElapsedTimer clock;
-    clock.start();
-    GhosttySearchStatus status = GHOSTTY_SEARCH_STATUS_FEED_REQUIRED;
-    bool fed = false;
-    do {
-        if (status == GHOSTTY_SEARCH_STATUS_FEED_REQUIRED || !fed) {
-            Hold hold(this);
-            ghostty_search_feed(m_search);
-            fed = true;
-        }
-        if (ghostty_search_tick(m_search, &status) != GHOSTTY_SUCCESS)
-            break;
-    } while (status != GHOSTTY_SEARCH_STATUS_COMPLETE && clock.elapsed() < kSearchMs);
-    if (m_searchStep != 0) {
-        Hold hold(this);
-        const bool there = (m_searchStep > 0 ? ghostty_search_select_next : ghostty_search_select_prev)(m_search) == GHOSTTY_SUCCESS;
-        if (there || status == GHOSTTY_SEARCH_STATUS_COMPLETE)
-            m_searchStep = 0;
-    }
-    size_t total = 0, index = 0;
-    ghostty_search_get(m_search, GHOSTTY_SEARCH_DATA_TOTAL_MATCHES, &total);
-    const bool chosen = ghostty_search_get(m_search, GHOSTTY_SEARCH_DATA_SELECTED_INDEX, &index) == GHOSTTY_SUCCESS;
-    const int count = int(qMin(total, size_t(INT_MAX))), at = chosen ? int(index) : -1;
-    if (count != m_matchCount || at != m_matchIndex) {
-        m_matchCount = count;
-        m_matchIndex = at;
+    const bool all = m_find.work(kSearchMs);
+    if (m_find.count() != m_matchCount || m_find.index() != m_matchIndex) {
+        m_matchCount = m_find.count();
+        m_matchIndex = m_find.index();
         emit matchesChanged();
         emit output();
     }
-    if (status != GHOSTTY_SEARCH_STATUS_COMPLETE)
+    if (!all)
         m_searchTimer.start(0);
 }
 
 void Session::findNext(bool older)
 {
-    if (!m_searching)
+    if (!m_find.looking())
         return;
     // Nothing found yet and the search still runs: the step is taken as soon as there is a match to go to.
-    m_searchStep = older ? 1 : -1;
+    m_find.step(older);
     searchSome();
     emit output();
 }
 
 QList<RowSpan> Session::visibleMatches() const
 {
-    QList<RowSpan> out;
-    if (!m_searching)
-        return out;
+    if (!m_find.looking())
+        return {};
     Hold hold(this);
-    ghostty_search_feed(m_search);
-    GhosttySelectionBuffer buffer{};
-    ghostty_search_get(m_search, GHOSTTY_SEARCH_DATA_VIEWPORT_MATCHES, &buffer);
-    if (buffer.len == 0)
-        return out;
-    std::vector<GhosttySelection> found(buffer.len);
-    buffer.ptr = found.data();
-    buffer.cap = found.size();
-    if (ghostty_search_get(m_search, GHOSTTY_SEARCH_DATA_VIEWPORT_MATCHES, &buffer) != GHOSTTY_SUCCESS)
-        return out;
-    GhosttySelection chosen{};
-    const bool hasChosen = ghostty_search_get(m_search, GHOSTTY_SEARCH_DATA_SELECTED_MATCH, &chosen) == GHOSTTY_SUCCESS;
-    for (size_t i = 0; i < qMin(buffer.len, found.size()); ++i) {
-        GhosttyPointCoordinate a{}, b{};
-        const bool from = ghostty_terminal_point_from_grid_ref(m_engine, &found[i].start, GHOSTTY_POINT_TAG_VIEWPORT, &a) == GHOSTTY_SUCCESS;
-        const bool to = ghostty_terminal_point_from_grid_ref(m_engine, &found[i].end, GHOSTTY_POINT_TAG_VIEWPORT, &b) == GHOSTTY_SUCCESS;
-        if (!from && !to)
-            continue;
-        if (!from) // it begins above the view
-            a = {0, 0};
-        if (!to) // and may end below it
-            b = {uint16_t(m_size.columns - 1), uint32_t(m_size.rows - 1)};
-        bool same = false;
-        if (hasChosen)
-            ghostty_terminal_selection_equal(m_engine, &found[i], &chosen, &same);
-        for (int y = int(a.y); y <= int(b.y) && y < m_size.rows; ++y)
-            out << RowSpan{y, y == int(a.y) ? int(a.x) : 0, y == int(b.y) ? int(b.x) : m_size.columns - 1, same};
-    }
-    return out;
+    return m_find.visible();
 }
 
 } // namespace terminal

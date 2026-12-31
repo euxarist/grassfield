@@ -383,6 +383,8 @@ Scope {
         keeper.entries,
         // The diagnosis (ADR-0094 D-11): it opens beside the results.
         why.entries,
+        // The day in short (ADR-0116): it opens beside the results.
+        brief.entries,
         // The text commands (ADR-0094 D-12), with a model: they open beside the results.
         texts.entries,
         // The same on a text of the screen, that the person draws around.
@@ -493,6 +495,19 @@ Scope {
         onLeft: root.hide()
     }
 
+    readonly property alias dayBrief: brief
+    Brief {
+        id: brief
+        onShown: level => {
+            root.dropQuestion();
+            root.openDetail(level);
+        }
+        onChanged: patch => root.updateDetail(brief.levelId, patch)
+        model: root.localModel.model
+        place: root.localPlace
+        onAsked: text => root.putQuestion({text: text, quick: true}, brief.levelId, text => brief.wording(text), (how, text) => brief.worded(how, text, root.endText(how, text === "", root.localPlace)))
+    }
+
     readonly property alias keptCommands: keeper
     readonly property alias textCommands: texts
     readonly property alias screenText: about
@@ -595,6 +610,8 @@ Scope {
             saying.forget();
         if (why.running && !details.some(l => l.id === why.levelId))
             why.stop();
+        if (brief.day !== "" && !details.some(l => l.id === brief.levelId))
+            brief.forget();
         if (texts.current !== null && !details.some(l => l.id === texts.textId || l.id === texts.answerId))
             texts.forget();
     }
@@ -713,6 +730,13 @@ Scope {
             subtitle: full ? qsTr("The list is full: delete one first.") : qsTr("%1 (%2 sets it)", "what is set; a key: Return").arg(Countdowns.askedText(asked)).arg(keyNames.enter)};
     }
 
+    // "task call Ewa tomorrow" (Tasks.asked): the row Return adds it with.
+    function mkTask(asked: var): var {
+        const more = Tasks.askedText(asked);
+        return {kind: "task", key: "task", title: asked.text, glyph: "checklist", asked: asked, ordered: !Tasks.full,
+            subtitle: Tasks.full ? qsTr("The list is full: finish one first.") : (more !== "" ? more + " " : "") + qsTr("(%1 adds it)", "a key: Return").arg(keyNames.enter)};
+    }
+
     // Under an answer: the typed expression and what Return does with it.
     function copyHint(expression: string): string {
         return expression + " (" + qsTr("%1 copies the result", "a key: Return").arg(keyNames.enter) + ")";
@@ -745,6 +769,7 @@ Scope {
         // Each kind of result only when Settings > Search shows it.
         const calc = showCalculator && q !== "" ? Calc.answer(q, Qt.locale()) : null;
         const countdown = showCommands && q !== "" ? Countdowns.read(q, false) : null;
+        const task = countdown === null && showCommands && q !== "" ? Tasks.asked(q) : null;
         const unit = countdown === null && showConversions && q !== "" ? Units.answer(q, Qt.locale()) : null;
         const lq = Ranking.norm(q);
 
@@ -1215,6 +1240,10 @@ Scope {
             // Read again: what was typed a while ago starts now.
             Countdowns.add(Countdowns.read(query, false) ?? item.asked);
             return;
+        case "task":
+            hide();
+            Tasks.add(item.asked);
+            return;
         case "command":
             // A script command stays open: nothing runs until the runner is connected (X7), and Search says why under the rows.
             // The diagnosis and the text commands answer here.
@@ -1295,11 +1324,12 @@ Scope {
             clipPaste(item, false);
             return;
         case "say":
-            if (!readFirst(item.title, () => saying.start(item.title)))
+            if (!readFirst(item.title, () => saying.start(item.title), false))
                 saying.start(item.title);
             return;
         case "about":
-            askAbout();
+            if (!tooSoon())
+                askAbout();
             return;
         case "ask":
             askModel(item.text, item.to, false);
@@ -1365,6 +1395,16 @@ Scope {
             typedCommand.run([], "row");
         else
             Commands.run(commandRegistry, id, [], "row");
+    }
+
+    // The Feed's card asks for the words of the day (Day.wordsAsked): Search opens on that view.
+    function openDay(): void {
+        if (SessionState.refuses("search"))
+            return;
+        builtins.holdFront();
+        screenName = focusedScreenName();
+        show("");
+        brief.start();
     }
 
     // ---- a command by the keys the person gave it (ADR-0097) -------------------------------------------------------------------------
@@ -1595,14 +1635,19 @@ Scope {
         return true;
     }
 
-    // When the last view was opened.
+    // When the view on top was opened, came back, or got what it waited for.
     property double detailSince: 0
 
-    // An action that the person chose in the view, by a key or a click. What sends a text shown there to be read does nothing until it has been there for that:
-    // the second of two quick Returns, or clicks, was meant for the row.
-    function chooseDetailAction(id: string): void {
+    // What sends a text shown in the view to be read does nothing until it has been there for that: the second of two quick Returns, or clicks, was meant for
+    // the row, or came before the text.
+    function tooSoon(): bool {
         const shownFor = Date.now() - detailSince;
-        if (/^send(-|$)/.test(id) && shownFor >= 0 && shownFor < Tokens.panelAlertArmMs)
+        return shownFor >= 0 && shownFor < Tokens.panelAlertArmMs;
+    }
+
+    // An action that the person chose in the view, by a key or a click.
+    function chooseDetailAction(id: string): void {
+        if (/^(ask|send|again|explain|summarize|translate|describe)(-|$)/.test(id) && tooSoon())
             return;
         runDetailAction(id);
     }
@@ -1624,7 +1669,7 @@ Scope {
     // Nothing was sent, for it would have gone another way: every open view that says where says the new way.
     function sayPlaceAgain(): void {
         for (const l of details) {
-            if (viewsBy[l.id] !== undefined && l.id !== why.levelId)
+            if (viewsBy[l.id] !== undefined && l.id !== why.levelId && l.id !== brief.levelId)
                 // A text that waits for Send says it beside Send.
                 updateDetail(l.id, l.id === "ask" && l.actions.some(a => a.id === "send") ? {message: unsent()} : {subtitle: l.id === about.textId || l.id === about.answerId ? about.here : localPlace});
         }
@@ -1632,7 +1677,10 @@ Scope {
 
     // Changes the open level `id`; nothing happens once it closed.
     function updateDetail(id: string, patch: var): void {
+        const waited = detail !== null && detail.id === id && detail.state === "waiting";
         details = Details.update(details, id, patch);
+        if (waited && detail.state !== "waiting")
+            detailSince = Date.now();
         notePlace(id, [patch.subtitle, patch.message], false);
         if (detail !== null && detailAction >= detail.actions.length)
             ringDetail(-1);
@@ -1651,6 +1699,7 @@ Scope {
         }
         const from = details.length === 1 ? fileAbout.from : "";
         showDetails(Details.pop(details));
+        detailSince = Date.now();
         if (from !== "")
             showQuestion(from);
     }
@@ -1711,6 +1760,8 @@ Scope {
         }
         if (detail.id === why.levelId)
             why.action(id);
+        else if (detail.id === brief.levelId)
+            brief.action(id);
         else if (detail.id === texts.textId || detail.id === texts.answerId)
             texts.action(id);
         else if (detail.id === about.textId || detail.id === about.answerId)
@@ -1732,7 +1783,7 @@ Scope {
         const file = askingFile;
         const text = file ? fileAbout.typed : about.typed;
         const from = fileAbout.chosen;
-        if (readFirst(text, () => file ? fileAbout.ask(text, from) : about.ask(text)))
+        if (readFirst(text, () => file ? fileAbout.ask(text, from) : about.ask(text), !file && about.pictured))
             return;
         if (file)
             fileAbout.action("ask");
@@ -1747,12 +1798,12 @@ Scope {
             return true;
         }
         if (detail.id === about.answerId)
-            return readFirst(about.question, () => about.ask(about.question));
+            return readFirst(about.question, () => about.ask(about.question), about.pictured);
         if (detail.id === fileAbout.answerId)
-            return readFirst(fileAbout.question, () => fileAbout.ask(fileAbout.question, fileAbout.given));
+            return readFirst(fileAbout.question, () => fileAbout.ask(fileAbout.question, fileAbout.given), false);
         if (detail.id === saying.levelId) {
             const sentence = saying.sentence;
-            return readFirst(sentence, () => saying.start(sentence));
+            return readFirst(sentence, () => saying.start(sentence), false);
         }
         return false;
     }
@@ -1845,6 +1896,8 @@ Scope {
     property string askedBy: ""
     // What Send does in the place of a question of Ask, null for that one.
     property var askedThen: null
+    // The text that waits for Send is about a picture.
+    property bool askedPictured: false
 
     function dropQuestion(): void {
         const q = question;
@@ -1855,22 +1908,24 @@ Scope {
     }
 
     // `text` through another program than Ollama, when its row does not show it whole: shown whole first, with Send, which does `then`. False: nothing to show.
-    function readFirst(text: string, then: var): bool {
+    // `pictured`: it goes to the model that reads pictures.
+    function readFirst(text: string, then: var, pictured: bool): bool {
         if (localModel.by === "" || text === "" || whole(text) || SessionState.refuses("search"))
             return false;
         dropQuestion();
-        if (!reviewed(text, null))
+        if (!reviewed(text, null, pictured))
             return false;
         askedThen = then;
         return true;
     }
 
     function unsent(): string {
-        return qsTr("%1. Nothing is sent before you choose Send.", "%1: where a question goes, for example Through ssh, with llama3.2").arg(localPlace);
+        return qsTr("%1. Nothing is sent before you choose Send.", "%1: where a question goes, for example Through ssh, with llama3.2").arg(placeOf(askedPictured ? localModel.reader : localModel.model));
     }
 
     // The view of a text before it leaves, for `service` or, when it is null, through what LocalModel.by names.
-    function reviewed(text: string, service: var): bool {
+    function reviewed(text: string, service: var, pictured: bool): bool {
+        askedPictured = pictured;
         if (!openDetail({
             id: "ask",
             title: qsTr("Read It Before It Leaves"),
@@ -1901,7 +1956,7 @@ Scope {
         dropQuestion();
         const row = mkAsk(text, service);
         if ((service !== null || localModel.by !== "") && !seen && !whole(text)) {
-            reviewed(text, service);
+            reviewed(text, service, false);
             return;
         }
         if (!openDetail({

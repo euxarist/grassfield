@@ -3,6 +3,7 @@ import QtTest
 import Grassfield.Ui
 import "../../apps/settings/qml/Setups.js" as Setups
 import "../../apps/settings/qml/NetworkQr.js" as NetworkQr
+import "../../ui/Grassfield/Ui/QrRuns.js" as QrRuns
 import "../../apps/settings/qml" as SettingsQml
 
 // ADR-0045 (OC-5, OC-7 to OC-10): the commands Settings launches in Omarchy's terminal (checked against the C++ guard's own list),
@@ -209,8 +210,8 @@ TestCase {
         compare(NetworkQr.parse(""), null);
         // Runs: one rectangle per row of dark modules.
         const small = {rows: ["0110", "1001", "0000", "1111"]};
-        compare(NetworkQr.runs(small), [{x: 1, y: 0, w: 2}, {x: 0, y: 1, w: 1}, {x: 3, y: 1, w: 1}, {x: 0, y: 3, w: 4}]);
-        compare(NetworkQr.runs(null), []);
+        compare(QrRuns.runs(small), [{x: 1, y: 0, w: 2}, {x: 0, y: 1, w: 1}, {x: 3, y: 1, w: 1}, {x: 0, y: 3, w: 4}]);
+        compare(QrRuns.runs(null), []);
     }
 
     // ---- The panes and sheets over a fake backend ----
@@ -328,6 +329,14 @@ TestCase {
         id: batteryComp
         SettingsQml.BatteryPage {
             anchors.fill: parent
+            store: QtObject {
+                function value(key: string): var {
+                    return "sleep";
+                }
+                function set(key: string, v: var): bool {
+                    return true;
+                }
+            }
         }
     }
 

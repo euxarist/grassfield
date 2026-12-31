@@ -155,6 +155,9 @@ TestCase {
         compare(CenterLogic.headStep("calm", true, true, true), "clear", "Tab from Calm: Clear All");
         compare(CenterLogic.headStep("clear", true, true, true), "firstCard", "Tab from Clear All: the top card");
         compare(CenterLogic.headStep("clear", false, true, true), "calm", "Shift+Tab from Clear All: Calm");
+        compare(["clear", "day", "timers"].map(at => CenterLogic.headStep(at, true, true, true, false, true, true)), ["day", "timers", "firstCard"], "Tab through the day's card and the timers'");
+        compare(["cardsStart", "timers", "day"].map(at => CenterLogic.headStep(at, false, true, true, false, true, true)), ["timers", "day", "clear"], "Shift+Tab through them");
+        compare(CenterLogic.headStep("clear", true, true, true, false, true, false), "timers", "no day to tell: the timers");
         compare(CenterLogic.headStep("calm", false, true, true), "close", "Shift+Tab from Calm: the close disc");
         compare(CenterLogic.headStep("cardsStart", false, true, true), "clear", "Shift+Tab out of the top card: Clear All");
         compare(CenterLogic.headStep("cardsEnd", true, true, true), "edit", "Tab out of the last card: the edit button");

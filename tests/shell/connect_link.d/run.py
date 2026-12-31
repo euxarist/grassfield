@@ -111,10 +111,10 @@ def main():
                "GRASSFIELD_CLIPBOARD_DISPLAY": str(tmp / "runtime/wayland-fake"), "CONNECT_FAKE": str(fake), "QT_QPA_PLATFORM": "offscreen",
                "QML_IMPORT_PATH": f"{ROOT}/ui:{ROOT}/.dev/build/qml", "GRASSFIELD_LANG": "en",
                "XDG_DATA_HOME": str(tmp / "home/share"), "XDG_DATA_DIRS": str(tmp / "home/share")}
-        # The two applications of Connect, as they are installed, and another one.
+        # The applications of Connect, as they are installed, and another one.
         entries = tmp / "home/share/applications"
         entries.mkdir(parents=True)
-        for entry in ("apps/messages/org.grassfield.Messages.desktop", "packaging/connect/org.grassfield.Connect.desktop", "apps/preview/org.grassfield.Preview.desktop"):
+        for entry in ("apps/messages/org.grassfield.Messages.desktop", "apps/phone/org.grassfield.Phone.desktop", "packaging/connect/org.grassfield.Connect.desktop", "apps/preview/org.grassfield.Preview.desktop"):
             shutil.copy(ROOT / entry, entries)
         qs = subprocess.Popen(["qs", "-p", str(tmp / "cfg"), "--no-color"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         log = []
@@ -164,7 +164,7 @@ def main():
             time.sleep(0.02)
         check("off: no tile, no device", first.get("tile") is None and first.get("devices") == [] and not first.get("connected"), first)
         got = seen("the applications", lambda s: s["others"])
-        check("off: neither Messages nor Connect among them", not got["messages"] and got["others"] == ["org.grassfield.Preview"], got)
+        check("off: neither Messages, nor Phone, nor Connect among them", not got["messages"] and got["others"] == ["org.grassfield.Preview"], got)
         check("the shell makes the folder it waits in, for itself alone", folder.is_dir() and folder.stat().st_mode & 0o777 == 0o700)
         time.sleep(0.5)  # it watches from now on
 
@@ -174,7 +174,7 @@ def main():
         lock = service.asked()
         check("then whether the session is locked", lock == {"type": "lock", "locked": False, "authorizing": False}, lock)
         got = seen("Messages is listed while Connect is on", lambda s: s["messages"])
-        check("and Connect, which is a page of Settings, is not", got["others"] == ["org.grassfield.Preview"], got)
+        check("and Phone; Connect, which is a page of Settings, is not", sorted(got["others"]) == ["org.grassfield.Phone", "org.grassfield.Preview"], got)
         service.state(device(PHONE, "Pixel 9", can=["ring", "files"]), device(LAPTOP, "Old\u202e laptop", "laptop", False, 50), {"id": "../x", "name": "no"})
         got = seen("the paired devices", lambda s: len(s["devices"]) == 2)
         check("the name of a device is one plain line", [d["name"] for d in got["devices"]] == ["Pixel 9", "Old laptop"], got["devices"])

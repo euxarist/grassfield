@@ -131,6 +131,27 @@ TestCase {
         verify(test.button(given, "Grant Access") !== null);
     }
 
+    // A name without a place to cut it (a domain) stays inside the alert, whole.
+    function test_a_long_word_is_cut_inside_the_alert(): void {
+        const site = "a".repeat(63) + "." + "b".repeat(63) + ".example";
+        const alert = test.openAlert({subtitle: site});
+        const text = test.find(alert.contentItem, i => i instanceof Text && i.text === site);
+        verify(text !== null);
+        verify(text.lineCount > 1);
+        verify(!text.truncated);
+        verify(text.contentWidth <= text.width, text.contentWidth + " in " + text.width);
+    }
+
+    // Something to read (the passkeys' alert): one button, and Esc still says no.
+    function test_a_single_button(): void {
+        const alert = test.openAlert({grantLabel: "OK", single: true});
+        verify(!test.button(alert, "Don’t Allow").visible);
+        test.reach(alert, test.button(alert, "OK"));
+        keyClick(Qt.Key_Escape);
+        tryVerify(() => fakeHost.answers.length === 1);
+        compare(fakeHost.answers[0].grant, false);
+    }
+
     // The button drawn as the default is not Return's by itself: only once the person brought the keyboard to it.
     function test_return_grants_only_on_the_grant_button(): void {
         const alert = test.openAlert({});

@@ -618,6 +618,54 @@
             "settable": false
           }
         },
+        "groups": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Work groups: the windows of apps for the same kind of work open on that group's named desktop (cahier des charges R-6.18.6 to R-6.18.8; ADR-0115; docs/specs/profiles.md).",
+          "properties": {
+            "auto": {
+              "type": "boolean",
+              "default": false,
+              "description": "A new window goes to the desktop of its app's group. Off: only the command Sort Windows by Work Group moves windows."
+            },
+            "apps": {
+              "type": "array",
+              "maxItems": 200,
+              "default": [],
+              "description": "The apps the person put in another group than the usual one (ui/Grassfield/Ui/WorkGroupRules.js), by desktop entry id.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "app",
+                  "group"
+                ],
+                "properties": {
+                  "app": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 255
+                  },
+                  "group": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "development",
+                      "administration",
+                      "communication",
+                      "research",
+                      "creation",
+                      "leisure"
+                    ]
+                  }
+                }
+              },
+              "x-grassfield": {
+                "rule": "workGroupApps"
+              }
+            }
+          }
+        },
         "stages": {
           "type": "boolean",
           "default": false
@@ -777,6 +825,301 @@
         }
       }
     },
+    "day": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Your Day: the agenda, the tasks and the weather in a few sentences (cahier des charges R-6.19.10 to R-6.19.13; ADR-0116; docs/specs/day.md). [ref: docs/cahier-des-charges.md section 6.19; docs/decisions/ADR-0116-the-day-in-short.md]",
+      "properties": {
+        "card": {
+          "type": "boolean",
+          "default": true,
+          "description": "Your Day is at the top of the Feed, while there is an agenda, a task that presses or a Weather widget."
+        },
+        "notice": {
+          "type": "boolean",
+          "default": false,
+          "description": "A notification says the day in the morning, once, at day.at or when the session is opened in the four hours after."
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1439,
+          "default": 480,
+          "description": "The hour of day.notice, minutes after local midnight (08:00 by default)."
+        },
+        "meetings": {
+          "type": "integer",
+          "enum": [
+            0,
+            5,
+            10,
+            15,
+            30
+          ],
+          "default": 10,
+          "description": "How many minutes before an event of the agenda a notification says so; 0: never."
+        }
+      }
+    },
+    "profiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Profiles: a name that changes several things at once, and what starts it by itself (cahier des charges R-6.18.1 to R-6.18.5; ADR-0115; docs/specs/profiles.md). [ref: docs/cahier-des-charges.md section 6.18; docs/decisions/ADR-0115-profiles-and-work-groups.md]",
+      "properties": {
+        "active": {
+          "type": "string",
+          "pattern": "^(|work|development|meeting|personal|own-[1-9][0-9]{0,3})$",
+          "default": "",
+          "description": "The profile that is on, \"\" for none. Written by the shell when one starts or ends, and by Settings when the person chooses one.",
+          "x-grassfield": {
+            "rule": "profileId"
+          }
+        },
+        "list": {
+          "type": "array",
+          "maxItems": 12,
+          "description": "The profiles, at most 12. A field that is \"leave\", null, false or \"\" changes nothing. Nothing starts by itself until the person says so.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^(work|development|meeting|personal|own-[1-9][0-9]{0,3})$"
+              },
+              "name": {
+                "type": "string",
+                "maxLength": 32,
+                "description": "One line; \"\" for a built-in profile that keeps its own word."
+              },
+              "calm": {
+                "type": "string",
+                "enum": [
+                  "leave",
+                  "on",
+                  "off"
+                ]
+              },
+              "apps": {
+                "type": "array",
+                "maxItems": 200,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "description": "The senders allowed during Calm while the profile is on, besides calm.allowedApps."
+              },
+              "appearance": {
+                "type": "string",
+                "enum": [
+                  "leave",
+                  "light",
+                  "dark",
+                  "auto"
+                ]
+              },
+              "wallpaper": {
+                "description": "null, or the source and its one value: artwork (builtin), color (color), path (file, folder, video).",
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "source"
+                    ],
+                    "properties": {
+                      "source": {
+                        "type": "string",
+                        "enum": [
+                          "builtin",
+                          "color",
+                          "file",
+                          "folder",
+                          "video"
+                        ]
+                      },
+                      "artwork": {
+                        "type": "string"
+                      },
+                      "color": {
+                        "type": "string"
+                      },
+                      "path": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "dock": {
+                "type": "boolean",
+                "description": "The profile has a Dock of its own (its apps are kept in the shell's state, not here)."
+              },
+              "awake": {
+                "type": "boolean",
+                "description": "Stay Awake while the profile is on."
+              },
+              "groups": {
+                "type": "string",
+                "enum": [
+                  "leave",
+                  "on",
+                  "off"
+                ],
+                "description": "windows.groups.auto while the profile is on."
+              },
+              "set": {
+                "type": "string",
+                "pattern": "^(set-[1-9][0-9]{0,3})?$",
+                "description": "The Mise en Place (windows.sets) that opens when the person chooses the profile, never when it starts by itself."
+              },
+              "hours": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "on",
+                  "days",
+                  "from",
+                  "until"
+                ],
+                "properties": {
+                  "on": {
+                    "type": "boolean"
+                  },
+                  "days": {
+                    "type": "string",
+                    "enum": [
+                      "everyDay",
+                      "weekdays",
+                      "weekends"
+                    ]
+                  },
+                  "from": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1439
+                  },
+                  "until": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1439
+                  }
+                }
+              },
+              "network": {
+                "type": "string",
+                "maxLength": 32,
+                "description": "The Wi-Fi network that starts the profile, \"\" for none."
+              },
+              "camera": {
+                "type": "boolean",
+                "description": "Starts while a program uses the camera."
+              },
+              "meeting": {
+                "type": "boolean",
+                "description": "Starts during an event of the agenda that has a meeting address."
+              }
+            }
+          },
+          "default": [
+            {
+              "id": "work",
+              "name": "",
+              "calm": "leave",
+              "apps": [],
+              "appearance": "leave",
+              "wallpaper": null,
+              "dock": false,
+              "awake": false,
+              "groups": "on",
+              "set": "",
+              "hours": {
+                "on": false,
+                "days": "weekdays",
+                "from": 540,
+                "until": 1080
+              },
+              "network": "",
+              "camera": false,
+              "meeting": false
+            },
+            {
+              "id": "development",
+              "name": "",
+              "calm": "on",
+              "apps": [],
+              "appearance": "leave",
+              "wallpaper": null,
+              "dock": false,
+              "awake": false,
+              "groups": "on",
+              "set": "",
+              "hours": {
+                "on": false,
+                "days": "weekdays",
+                "from": 540,
+                "until": 1080
+              },
+              "network": "",
+              "camera": false,
+              "meeting": false
+            },
+            {
+              "id": "meeting",
+              "name": "",
+              "calm": "on",
+              "apps": [],
+              "appearance": "leave",
+              "wallpaper": null,
+              "dock": false,
+              "awake": true,
+              "groups": "leave",
+              "set": "",
+              "hours": {
+                "on": false,
+                "days": "weekdays",
+                "from": 540,
+                "until": 1080
+              },
+              "network": "",
+              "camera": false,
+              "meeting": false
+            },
+            {
+              "id": "personal",
+              "name": "",
+              "calm": "leave",
+              "apps": [],
+              "appearance": "leave",
+              "wallpaper": null,
+              "dock": false,
+              "awake": false,
+              "groups": "leave",
+              "set": "",
+              "hours": {
+                "on": false,
+                "days": "weekdays",
+                "from": 540,
+                "until": 1080
+              },
+              "network": "",
+              "camera": false,
+              "meeting": false
+            }
+          ],
+          "x-grassfield": {
+            "rule": "profileList"
+          }
+        }
+      }
+    },
     "lock": {
       "type": "object",
       "additionalProperties": false,
@@ -855,6 +1198,26 @@
           "maximum": 240,
           "default": 15,
           "description": "Minutes without input on battery before the computer goes to sleep (Settings > Battery > Options…: Sleep on battery); 0 = never. Only once the displays went off for lack of input, and only while the lock is confirmed (a session not locked yet is locked first). An app that keeps the displays on (a video, a presentation) or that asks the system not to sleep (a download) keeps the computer awake. Never read on the power adapter, where energy.preventSleep decides. Default 15: a laptop left on battery no longer runs until it is empty (owner decision Q-64 of 2026-12-24)."
+        },
+        "lidOnBattery": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "sleep",
+            "stay"
+          ],
+          "default": "auto",
+          "description": "What closing the lid does on battery (Settings > Battery, owner decision Q-170 of 2026-12-30): sleep, stay on, or auto, what logind does by itself (sleep on battery, unless an administrator changed HandleLidSwitch), which Settings shows as Sleep or Stay on. The session locks whatever this says (lock lid), and an external display keeps the computer on. stay holds logind's handle-lid-switch lock and nothing else: the displays go off once locked, and energy.batterySleepMinutes still puts the computer to sleep. Only while the session of this person is on the screen. An unreadable value is auto."
+        },
+        "lidOnPower": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "sleep",
+            "stay"
+          ],
+          "default": "auto",
+          "description": "What closing the lid does on the power adapter, as energy.lidOnBattery. auto: Omarchy leaves the computer on there (HandleLidSwitchExternalPower=ignore). sleep: grassfield-lid asks for it when logind would not. stay: the computer stays on, unless energy.preventSleep is off. Unplugged with the lid closed, logind looks at the lid again: it sleeps, unless the choice for the battery is stay."
         },
         "slowHiddenApps": {
           "type": "boolean",

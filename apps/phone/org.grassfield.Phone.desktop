@@ -1,0 +1,18 @@
+[Desktop Entry]
+# NoDisplay: without Grassfield Connect it can call nobody, and Connect is off by default. The Grassfield shell lists it while Connect is on
+# (shell/services/Apps.qml, cahier R-6.16.3).
+Type=Application
+Name=Phone
+Name[fr]=Téléphone
+GenericName=Phone Calls
+GenericName[fr]=Appels téléphoniques
+Comment=Dial a number and call with your phone
+Comment[fr]=Composer un numéro et appeler avec votre téléphone
+Keywords=call;dial;keypad;number;phone;connect;
+Keywords[fr]=appel;appeler;composer;clavier;numéro;téléphone;connect;
+Exec=grassfield-phone
+Icon=org.grassfield.Phone
+Terminal=false
+NoDisplay=true
+Categories=Utility;
+StartupWMClass=org.grassfield.Phone

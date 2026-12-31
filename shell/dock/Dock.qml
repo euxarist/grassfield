@@ -320,9 +320,9 @@ Scope {
         const running = [];
         const tops = Compositor.toplevels ? Compositor.toplevels.values : [];
         // A panel or a dialog counts for the app that opened it (Compositor.appIdOf); a window that has just opened waits the few
-        // milliseconds it takes to know that, so no icon comes for a moment and goes.
+        // milliseconds it takes to know that, so no icon comes for a moment and goes. The question of a passkey has none.
         for (let i = 0; i < tops.length; i++) {
-            if (!Compositor.arriving(tops[i]))
+            if (!Compositor.arriving(tops[i]) && !Compositor.isQuestion(tops[i]))
                 running.push({appId: Compositor.appIdOf(tops[i]), ref: tops[i]});
         }
         // Files is the fixed first tile: out of the pinned list and the recents, its windows ride on the fixed tile.

@@ -35,9 +35,14 @@ ListView {
     property Item timersLast: null
     property Item timersCard: null
     readonly property bool timersReady: list.timersTarget !== null && list.timersTarget.visible && list.timersTarget.enabled
-    function inTimers(it: var): bool {
-        for (let p = it; p && list.timersCard; p = p.parent) {
-            if (p === list.timersCard)
+    // The day's card above it (FeedDay): the same.
+    property Item dayTarget: null
+    property Item dayLast: null
+    property Item dayCard: null
+    readonly property bool dayReady: list.dayTarget !== null && list.dayTarget.visible && list.dayTarget.enabled
+    function within(card: Item, it: var): bool {
+        for (let p = it; p && card; p = p.parent) {
+            if (p === card)
                 return true;
         }
         return false;
@@ -614,9 +619,10 @@ ListView {
         const reason = forward ? Qt.TabFocusReason : Qt.BacktabFocusReason;
         let dest = null;
         // The head's stops (Undo, Calm, Clear All), the close disc and the cards' ends follow CenterLogic.headStep (unit-tested).
-        const stepTo = to => to === "undo" ? list.undoTarget : to === "calm" ? list.headTarget : to === "clear" ? list.clearTarget : to === "timers" ? (forward ? list.timersTarget : list.timersLast) : to === "close" ? list.closeTarget
-                                                                                     : to === "edit" ? list.editTarget : to === "firstCard" ? list.regionEntry(0, true) : null;
-        const head = at => CenterLogic.headStep(at, forward, list.headReady, list.clearReady, list.undoReady, list.timersReady);
+        const stops = {undo: list.undoTarget, calm: list.headTarget, clear: list.clearTarget, day: forward ? list.dayTarget : list.dayLast, timers: forward ? list.timersTarget : list.timersLast, close: list.closeTarget,
+            edit: list.editTarget};
+        const stepTo = to => to === "firstCard" ? list.regionEntry(0, true) : stops[to] ?? null;
+        const head = at => CenterLogic.headStep(at, forward, list.headReady, list.clearReady, list.undoReady, list.timersReady, list.dayReady);
         const r = list.regionOf(f);
         if (r >= 0) {
             const nx = f.nextItemInFocusChain(forward);
@@ -636,10 +642,11 @@ ListView {
             dest = stepTo(head(f === list.undoTarget ? "undo" : f === list.headTarget ? "calm" : "clear"));
             if (!dest)
                 dest = list.editTarget;
-        } else if (list.inTimers(f)) {
-            // Inside the card Qt's own order (the field, then the rows) is right.
+        } else if (list.within(list.dayCard, f) || list.within(list.timersCard, f)) {
+            // Inside a card Qt's own order (the field, then the rows) is right.
+            const day = list.within(list.dayCard, f);
             const nx = f.nextItemInFocusChain(forward);
-            dest = nx && list.inTimers(nx) ? nx : stepTo(head("timers"));
+            dest = nx && list.within(day ? list.dayCard : list.timersCard, nx) ? nx : stepTo(head(day ? "day" : "timers"));
             if (!dest)
                 dest = list.editTarget;
         } else if (f === list.editTarget && !forward) {

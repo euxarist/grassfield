@@ -17,7 +17,7 @@ WANTED = [
     ("shell/store/SettingsStore.qml", r'(?:diskRead|loader)\.command = root\.readCommand\(\);', 2, "the two reads of the settings"),
     ("shell/store/SettingsStore.qml", r'return \["timeout", String\(root\.readLimit\), "sh", "-c", root\.readScript,', 1, "what bounds them"),
     ("shell/store/SettingsStore.qml", r'probe\.command = \["timeout", "-k", "1", "5", "sh", "-c", root\.signatureScript,', 1, "the poll of the settings file"),
-    ("shell/services/AgentUsage.qml", r'updateProcess\.command = Logic\.updateCommand\(', 1, "the agents' updater"),
+    ("shell/services/AgentUsage.qml", r'updateProcess\.command = Apps\.helperScoped\(Logic\.updateCommand\(', 1, "the agents' updater"),
     ("shell/services/AppEnergy.qml", r'(?:roundProc\.command = |wakeProc\.command = |^\s*command: )Logic\.bounded\(Logic\.(?:round|wake|reset)Args\(', 3, "App Energy's three helpers"),
     ("shell/platform/ConfigErrors.qml", r'command: Logic\.bounded\(root\.queryCommand\)', 1, "the compositor's configuration errors"),
     ("shell/services/DisplayArrival.qml", r'command: \["timeout", "-k", "1", "10", "sh", "-c", "umask 077; mkdir', 1, "the folder of the displays seen"),

@@ -2229,7 +2229,7 @@ is drawn as Hyprland does.
   (it accepts exactly the requests the bindings send and calls the IpcHandler of the target). No process per key; socket2
   keeps the order of the keys. Two keys stay `qs ipc`, since they must work with the UI process dead: the lock
   key, to the security process with Grassfield's stand-in, and Log Out (Super+Shift+Q), which opens the System menu and, with
-  no answer in 5 s, ends the session with its usual question (ADR-0112). A Hyprland without the dispatcher gets the `qs ipc` path of before.
+  no answer in 5 s, ends the session with its usual question (ADR-0121). A Hyprland without the dispatcher gets the `qs ipc` path of before.
 - Overview (3 fingers up/down) and Apps (4-finger pinch in/out) send their progress: `custom>>gfgesture/1 <kind> <phase>
   <progress>` from Hyprland's Lua gesture callbacks (begin, updates per 1 %, end with commit or back, cancel). Until the
   Overview and Apps surfaces follow it, the shell opens or closes at a committed end.

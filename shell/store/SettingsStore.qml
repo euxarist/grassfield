@@ -123,6 +123,8 @@ Scope {
         property int windows: 0
         property int notifications: 0
         property int calm: 0
+        property int day: 0
+        property int profiles: 0
         property int lock: 0
         property int energy: 0
         property int hotCorners: 0
@@ -150,7 +152,7 @@ Scope {
         property int other: 0
     }
     readonly property var sectionNames: ["version", "appearance", "density", "material", "accessibility", "dock", "windows", "notifications",
-        "calm", "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "privacy", "icons",
+        "calm", "day", "profiles", "lock", "energy", "hotCorners", "desktop", "desktops", "displays", "menubar", "accent", "terminal", "keyboard", "region", "preview", "privacy", "icons",
         "pointer", "capture", "search", "screensaver", "session", "sound", "store", "updates", "wallpaper", "agents"]
 
     // The revision a dotted key's readers depend on: its top-level section's, or `other`.
@@ -467,6 +469,10 @@ Scope {
     // Mise en place: the person's sets of apps with their places (R-6.14.9; ADR-0079 section 4; docs/specs/window-tools.md § 3), cleaned on
     // read (WindowSets.fromStored). The shell owns the key: services/WindowSets writes it.
     readonly property var windowSets: stable("windowSets", WindowSets.fromStored(rawValue("windows.sets"), Tokens.overviewDesktopNameMax))
+    // Work groups (R-6.18.6; ADR-0115; docs/specs/profiles.md): whether a new window goes to its group's desktop, and the person's own word on
+    // an app, [{app, group}].
+    readonly property bool windowsGroupsAuto: read("windows.groups.auto")
+    readonly property var windowsGroupsApps: stable("windowsGroupsApps", read("windows.groups.apps"))
     readonly property bool windowsStages: read("windows.stages")
     readonly property bool windowsRebuildExtension: read("windows.rebuildExtension")
     readonly property string dockMinimizeEffect: read("dock.minimizeEffect")
@@ -477,6 +483,14 @@ Scope {
     readonly property int calmUntil: read("calm.until")
     readonly property string calmDays: read("calm.days")
     readonly property var calmAllowedApps: stable("calmAllowedApps", read("calm.allowedApps"))
+    // Your Day (R-6.19.10; ADR-0116; docs/specs/day.md): the Feed's card, the morning's notice and its minute, the minutes before an event.
+    readonly property bool dayCard: read("day.card")
+    readonly property bool dayNotice: read("day.notice")
+    readonly property int dayAt: read("day.at")
+    readonly property int dayMeetings: read("day.meetings")
+    // Profiles (R-6.18.1; ADR-0115; ui/Grassfield/Ui/ProfileRules.js): the one that is on, "" for none, and the list.
+    readonly property string profilesActive: read("profiles.active")
+    readonly property var profilesList: stable("profilesList", read("profiles.list"))
     readonly property var notificationsAppPreviews: stable("notificationsAppPreviews", read("notifications.appPreviews"))
     readonly property var notificationsAppStyles: stable("notificationsAppStyles", read("notifications.appStyles"))
     readonly property string notificationsHistory: read("notifications.history")
@@ -579,6 +593,9 @@ Scope {
     readonly property bool energyPreventSleep: read("energy.preventSleep")
     // On battery: minutes without input before the computer sleeps; 0 = never. Sleep only, as above.
     readonly property int energyBatterySleepMinutes: read("energy.batterySleepMinutes")
+    // Closing the lid, by power source: "sleep" or "stay" (services/LidChoice.qml). The session locks either way.
+    readonly property string energyLidOnBattery: read("energy.lidOnBattery")
+    readonly property string energyLidOnPower: read("energy.lidOnPower")
     // The kinds of results Search shows (Settings > Search > Search Results), and the last Delete Search History (milliseconds
     // since the epoch, 0 = never; a real: it does not fit an int).
     readonly property bool searchShowApps: read("search.showApps")
@@ -703,6 +720,24 @@ Scope {
         }
         change("wallpaper.source", "file");
         change("wallpaper.path", path);
+    }
+
+    // What a profile says of the wallpaper, or gives back (services/Profiles.qml): the source and the values the sources read. A display with
+    // a wallpaper of its own keeps it.
+    function setWallpaperChoice(choice: var): void {
+        for (const key of ["artwork", "color", "path", "source"]) {
+            if (choice[key] !== undefined && SettingsContract.validate("wallpaper." + key, choice[key]) === "")
+                change("wallpaper." + key, choice[key]);
+        }
+    }
+
+    function setProfilesActive(id: string): void {
+        if (SettingsContract.validate("profiles.active", id) === "")
+            change("profiles.active", id);
+    }
+
+    function setWindowsGroupsAuto(value: bool): void {
+        change("windows.groups.auto", value);
     }
 
     function setScreenReader(value: bool): void {

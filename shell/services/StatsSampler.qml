@@ -20,6 +20,9 @@ Singleton {
     property int users: 0
     property int detailUsers: 0
     property int widgetUsers: 0
+    // Large System widgets on screen: the disks' space and the uptime, every stats.spaceSeconds.
+    property int spaceUsers: 0
+    readonly property bool measuresSpace: root.detailUsers > 0 || root.spaceUsers > 0
 
     readonly property bool charting: root.users > 0 || root.detailUsers > 0
     readonly property bool sampling: root.charting || root.widgetUsers > 0
@@ -114,8 +117,12 @@ Singleton {
         root.gpuHistory = [];
         root.gpuByPid = null;
         root.topProcesses = [];
-        root.diskSpace = [];
         root.loadAverage = [];
+    }
+    onMeasuresSpaceChanged: {
+        if (root.measuresSpace)
+            return;
+        root.diskSpace = [];
         root.uptimeSeconds = 0;
     }
 
@@ -232,7 +239,7 @@ Singleton {
 
     FileView {
         id: uptimeFile
-        path: root.detailUsers > 0 ? "/proc/uptime" : ""
+        path: root.measuresSpace ? "/proc/uptime" : ""
         printErrors: false
         onLoaded: {
             const s = Number(uptimeFile.text().trim().split(/\s+/)[0]);
@@ -326,13 +333,17 @@ Singleton {
         }
     }
 
-    // The disks' space: one `df` when the popover opens, then every stats.processSeconds while it stays open.
+    // The disks' space: one `df` when the popover opens, then every stats.processSeconds while it stays open; every stats.spaceSeconds
+    // for the widgets alone, with the uptime.
     Timer {
-        interval: Tokens.statsProcessSeconds * 1000
+        interval: (root.detailUsers > 0 ? Tokens.statsProcessSeconds : Tokens.statsSpaceSeconds) * 1000
         repeat: true
         triggeredOnStart: true
-        running: root.detailUsers > 0
-        onTriggered: dfReader.running = true
+        running: root.measuresSpace
+        onTriggered: {
+            dfReader.running = true;
+            uptimeFile.reload();
+        }
     }
 
     Process {
@@ -346,7 +357,7 @@ Singleton {
         // qmllint disable signal-handler-parameters
         onExited: exitCode => {
             // qmllint enable signal-handler-parameters
-            if (root.detailUsers > 0)
+            if (root.measuresSpace)
                 root.diskSpace = Logic.parseDf(dfReader.rows);
             dfReader.rows = [];
         }

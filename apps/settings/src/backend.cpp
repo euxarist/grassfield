@@ -225,6 +225,7 @@ Backend::Backend(QObject *parent)
         m_wallpaperTool = QCoreApplication::applicationDirPath() + QStringLiteral("/grassfield-wallpaper");
         m_wallpaperCache = dev + QStringLiteral("/cache/wallpapers");
         m_backupTool = QCoreApplication::applicationDirPath() + QStringLiteral("/grassfield-backup");
+        m_agendaTool = QCoreApplication::applicationDirPath() + QStringLiteral("/grassfield-agenda");
         const QString pictures = grassfield::apps::runmode::devValue("PICTURES_DIR");
         m_picturesDir = pictures.isEmpty() ? dev + QStringLiteral("/wallpapers") : pictures;
         // Under .dev, where the dev guard lets a wallpaper be (the package installs them under /usr/share).
@@ -232,6 +233,7 @@ Backend::Backend(QObject *parent)
     } else {
         m_wallpaperTool = QStringLiteral("/usr/lib/grassfield/grassfield-wallpaper");
         m_backupTool = QStringLiteral("/usr/lib/grassfield/grassfield-backup");
+        m_agendaTool = QStringLiteral("/usr/lib/grassfield/grassfield-agenda");
         const QString xdg = qEnvironmentVariable("XDG_CACHE_HOME");
         m_wallpaperCache = (xdg.isEmpty() ? QDir::homePath() + QStringLiteral("/.cache") : xdg) + QStringLiteral("/grassfield/wallpapers");
         const QString pictures = grassfield::apps::runmode::devValue("PICTURES_DIR");
@@ -524,18 +526,40 @@ QString Backend::backupFixture()
 bool Backend::backup(const QString &verb, const QStringList &args, const QVariantMap &request, const QString &tag)
 {
     using namespace grassfield::settings;
-    const bool query = isBackupQuery(verb);
+    return askTool({QStringLiteral("backup"), m_backupTool, backupFixture()}, isBackupCall(verb, args, !request.isEmpty()), isBackupQuery(verb), verb, args, request, tag, // i18n-ignore: a word of a log line
+                   backupTimeoutMs(verb));
+}
+
+bool Backend::agendaTool() const
+{
+    return !agendaFixture().isEmpty() || QFileInfo(m_agendaTool).isExecutable();
+}
+
+QString Backend::agendaFixture()
+{
+    return grassfield::apps::runmode::devValue("AGENDA_FIXTURE");
+}
+
+bool Backend::agenda(const QString &verb, const QStringList &args, const QVariantMap &request, const QString &tag)
+{
+    using namespace grassfield::settings;
+    return askTool({QStringLiteral("agenda"), m_agendaTool, agendaFixture()}, isAgendaCall(verb, args, !request.isEmpty()), isAgendaQuery(verb), verb, args, request, tag, // i18n-ignore: a word of a log line
+                   agendaTimeoutMs(verb));
+}
+
+bool Backend::askTool(const Tool &tool, bool allowed, bool query, const QString &verb, const QStringList &args, const QVariantMap &request, const QString &tag, int timeoutMs)
+{
     if (m_dev && !query) {
-        qInfo().noquote() << "dev guard: backup" << verb << "suppressed"; // i18n-ignore: a log line
+        qInfo().noquote() << "dev guard:" << tool.what << verb << "suppressed"; // i18n-ignore: a log line
         emit suppressed(verb);
         return false;
     }
-    if (!isBackupCall(verb, args, !request.isEmpty())) {
-        qWarning().noquote() << "refused a backup call that is not one of Settings':" << verb; // i18n-ignore: a log line
+    if (!allowed) {
+        qWarning().noquote() << "refused a call of" << tool.what << "that is not one of Settings':" << verb; // i18n-ignore: a log line
         return false;
     }
-    if (const QString fixture = backupFixture(); !fixture.isEmpty()) {
-        const QVariantMap r = readText(fixture);
+    if (!tool.fixture.isEmpty()) {
+        const QVariantMap r = readText(tool.fixture);
         const bool ok = r.value(QStringLiteral("ok")).toBool();
         const QString text = r.value(QStringLiteral("text")).toString();
         QTimer::singleShot(0, this, [this, tag, ok, text] { emit finished(tag, ok, text); });
@@ -543,8 +567,8 @@ bool Backend::backup(const QString &verb, const QStringList &args, const QVarian
     }
     if (!query && !beginAction(tag, verb))
         return false;
-    askProgram(m_backupTool, QStringList{verb} + args, request.isEmpty() ? QByteArray() : QJsonDocument(QJsonObject::fromVariantMap(request)).toJson(QJsonDocument::Compact), verb, tag,
-               !query, backupTimeoutMs(verb));
+    askProgram(tool.program, QStringList{verb} + args, request.isEmpty() ? QByteArray() : QJsonDocument(QJsonObject::fromVariantMap(request)).toJson(QJsonDocument::Compact), verb, tag,
+               !query, timeoutMs);
     return true;
 }
 
@@ -703,6 +727,27 @@ void Backend::askShellForLayoutEditor(const QString &tag)
     if (ipc.isEmpty())
         return;
     start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("layouts"), QStringLiteral("edit")}, tag, grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
+void Backend::askShellForWirelessDisplay(bool on, const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    // Each call in full: the inventory of the shell's IPC reads them here (tests/security/ipc_inventory.sh).
+    const QStringList asked = on ? ipc + QStringList{QStringLiteral("wirelessDisplay"), QStringLiteral("open")}
+                                 : ipc + QStringList{QStringLiteral("wirelessDisplay"), QStringLiteral("disconnect")};
+    start(QStringList{QStringLiteral("qs")} + asked, tag, grassfield::apps::runmode::kShellIpcMs, Track::None, env);
+}
+
+void Backend::askShellForPhoneCamera(const QString &use, const QString &tag)
+{
+    QProcessEnvironment env;
+    const QStringList ipc = shellIpc(tag, &env);
+    if (ipc.isEmpty())
+        return;
+    start(QStringList{QStringLiteral("qs")} + ipc + QStringList{QStringLiteral("phonecamera"), QStringLiteral("open"), use}, tag, grassfield::apps::runmode::kShellIpcMs, Track::None, env);
 }
 
 void Backend::askShellForModels(const QString &tag)

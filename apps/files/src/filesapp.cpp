@@ -4063,7 +4063,8 @@ namespace
 // Omarchy's invocation (bin/omarchy-menu-share of Omarchy v4.0.6): LocalSend on its send page, in a transient unit of the
 // user's service manager. ShareLogic.js (LOCALSEND_ARGV) builds the same vector; the items follow it.
 const QStringList kLocalSendArgv = {QStringLiteral("systemd-run"), QStringLiteral("--user"), QStringLiteral("--quiet"), QStringLiteral("--collect"),
-                                    QStringLiteral("localsend"), QStringLiteral("--headless"), QStringLiteral("send")};
+                                    // A "$" in a file's name is a character.
+                                    QStringLiteral("--expand-environment=no"), QStringLiteral("localsend"), QStringLiteral("--headless"), QStringLiteral("send")};
 }
 
 bool FilesApp::localSendAvailable() const

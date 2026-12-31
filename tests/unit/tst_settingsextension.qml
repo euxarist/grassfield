@@ -45,6 +45,8 @@ TestCase {
         id: fakeStore
         QtObject {
             function value(key: string): var {
+                if (key === "windows.groups.apps")
+                    return [];
                 return key === "windows.titlebarDoubleClick" ? "fill" : key === "windows.controlsSide" ? "left" : key === "dock.minimizeEffect" ? "fold" : false;
             }
             function set(key: string, v: var): bool {

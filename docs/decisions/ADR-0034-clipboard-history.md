@@ -239,7 +239,7 @@ l'utilisateur » (the owner's work rule of 2026-10-27); each choice follows that
    bounds: regular files of the user, opened with `O_NOFOLLOW`, mode 0600, `index.json` at most 1 MiB, each item at most
    its kind's caps; a store that breaks a rule is deleted, not read (the history store; the pinned one is repaired when it is the
    user's own, else set aside unread as `pinned.unreadable-<date>`, and goes with the next clear of the pinned items: amended by
-   ADR-0112, decision 7). The files of a store that its index does not name (an
+   ADR-0121, decision 7). The files of a store that its index does not name (an
    item removed or expired whose file a crash left, the index being written first; the temporary of an interrupted write) are
    deleted when it is loaded. Known limit: a deleted file's blocks can stay on the disk
    until reused (btrfs copy-on-write, SSD); Omarchy's full-disk encryption covers them at rest. In a dev session the stores

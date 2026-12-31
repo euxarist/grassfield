@@ -2,6 +2,8 @@
 
 #include <QRegularExpression>
 
+#include <algorithm>
+
 namespace gf::connect {
 
     QString cleanText(const QString& text, qsizetype max) {
@@ -39,6 +41,20 @@ namespace gf::connect {
             left -= clean.size() + 1;
         }
         return out.join(QLatin1Char('\n'));
+    }
+
+    QString nameAmong(const QString& name, const QString& id, const QStringList& others) {
+        if (name.isEmpty() || others.isEmpty())
+            return name;
+        const auto letters = [](QString of) {
+            of.removeIf([](QChar c) { return !c.isLetterOrNumber(); });
+            return of;
+        };
+        const QString own  = letters(id);
+        qsizetype     size = 4;
+        while (size < own.size() && std::any_of(others.cbegin(), others.cend(), [&](const QString& other) { return letters(other).endsWith(own.right(size), Qt::CaseInsensitive); }))
+            size += 4;
+        return QStringLiteral("%1 (%2)").arg(name, own.right(size));
     }
 
     QString kindOf(const QString& engineType) {

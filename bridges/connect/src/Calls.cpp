@@ -6,6 +6,7 @@
 
 #include <QDateTime>
 #include <QDeadlineTimer>
+#include <QJsonObject>
 #include <QRegularExpression>
 
 #include <algorithm>
@@ -516,6 +517,13 @@ namespace gf::connect {
                 }
             }
         }
+        return out;
+    }
+
+    QJsonArray Calls::calleesFor(const QString& words) {
+        QJsonArray out;
+        for (const Callee& callee : callees(words))
+            out.append(QJsonObject{{QStringLiteral("name"), callee.name}, {QStringLiteral("number"), callee.number}, {QStringLiteral("phone"), callee.address}});
         return out;
     }
 

@@ -27,9 +27,9 @@ Words of the interface: window, tab (« onglet »), pane (« volet »: one part 
 | TM13 | Mouse reports for programs that ask, in every format; Shift gives the mouse back to the selection; the wheel moves the history, or the program's own view on the alternate screen; smooth scrolling keeps its fractions | built, `tst_input.cpp`, `tst_view.cpp`; a touchpad not verified |
 | TM14 | Selection: drag, by word, by line, rectangle with Alt, extended with Shift+click or Shift+arrows, scrolls at the edges; the middle button pastes it. Copy keeps soft-wrapped lines whole; Copy with Colours adds the styled form | built, `tst_view.cpp`, `tst_session.cpp` |
 | TM15 | Drop: files become paths quoted by the rules of the shell in front (sh, bash, zsh, fish, Elvish, Nushell), text is pasted under TM22's rule; the pane wears the drop ring | built, `tst_app.cpp`; a drop from another app not verified |
-| TM16 | Links (OSC 8 and addresses in the text): Ctrl shows them underlined with their real address; Ctrl+click opens; the pane's menu says the address above Open Link. The end of the host is never what is cut, and a name put before the host is left out | built, `tst_input.cpp`, `tst_view.cpp`, `tst_terminalwindow.qml` |
+| TM16 | Links (OSC 8 and addresses in the text): Ctrl shows them underlined with their real address; Ctrl+click opens; the pane's menu says the address above Open Link. The end of the host is never what is cut, and a name put before the host is left out. By the keyboard, Open Link… and Copy Link… of the command palette list the addresses in the view, the most recent first, each as it would be opened; Return takes one | built, `tst_input.cpp`, `tst_view.cpp`, `tst_terminalwindow.qml` |
 | **Finding and doing** | | |
-| TM17 | Find: the toolbar's field searches the whole history and selects the most recent match at once, says "1 of 3"; Return goes to older ones, Shift+Return to newer ones, Esc ends and gives the keyboard back | built, `tst_session.cpp`, `tst_terminalwindow.qml` |
+| TM17 | Find: the toolbar's field searches the whole history and selects the most recent match at once, says "1 of 3"; Return goes to older ones, Shift+Return to newer ones, Esc ends and gives the keyboard back. Case does not count, with or without accents: « été » finds « ÉTÉ » | built, `tst_session.cpp`, `tst_terminalwindow.qml` |
 | TM18 | Command palette: every action that can be done now, by its name with its keys; typing narrows; Return runs | built, `tst_terminallogic.qml`, `tst_terminalwindow.qml` |
 | TM19 | With the shell's marks: Previous Prompt, Next Prompt, Select Command Output (of the command at the top of the view, else of the last one); Clear removes the history too | built, `tst_session.cpp` |
 | TM20 | A command longer than 10 s that ends while its pane is not looked at says so in a notification with its name and result; its progress shows on the tab, on the Dock's tile and in In Progress (ADR-0074) | built, `tst_app.cpp`, `tst_terminalwindow.qml`; the Dock's tile and the capsule not seen in a session |
@@ -47,7 +47,7 @@ Words of the interface: window, tab (« onglet »), pane (« volet »: one part 
 | TM28 | Print… (Q-32, ADR-0072): the selection, else the history, in black on white, through the Print portal. At most the last 20,000 lines are printed, and a notice says so when there were more ("Only the last 20,000 lines are printed."); the pages are made on a worker thread (stability audit ST-A07) | built, `tst_app.cpp`; the portal's sheet not verified |
 | **System** | | |
 | TM29 | The default terminal of the Grassfield session (ADR-0102 section 6): Super+Return, the Dock, Files' Open Terminal Here, Omarchy's launchers; a person's own choice wins | built, `terminal_rules.sh` (with the real `xdg-terminal-exec`), `bundled_apps.sh`, `dock_pinned_migration` |
-| TM30 | Global menus File, Edit, View, Panes while the registrar exists; every action has its key without them, or its line in the command palette | built, `tst_terminalwindow.qml`; the exported menus read over D-Bus, not seen in the menu bar |
+| TM30 | Global menus File, Edit, View, Panes while the registrar exists; every action has its key without them, or its line in the command palette; so has what the menus of the right button do to a link or a tab | built, `tst_terminalwindow.qml`; the exported menus read over D-Bus, not seen in the menu bar |
 | TM31 | Screen readers: the pane is a terminal text, found from its window and named as its title, with its caret and its new lines announced; every control named; the whole app by keyboard | built, `tst_view.cpp` (Speech), the accessibility tree read on a running app; Orca not verified |
 | TM32 | A pane whose program cannot start says why in words and offers to try again; a program that a signal ended, or that failed in its first second before any prompt, leaves its text on screen with the reason, until a key closes it (Tab goes to the button that runs it again); so does every program of a pane opened with `--hold`. The others close their pane | built, `tst_session.cpp`, `tst_view.cpp`, `tst_terminalwindow.qml` |
 
@@ -70,6 +70,7 @@ can be changed (TM26). Super is the command key (ADR-0098, ADR-0102 section 9): 
 | Previous Tab, Next Tab | Ctrl+PageUp, Ctrl+PageDown; Ctrl+Shift+Tab, Ctrl+Tab | |
 | Tab 1 to 8, last tab | Ctrl+1 to 8, Ctrl+9 (only while there are tabs to go to) | Super+1 to 9 |
 | Move Tab Left, Move Tab Right | Ctrl+Shift+PageUp, Ctrl+Shift+PageDown | |
+| Rename Tab…, Move Tab to New Window, Close Tab, Close Other Tabs; Open Link…, Copy Link… | none to begin with: the command palette | |
 | Copy, Paste | Ctrl+Shift+C, Ctrl+Shift+V; Ctrl+Insert, Shift+Insert | Super+C, Super+V |
 | Select All | Ctrl+Shift+A | Super+A |
 | Find; Next, Previous match | Ctrl+Shift+F; Ctrl+Shift+G, Ctrl+Shift+H | Super+F; Super+G, Super+Shift+G |
@@ -143,7 +144,10 @@ memory is in these figures. They are no verdict on P1 to P5.
 - Quoted paths in Elvish and Nushell (written from their documentation; sh, bash, zsh and fish are run by `tst_app.cpp`).
 
 ## Known limits
-- Find ignores the case of the letters A to Z only: « été » does not find « ÉTÉ » (the library's search folds no other letter).
+- Find: the library's search folds the letters A to Z and no other. A word with one or two other letters is looked for in every mixture of
+  their cases; with three or more, as it is typed, in lower case, in capitals, and with a capital at its start or at each word's. A word
+  with such letters is chosen once the whole history was read (0.3 s for 12,000 lines full of them, against 5 ms, on a virtual machine).
+  Accents count: « ete » does not find « été ».
 - A program that a shell's start-up file puts in the background, with the terminal still as its input or output, is asked about at each
   close, as one that the person put there: nothing tells them apart.
 - A program that runs in the hidden drop-down terminal is not asked about at Log Out: a hidden window is not among those that

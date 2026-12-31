@@ -1597,7 +1597,7 @@ TEST_F(FileOps, SendWithLocalSendRefusesOtherVectorsAndADevSession)
     Told told(app);
     write(d("a.txt"));
     const QStringList prefix = {QStringLiteral("systemd-run"), QStringLiteral("--user"), QStringLiteral("--quiet"), QStringLiteral("--collect"),
-                                QStringLiteral("localsend"), QStringLiteral("--headless"), QStringLiteral("send")};
+                                QStringLiteral("--expand-environment=no"), QStringLiteral("localsend"), QStringLiteral("--headless"), QStringLiteral("send")};
     app.sendWithLocalSend(QStringList{QStringLiteral("sh"), QStringLiteral("-c"), QStringLiteral("true")});
     app.sendWithLocalSend(prefix + QStringList{QStringLiteral("relative.txt")});
     app.sendWithLocalSend(prefix + QStringList{d("missing.txt")});
