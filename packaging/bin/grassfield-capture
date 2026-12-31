@@ -170,7 +170,7 @@ RECORDER = ["-k", "auto", "-f", "60", "-fm", "cfr", "-fallback-cpu-encoding", "y
 RECORDER_MAX = (3840, 2160)
 OUTPUT_NAME = re.compile(r"[A-Za-z0-9._-]{1,64}")
 # The toolbar's --geometry, "X,Y WxH" in the compositor's logical coordinates, whole numbers (as slurp prints it).
-# Capture Text (ADR-0066 D-7): Preview's tesseract contract (apps/preview/src/previewlogic.cpp recognitionCommand) with one page
+# Capture Text (ADR-0066 D-7): Preview's tesseract contract (apps/recognition.h recognitionCommand) with one page
 # segmentation mode of a region instead of a page, plain text instead of TSV; zbarimg reads QR codes only. A tool still running
 # TOOL_SECONDS later is killed, as Preview's is.
 TOOL_SECONDS = 60

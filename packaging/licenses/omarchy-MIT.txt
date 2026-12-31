@@ -10,7 +10,7 @@ Files of Grassfield that copy or adapt Omarchy's code or data:
   config/hypr/grassfield/omarchy.lua, config/hypr/grassfield/input.lua (keyboard defaults)
   apps/settings/qml/Fingerprint.js (the order of the fingers)
   shell/notifications/Sanitizer.js (the table of character names)
-  apps/preview/src/previewlogic.cpp, packaging/bin/grassfield-capture
+  apps/recognition.h, packaging/bin/grassfield-capture
   (the arguments given to text recognition, code reading and the screen recorder)
 
 THIRD_PARTY.md, section 3, says what comes from where, and lists the files that
