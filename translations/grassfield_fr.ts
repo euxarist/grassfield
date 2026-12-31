@@ -22395,6 +22395,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Un mémo ou un message ne va qu’à un modèle de cet ordinateur, et il n’y en a pas pour l’instant. Retirez-le pour demander autre chose.</translation>
     </message>
     <message>
+        <source>A password manager was in front just before: this text goes only to a model of this computer.</source>
+        <translation>Un gestionnaire de mots de passe était devant juste avant&#xa0;: ce texte ne va qu’à un modèle de cet ordinateur.</translation>
+    </message>
+    <message>
         <source>Use the Selected Text (%1)</source>
         <comment>%1: how long, for example 52 words</comment>
         <translation>Utiliser le texte sélectionné (%1)</translation>

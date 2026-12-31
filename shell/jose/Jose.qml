@@ -202,9 +202,9 @@ Singleton {
             root.note = root.words.holdsPasswords;
             return;
         }
-        if (root.open && root.frontAppId !== "" && (early(root.given) || early(root.offered)))
+        if (root.open && root.frontAppId !== "" && selected.seenKind !== "near" && (early(root.given) || early(root.offered)))
             selected.seenKind = Logic.kindOf(root.frontAppId);
-        const known = t => early(t) && root.frontAppId !== "" ? Object.assign({}, t, {from: root.frontAppId, kind: Logic.kindOf(root.frontAppId)}) : t;
+        const known = t => early(t) && root.frontAppId !== "" ? Object.assign({}, t, {from: root.frontAppId, kind: t.near === true ? "own" : Logic.kindOf(root.frontAppId)}) : t;
         if (root.open && early(root.given))
             root.given = known(root.given);
         if (early(root.offered))
@@ -251,6 +251,15 @@ Singleton {
     // The password managers, read as the session starts; null when they are not known: then no selection is read.
     readonly property var passwordApps: Clipboard.protectedClasses
     readonly property bool overPasswords: ClipboardLogic.isProtectedClass(root.frontAppId, root.passwordApps)
+    // One of them was in front since the last reading: what is selected next may be a password it shows, and nothing marks it.
+    property bool nearPasswords: false
+    readonly property string inFront: Compositor.focusedAppId
+    onInFrontChanged: root.passed(root.inFront)
+
+    function passed(appId: string): void {
+        if (root.passwordApps !== null && ClipboardLogic.isProtectedClass(appId, root.passwordApps))
+            root.nearPasswords = true;
+    }
 
     // Not over a password manager: what is selected there with the mouse carries no mark (as for the clipboard's history, ClipboardLogic.js).
     function readSelected(appId: string, asked: bool): void {
@@ -354,16 +363,19 @@ Singleton {
         id: selected
         onCame: (text, isNew, was) => {
             // The window behind is known for sure once the panel is open (`opened`). A text that was the person's own, or a password, when it was seen before is still that over any other window.
-            const is = root.overPasswords ? "secret" : was !== "given" ? was : Logic.kindOf(root.frontAppId);
+            // A new one, with a password manager in front since the last reading, may be a password: it stays on this computer, and does not go along by itself.
+            const near = was === "near" || was === "" && root.nearPasswords;
+            const is = root.overPasswords ? "secret" : near ? "near" : was === "own" || was === "secret" ? was : Logic.kindOf(root.frontAppId);
             selected.seenKind = is;
+            root.nearPasswords = false;
             if (!root.open)
                 return;
             if (is === "secret") {
                 root.note = root.overPasswords ? root.words.holdsPasswords : root.words.secret;
                 return;
             }
-            const given = {kind: is, from: was === "own" ? "?" : root.frontAppId, text: text, name: root.words.selected, words: Logic.words(text), start: Logic.start(text)};
-            if (selected.asked || isNew && root.given === null)
+            const given = {kind: near ? "own" : is, near: near, from: was === "own" || was === "near" ? "?" : root.frontAppId, text: text, name: root.words.selected, words: Logic.words(text), start: Logic.start(text)};
+            if (selected.asked || isNew && !near && root.given === null)
                 root.given = given;
             else if (root.given === null || root.given.text !== text)
                 root.offered = given;

@@ -355,7 +355,7 @@ FocusScope {
             lineHeight: Tokens.typographyCalloutLineHeight
             color: Appearance.colors.textSecondary
             // The person's own affairs, with nobody on this computer to read them.
-            text: Jose.given === null || Models.looking ? "" : !Jose.able && Jose.given.kind === "own" ? qsTr("A memo or a message goes only to a model of this computer, and there is none now. Take it away to ask something else.")
+            text: Jose.given === null || Models.looking ? "" : Jose.given.near === true ? qsTr("A password manager was in front just before: this text goes only to a model of this computer.") : !Jose.able && Jose.given.kind === "own" ? qsTr("A memo or a message goes only to a model of this computer, and there is none now. Take it away to ask something else.")
                 : Jose.chosenQuotes.length === 0 ? Jose.chosenTitle : ""
         }
 
