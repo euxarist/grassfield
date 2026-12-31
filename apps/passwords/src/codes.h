@@ -84,6 +84,8 @@ public:
     // words for what the Vault refused.
     std::function<Entry()> chosen;
     std::function<Entry()> code;
+    // The passwords are being read or written: several accounts have to wait.
+    std::function<bool()> busy;
     std::function<void(std::function<void()>, Confirmation::What)> confirmed;
     std::function<void(const QString &, const QString &)> copied;
     std::function<void(Vault::Result)> say;

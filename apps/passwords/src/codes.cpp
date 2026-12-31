@@ -234,6 +234,8 @@ QString Codes::consider(const QString &text, const QString &file)
         // One account alone is as any other code: compared first, and for the login that was chosen.
         if (from->found.logins.size() == 1 && from->found.skipped.isEmpty() && from->parts == 1)
             return consider(from->found.logins.constFirst().code, file);
+        if (busy())
+            return tr("The app is still busy with your passwords. Give this code again in a moment.");
         emit several(from, file);
         return {};
     }

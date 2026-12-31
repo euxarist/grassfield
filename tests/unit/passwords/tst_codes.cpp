@@ -665,6 +665,19 @@ TEST_F(CodesTest, AnExportCode)
     settle();
     EXPECT_TRUE(at(codeAttributes({}, s("https://shop.example"), s("ana"))).contains("GEZD"));
 
+    // While the passwords are checked, it waits, and the sheet says so.
+    vault.slow = true;
+    app->check();
+    answer(Answer::Granted);
+    ASSERT_TRUE(app->working());
+    codes->begin(true);
+    EXPECT_TRUE(codes->consider(link(three)).contains(s("still busy")));
+    settle();
+    EXPECT_EQ(planned.size(), 2);
+    vault.slow = false;
+    vault.held();
+    settle();
+    ASSERT_FALSE(app->working());
     // What is none; and a lock before the plan.
     codes->begin(true);
     EXPECT_TRUE(codes->consider(link(three.chopped(3))).contains(s("could not be read")));

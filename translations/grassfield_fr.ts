@@ -44465,6 +44465,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ce code d’export n’a pas pu être lu. Affichez-le de nouveau dans l’autre app, et prenez une image où il est entier.</translation>
     </message>
     <message>
+        <source>The app is still busy with your passwords. Give this code again in a moment.</source>
+        <translation>L’app est encore occupée avec vos mots de passe. Redonnez ce code dans un instant.</translation>
+    </message>
+    <message>
         <source>There is no picture in the clipboard. Take one of the part of the screen where the code is, then paste it here.</source>
         <translation>Il n’y a pas d’image dans le presse-papiers. Capturez la partie de l’écran où est le QR code, puis collez-la ici.</translation>
     </message>

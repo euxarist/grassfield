@@ -92,6 +92,7 @@ PasswordsApp::PasswordsApp(Vault *vault, Confirmation *confirmation, const Place
         return entry ? *entry : Entry();
     };
     m_codes.code = [this] { return chosenCode(); };
+    m_codes.busy = [this] { return m_working; };
     m_codes.copied = [this](const QString &text, const QString &said) {
         if (m_front)
             copy(text, true, said);
@@ -108,8 +109,6 @@ PasswordsApp::PasswordsApp(Vault *vault, Confirmation *confirmation, const Place
     });
     connect(&m_codes, &Codes::several, this, [this](const std::shared_ptr<Migration> &from, const QString &file) {
         m_codes.drop();
-        if (m_working)
-            return;
         dropPlan();
         m_file = file;
         m_planOfCodes = true;

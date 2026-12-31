@@ -2,7 +2,7 @@
 
 #include "otp.h"
 
-#include <QSet>
+#include <QHash>
 #include <QUrl>
 #include <QUrlQuery>
 
@@ -157,7 +157,7 @@ Migration readMigration(const QString &text)
         return refused();
     }
     QByteArrayView in(decoded.decoded);
-    QSet<QPair<QString, QString>> seen;
+    QHash<QPair<QString, QString>, qsizetype> seen; // where it is in out.found.logins
     quint64 parts = 1, part = 0;
     bool whole = true;
     while (whole && !in.isEmpty()) {
@@ -170,13 +170,14 @@ Migration readMigration(const QString &text)
             const QPair<QString, QString> names{otp.issuer, otp.account};
             if (whole && why.isEmpty() && names == QPair<QString, QString>())
                 why = QStringLiteral("code");
-            else if (whole && why.isEmpty() && seen.contains(names))
-                why = QStringLiteral("twice");
-            if (whole && why.isEmpty()) {
-                seen.insert(names);
-                out.found.logins.append(Login{{}, otp.account, {}, otpAddress(otp), false, otp.issuer});
+            else if (const auto first = seen.constFind(names); whole && why.isEmpty() && first != seen.cend())
+                why = sameCodes(out.found.logins.at(*first).code, otp) ? QStringLiteral("twice") : QStringLiteral("otherKey");
+            const QString address = whole && why.isEmpty() ? otpAddress(otp) : QString();
+            if (!address.isEmpty()) {
+                seen.insert(names, out.found.logins.size());
+                out.found.logins.append(Login{{}, otp.account, {}, address, false, otp.issuer, false});
             } else if (whole) {
-                out.found.skipped.append({otp.issuer, otp.account, why});
+                out.found.skipped.append({otp.issuer, otp.account, why.isEmpty() ? QStringLiteral("code") : why, false});
             }
             wipe(otp);
         } else if (whole && field->number == 3) {

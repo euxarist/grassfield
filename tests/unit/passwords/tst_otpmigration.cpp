@@ -96,7 +96,9 @@ TEST(OtpMigration, WhatCannotBeKept)
     EXPECT_EQ(from.found.error, QString());
     EXPECT_EQ(codes(from), QStringList{s("A | kept | otpauth://totp/A:kept?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ&issuer=A")});
     EXPECT_EQ(skipped(from), (QStringList{s("A | counted | code"), s("A | md5 | code"), s("A | later | code"), s("A | digits | code"), s("A | short | code"), s("A | none | code"), s("A | kind | code"), s(" |  | code"),
-                                          s("A | kept | twice"), s("A | long | code")}));
+                                          s("A | kept | otherKey"), s("A | long | code")}));
+    // The same key again, and the same with codes of another length.
+    EXPECT_EQ(skipped(readMigration(link(account("ana", "A") + account("ana", "A") + account("ana", "A", kKey, 1, 2)))), (QStringList{s("A | ana | twice"), s("A | ana | otherKey")}));
     // Names that would turn a line around or be many lines.
     const Migration names = readMigration(link(account("a\xe2\x80\xae" "b\n\nc", QByteArray(2000, 'x'))));
     ASSERT_EQ(names.found.logins.size(), 1);
