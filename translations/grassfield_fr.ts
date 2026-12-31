@@ -8492,6 +8492,10 @@
         <translation>Coller une image</translation>
     </message>
     <message>
+        <source>A picture that you paste stays in the clipboard and in its history: delete it there afterwards, it holds the key.</source>
+        <translation>Une image collée reste dans le presse-papiers et dans son historique&#xa0;: supprimez-la ensuite, elle contient la clé.</translation>
+    </message>
+    <message>
         <source>Name of the site</source>
         <translation>Nom du site</translation>
     </message>

@@ -706,6 +706,8 @@ TestCase {
         testCase.win.composeCode(true);
         const sheet = testCase.opened("codeSheet");
         compare(sheet.title, "New One-Time Code");
+        const stays = findChild(sheet, "pastedStays");
+        verify(stays.visible && stays.text.includes("clipboard"));
         mouseClick(findChild(sheet, "pastePicture"));
         compare(codes.asked, ["begin true", "considerClipboard"]);
         codes.reading = true;
@@ -718,7 +720,7 @@ TestCase {
         codes.period = 60;
         codes.drafted();
         const issuer = findChild(sheet, "issuer"), account = findChild(sheet, "account");
-        verify(issuer.visible && issuer.activeFocus);
+        verify(issuer.visible && issuer.activeFocus && !stays.visible);
         compare(issuer.text, "<b>Forge</b>");
         compare(findChild(sheet, "draftDigits").text, "9428 7082");
         compare(findChild(sheet, "draftForm").text, "8 digits, every 60 seconds, SHA-1");

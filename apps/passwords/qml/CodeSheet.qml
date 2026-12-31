@@ -174,6 +174,12 @@ Sheet {
                 }
             }
         }
+        Words {
+            objectName: "pastedStays"
+            visible: !root.read
+            width: parent.width
+            text: qsTr("A picture that you paste stays in the clipboard and in its history: delete it there afterwards, it holds the key.")
+        }
 
         TextField {
             id: issuer
