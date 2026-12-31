@@ -121,17 +121,15 @@ FileView {
             root.retryView.path = root.path;
     }
 
-    // Is `read` what a write of `current` leaves in the file? One half of a pair has no form in UTF-8: the file has a mark in its place. And
-    // a byte order mark in front is not read back. A text with one of these would be written again for ever.
+    // Is `read` what a write of `current` leaves in the file? One half of a pair has no form in UTF-8: the file has a mark in its place, or
+    // nothing. And a byte order mark in front is not read back. A text with one of these would be written again for ever.
     function isCurrent(read: string): bool {
         const text = root.current ?? "";
         if (read === text)
             return true;
-        const asked = text.charCodeAt(0) === 0xFEFF ? text.slice(1) : text;
-        if (read.length !== asked.length)
-            return false;
-        const marked = mark => asked.replace(/[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g, s => s.length === 2 ? s : mark);
-        return read === marked("\ufffd") || read === marked("?");
+        const whole = text.replace(/^\ufeff/, "").replace(/[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]/g, s => s.length === 2 ? s : "");
+        const bare = s => s.replace(/[\ufffd?]/g, "");
+        return whole !== text && bare(read) === bare(whole);
     }
 
     // `saved`: is the text there?

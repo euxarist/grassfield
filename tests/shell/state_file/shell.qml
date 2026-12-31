@@ -265,7 +265,7 @@ ShellRoot {
             case 13:
                 if (odd.writing || odd.saves === 0 || odd.next !== null)
                     return;
-                root.check("a text with half a pair is written once: " + JSON.stringify(root.read("odd")), odd.refusals === 0 && odd.refusedText === null && root.read("odd").length === 5);
+                root.check("a text with half a pair is written once: " + JSON.stringify(root.read("odd")), odd.refusals === 0 && odd.refusedText === null && root.read("odd").startsWith("a") && root.read("odd").endsWith("b\ud83d\ude00"));
                 odd.saves = 0;
                 odd.write("\ufeffc");
                 root.next();
