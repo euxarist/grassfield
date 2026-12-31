@@ -10,10 +10,11 @@ const KINDS = {
     typed: {service: true, shown: false, direct: false},
     // Selected, copied, or read in a file the person named.
     given: {service: true, shown: true, direct: false},
-    // A picture, the labels of an application's menus, the measures of the diagnosis.
+    // A picture, the measures of the diagnosis.
     picture: {service: false, shown: false, direct: false},
-    menus: {service: false, shown: false, direct: false},
     measures: {service: false, shown: false, direct: false},
+    // The labels of an application's menus: they can name documents, and the person saw only the sentence they go with.
+    menus: {service: false, shown: false, direct: true},
     // Messages, notifications, memos.
     own: {service: false, shown: false, direct: true}
 };

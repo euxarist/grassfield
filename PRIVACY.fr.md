@@ -1,6 +1,6 @@
 # Confidentialité
 
-Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 30 décembre 2026, pour la version 1.0.0.
+Ce que Grassfield envoie, à qui, et ce qu'il garde sur votre ordinateur. Dernière modification le 31 décembre 2026, pour la version 1.0.0.
 
 Grassfield n'a ni compte, ni publicité, ni statistiques d'usage, et n'envoie aucun rapport de plantage de lui-même. C'est un logiciel libre :
 ce qui est écrit ici se vérifie dans son code source.
@@ -36,7 +36,8 @@ programme qui y répond ne tient aucun journal.
 - **Demander à José, avec Claude ou Codex** : les mots tapés, à Anthropic ou à OpenAI, par le programme de cette société installé sur votre
   ordinateur et avec votre propre compte. Les questions d'avant de la même conversation partent avec eux, avec leurs réponses, quand elles
   étaient allées à cette même société : le panneau de José dit combien. Un texte que vous lui donnez avec une question ne part qu'après vous
-  avoir été montré en entier. Ce programme ajoute des informations sur votre système et un numéro qui identifie votre installation. Leurs
+  avoir été montré en entier. Quand vous lui dites de faire quelque chose, votre phrase part avec la liste de ce qu'il sait faire, et rien de votre
+  ordinateur. Ce programme ajoute des informations sur votre système et un numéro qui identifie votre installation. Leurs
   propres règles de confidentialité s'appliquent.
 - **Demander à José, avec Ollama** : cela reste sur votre ordinateur. Si un autre de vos programmes répond à la place d'Ollama, comme un tunnel
   SSH vers un autre ordinateur, la question passe par lui : José nomme alors ce programme avant que vous demandiez.
@@ -63,6 +64,8 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
 - **Interroger José… dans Fichiers, la Visionneuse, le Terminal et les Mémos** : lui donne le fichier ou le texte sélectionné, et rien ne part avant
   votre question. Un fichier est lu sur cet ordinateur ; ni son nom ni son emplacement ne sont donnés à un modèle. Un texte pris dans les Mémos ou
   dans Messages ne va qu'à un modèle de cet ordinateur.
+- **Les menus de l'app au premier plan** : quand vous dites à José de faire une chose qu'il n'a pas dans sa liste, les noms de ces menus, où peuvent se trouver ceux de vos documents, partent avec votre phrase vers le modèle
+  de cet ordinateur, et vers lui seul. Jamais vers un service sur internet, ni par un autre programme. Rien n'en est gardé.
 - **Un mémo que vous demandez à José d'écrire** : va de lui aux Mémos sur cet ordinateur, et y est gardé comme les autres.
 - **Une commande que vous gardez** : son nom, ce qu'elle fait, et l'heure ou l'écran qu'elle attend quand elle se lance toute seule. Aucun modèle
   n'est interrogé quand elle se lance.

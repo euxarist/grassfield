@@ -17,7 +17,8 @@ ShellRoot {
     property int ticks: 0
 
     // The results without the ways on that Search offers when nothing is found (Search.elsewhere), and whether it says that nothing was.
-    readonly property var rows: search.items.filter(i => i.kind !== "elsewhere")
+    readonly property var rows: search.items.filter(i => i.kind !== "elsewhere" && i.kind !== "say")
+    readonly property var says: search.items.filter(i => i.kind === "say")
     readonly property bool none: search.nothingFound || search.groups.some(g => g.id === "elsewhere")
 
     function check(name: string, ok: bool): void {
@@ -125,8 +126,9 @@ ShellRoot {
         check("it is not chosen for the person", search.selected === -1 && root.none);
         search.activateSelected(false);
         check("Return right after typing sends nothing", root.last === null && search.open);
+        check("and one that shows the actions (Q-183): " + JSON.stringify(root.says), root.says.length === 1 && root.says[0].key === "say:claude" && root.says[0].subtitle === "Sent to Anthropic, with Claude. Shows the actions");
         search.setQuery("summarize some words");
-        check("no text command and no Say without a model of this computer: " + search.items.map(i => i.key), search.items.every(i => i.kind !== "text" && i.kind !== "say"));
+        check("no text command without a model of this computer: " + search.items.map(i => i.key), search.items.every(i => i.kind !== "text"));
         check("José names the one there is", Jose.choices.map(c => c.id + " " + c.name).join() === "claude Claude");
         ask("why is it blue?");
         check("it waits, with Stop, and says where it went", root.last.state === "waiting" && ids() === "stop" && root.last.place === "Sent to Anthropic, with Claude");
@@ -200,13 +202,33 @@ ShellRoot {
                 check("a lock ends it", !Jose.waiting && root.last.state === "done");
                 Jose.clear();
                 ask("limit me");
-                when("the end at a limit", ended, refused);
+                when("the end at a limit", ended, acts);
             });
         });
     }
 
-    function refused(): void {
+    // Things to do, chosen by a service: shown, and run by the person alone.
+    function acts(): void {
         check("the reason in our words: " + root.last.message, root.last.state === "failed" && root.last.message.indexOf("limit") >= 0 && root.last.message.indexOf("canary") < 0 && ids() === "again");
+        Jose.clear();
+        search.show("");
+        search.setQuery("dark mode and show my downloads");
+        search.activate(root.says[0], false);
+        check("the row asks the service it names: " + JSON.stringify(root.last), root.last.state === "waiting" && root.last.to === "claude" && root.last.place === "Sent to Anthropic, with Claude");
+        when("the list", ended, () => {
+            check("its answer in a code fence is read, and shown: " + JSON.stringify(root.last), root.last.state === "done" && root.last.text.split("\n").length === 2 && root.last.text.startsWith("• Dark Appearance\n• ") && root.last.text.endsWith("(can’t be undone)"));
+            check("the same service answers in the panel", Jose.to === "claude");
+            Jose.clear();
+            Jose.draft = "dark mode and show my downloads";
+            check("and José offers it first for what is typed there", Jose.acts && Jose.actsFirst);
+            Jose.draft = "explain the tides to me";
+            check("but second to an answer without a word of an action", Jose.acts && !Jose.actsFirst);
+            Jose.clear();
+            refused();
+        });
+    }
+
+    function refused(): void {
         ask("give it a tool");
         when("the end of a loose agent", ended, () => {
             search.show("");

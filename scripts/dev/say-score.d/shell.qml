@@ -17,7 +17,7 @@ ShellRoot {
     readonly property int louder: 10
     property var data: null
     // The request with the actions in Grassfield's apps (docs/specs/say.md section 6): asked for, or what José would send with this model.
-    readonly property bool appsToo: Quickshell.env("SAY_APPS") === "1" || Quickshell.env("SAY_APPS") !== "0" && Say.appsPassed(service !== "" ? service : model)
+    readonly property bool appsToo: Quickshell.env("SAY_APPS") === "1" || Quickshell.env("SAY_APPS") !== "0" && Say.appsOffered(service !== "" ? service : model)
     // Whether `s` goes with it, as José decides (Say.forApps).
     function withApps(s: var): bool {
         return appsToo && Say.forApps(Say.sentence(s.say));

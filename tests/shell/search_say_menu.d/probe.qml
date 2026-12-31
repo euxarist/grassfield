@@ -130,15 +130,16 @@ ShellRoot {
         check(name, d !== null && d.state === state && d.text === text && d.message === message && d.actions.map(a => a.id).join(" ") === actions);
     }
 
+    readonly property string cannot: "José can’t do all of this. José sets the appearance, the volume, media, Calm and Night Light, opens an app, a folder or a page of Settings, places windows, writes a memo and starts a capture."
     readonly property string nothing: "José can’t do all of this, and no single command in the menus of the app in front does."
 
     Component.onCompleted: {
         search.localModel.wanted = "qwen3.5:4b";
-        when("the bridge", () => MenuBridge.connected && MenuBridge.helloSent, () => over("1a", () => when("a model", () => search.localModel.model === "qwen3.5:4b", Quickshell.env("SAY_MENU_SHIPPED") === "1" ? shipped : states)));
+        when("the bridge", () => MenuBridge.connected && MenuBridge.helloSent, () => over("1a", () => when("a model", () => search.localModel.model === "qwen3.5:4b", Quickshell.env("SAY_MENU_CLOSED") === "1" ? closed : states)));
     }
 
-    // The list of models as it ships: a sentence that the closed list cannot do ends there.
-    function shipped(): void {
+    // No model is offered the menus: a sentence that the closed list cannot do ends there.
+    function closed(): void {
         say("stop the snails", () => {
             check("the closed list only: " + JSON.stringify(root.last), root.last.state === "done" && root.last.message.startsWith("José can’t do all of this. José sets ") && root.last.actions.map(a => a.id).join() === "ask");
             finish();
@@ -245,10 +246,22 @@ ShellRoot {
             when("the choice to leave", () => MenuBridge.pendingActivation === "", () => {
                 root.front = "0x3c";
                 say("stop the snails", () => {
-                    shows("no menus: nothing more is asked", "done", "", "José can’t do all of this. José sets the appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows.", "ask");
-                    finish();
+                    shows("no menus: nothing more is asked", "done", "", root.cannot, "ask");
+                    root.front = "0x1a";
+                    passedOn();
                 });
             });
+        });
+    }
+
+    // Another program of the person's holds Ollama's port: the sentence goes that way, as the panel says, and the menus go nowhere.
+    function passedOn(): void {
+        over("1a", () => {
+            search.localModel.found = Object.assign({}, search.localModel.found, {by: "ssh"});
+            check("no menu to look in", !Models.takes("menus", "") && Models.takes("typed", ""));
+            search.localModel.found = Object.assign({}, search.localModel.found, {by: ""});
+            check("there again with Ollama itself", Models.takes("menus", ""));
+            finish();
         });
     }
 }

@@ -27,25 +27,28 @@ function passed(model) {
     return PASSED.indexOf(model) >= 0;
 }
 
-// The services that passed the same measure, by their names in AskService.js. None was measured yet (scripts/dev/say-score.sh claude, codex): none is offered.
-const SERVICES_PASSED = [];
+// The three lists below are open by the owner's decision (Q-183) and not by a measure: what each scored is in docs/specs/say.md. What makes that bearable is that the person reads the
+// list, or the command, and runs it. An empty list closes its part again, and nothing else changes.
 
-function servicePassed(id) {
-    return SERVICES_PASSED.indexOf(id) >= 0;
+// The services, by their names in AskService.js. Neither was measured (scripts/dev/say-score.sh claude, codex).
+const SERVICES_OFFERED = ["claude", "codex"];
+
+function serviceOffered(id) {
+    return SERVICES_OFFERED.indexOf(id) >= 0;
 }
 
-// The same for a command of the menus, measured on its own (section 5). No model passed yet: Say looks in no menu.
-const MENUS_PASSED = [];
+// The models that look for a command in the menus (section 5): this one got 67 of 100. Models of this computer alone, since the labels can name documents.
+const MENUS_OFFERED = PASSED;
 
-function menusPassed(model) {
-    return MENUS_PASSED.indexOf(model) >= 0;
+function menusOffered(model) {
+    return MENUS_OFFERED.indexOf(model) >= 0;
 }
 
-// The same for the actions in Grassfield's own apps (section 6, ADR-0113 D-8): a model that passed gets the longer request, with every action in it; the others the one they passed.
-const APPS_PASSED = [];
+// Those that get the longer request, with the actions in Grassfield's own apps (section 6, ADR-0113 D-8): the model got 95 and 96 of 100, then 32 of 40.
+const APPS_OFFERED = PASSED.concat(SERVICES_OFFERED);
 
-function appsPassed(model) {
-    return APPS_PASSED.indexOf(model) >= 0;
+function appsOffered(model) {
+    return APPS_OFFERED.indexOf(model) >= 0;
 }
 
 // The names the model may give, and what each value is, in the words a small model reads best: to stop Do Not Disturb is a "stop" and not
@@ -253,7 +256,7 @@ function _names(folder, text) {
     return FOLDER_WORDS[folder].test(_plain(text));
 }
 
-// Which request a sentence goes with, for a model that passed with the longer one. The longer one makes a small model a little worse at the older actions (93 of the 100 instead of 96,
+// Which request a sentence goes with, for a model that is offered the longer one. The longer one makes a small model a little worse at the older actions (93 of the 100 instead of 96,
 // docs/specs/say.md section 6): a sentence that has their words, and none of a folder, a memo or a capture, goes with the first. Without their accents.
 const APP_WORDS = new RegExp("\\b(home|personal|personnel|perso|maison|accueil|desktop|bureau|documents?|docs?|pictures?|pics?|photos?|images?|music|musiques?|songs?|chansons?|mp3s?|morceaux|videos?|films?|" +
     "movies?|clips?|trash|bin|garbage|rubbish|corbeille|poubelle|folders?|dossiers?)\\b|\\b(download|telecharg)|\\b(notes?|noter|notez|noted|memos?|remember|forget|retiens|retenir|retenez|" +
@@ -268,6 +271,13 @@ const OLDER_WORDS = new RegExp("\\b(dark|light|lights|sombre|clair|theme|appeara
 function forApps(text) {
     const plain = _plain(text);
     return APP_WORDS.test(plain) || !OLDER_WORDS.test(plain);
+}
+
+// Whether a sentence has a word of some action. Without one, it is more likely a question: a service is then asked for its answer first (Jose.qml `actsFirst`). To write is what a
+// model is asked for most, and says nothing of a memo.
+function likely(text) {
+    const plain = _plain(text).replace(/\b(?:writ(?:e|ing|ten)|ecri(?:s|re|t|vez))\b/g, "");
+    return APP_WORDS.test(plain) || OLDER_WORDS.test(plain);
 }
 
 // The folder that `word` is, as a person says it ("my pictures", "le dossier images"): "" for a word that says more, or another thing.

@@ -168,7 +168,9 @@ TestCase {
         compare(b.system, long);
         compare(b.format.properties.actions.items.anyOf.map(o => o.properties.action.const).sort(), Object.keys(Steps.ACTIONS).sort());
         verify(Say.serviceText("note: milk", true).startsWith(long));
-        verify(!Say.appsPassed("some-model"));
+        for (const other of ["", "some-model", "me/qwen3.5:4b"])
+            verify(!Say.appsOffered(other), other);
+        verify(Say.APPS_OFFERED.every(m => Say.passed(m) || Say.serviceOffered(m)));
     }
 
     // The longer request goes with a sentence that may be about a folder, a memo or a capture; the first one with what clearly speaks of the older actions alone.
@@ -180,6 +182,13 @@ TestCase {
 
     function test_forApps(data) {
         compare(Say.forApps(data.text), data.apps);
+    }
+
+    function test_likely() {
+        for (const text of ["mode sombre", "Files on the left", "note: buy milk", "montre mes Téléchargements", "écris une note : le code est 4512"])
+            verify(Say.likely(text), text);
+        for (const text of ["Explique-moi la photosynthèse", "write me a poem about the sea", "écris un mail à mon propriétaire", "et en anglais"])
+            verify(!Say.likely(text), text);
     }
 
     function test_readInTheApps_data() {
@@ -270,11 +279,12 @@ TestCase {
         verify(Say.PASSED.every(m => Say.passed(m)));
     }
 
-    // Over menus, a measure of its own (docs/specs/say.md section 5): one that passed there passed the closed list too.
-    function test_menusPassed() {
-        for (const other of ["", "qwen3.5", "me/qwen3.5:4b", "llama3.2:3b"])
-            verify(!Say.menusPassed(other), other);
-        verify(Say.MENUS_PASSED.every(m => Say.menusPassed(m) && Say.passed(m)));
+    // Over menus (docs/specs/say.md section 5): never a service, and only one that passed with the closed list.
+    function test_menusOffered() {
+        for (const other of ["", "qwen3.5", "me/qwen3.5:4b", "llama3.2:3b", "claude", "codex"])
+            verify(!Say.menusOffered(other), other);
+        verify(Say.menusOffered("qwen3.5:4b"));
+        verify(Say.MENUS_OFFERED.every(m => Say.menusOffered(m) && Say.passed(m)));
     }
 
     function test_sentence() {
@@ -411,7 +421,8 @@ TestCase {
 
     // A service gets the same instructions as one text, and its answer is read as any other (ADR-0113 D-8).
     function test_aService(): void {
-        verify(!Say.servicePassed("claude") && !Say.servicePassed("codex"), "none was measured");
+        verify(Say.serviceOffered("claude") && Say.serviceOffered("codex"), "open by the owner's decision (Q-183)");
+        verify(!Say.serviceOffered("") && !Say.passed("claude"), "which is not a measure");
         const text = Say.serviceText("dark mode");
         verify(text.startsWith(Say.INSTRUCTIONS));
         verify(text.endsWith("The request: dark mode"));

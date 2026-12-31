@@ -605,10 +605,13 @@ Scope {
         return {kind: "ask", key: id === "" ? "ask" : "ask:" + id, to: id, title: text.replace(/\s+/g, " "), text: text, subtitle: service ? Models.servicePlace(service.service) : localPlace, glyph: "lightbulb"};
     }
 
-    // The row that turns a sentence into actions, null when it is no request or no model passed for it (Say.js).
+    // The rows that turn a sentence into actions, none when it is no request or nothing is offered for it (Say.js): the model of this computer, else each service the person turned on.
     function mkSay(sentence: string): var {
-        const asked = SayJs.passed(localModel.model) ? SayJs.asked(sentence) : "";
-        return asked === "" ? null : {kind: "say", key: "say", title: asked, subtitle: qsTr("%1. Shows the actions", "%1: On this computer, with a model's name; what the row does: nothing runs yet").arg(localPlace), glyph: "list"};
+        const asked = SayJs.asked(sentence);
+        const row = (id, place) => ({kind: "say", key: id === "" ? "say" : "say:" + id, to: id, title: asked, subtitle: qsTr("%1. Shows the actions", "%1: On this computer, with a model's name; what the row does: nothing runs yet").arg(place), glyph: "list"});
+        if (asked === "")
+            return [];
+        return SayJs.passed(localModel.model) ? [row("", localPlace)] : askServices.filter(s => s.ready && SayJs.serviceOffered(s.service.id)).map(s => row(s.service.id, Models.servicePlace(s.service)));
     }
 
     // The panel's width: less than the token on a narrow display (SearchPanel.qml).
@@ -849,9 +852,9 @@ Scope {
         const sentence = askable && filter === "" ? Ask.question(query) : "";
         // What it sets are commands. A sentence that is a command already needs no model to become one.
         const local = localModel.model !== "";
-        const said = showCommands && diagnosis === null && text === null && countdown === null ? mkSay(sentence) : null;
-        if (said !== null)
-            g.push({id: "say", title: qsTr("Tell José", "the results' group whose row turns a sentence into actions; José is the name of the system's AI"), items: [said]});
+        const said = showCommands && diagnosis === null && text === null && countdown === null ? mkSay(sentence) : [];
+        if (said.length > 0)
+            g.push({id: "say", title: qsTr("Tell José", "the results' group whose row turns a sentence into actions; José is the name of the system's AI"), items: said});
         if (sentence !== "")
             g.push({id: "ask", title: qsTr("Ask José", "the results' group whose row asks a model; José is the name of the system's AI"), items: (text !== null && text.text !== "" ? [mkText(text)] : []).concat(local ? [mkAsk(sentence, null)] : [], askServices.filter(s => s.ready).map(s => mkAsk(sentence, s)))});
 
@@ -1272,7 +1275,7 @@ Scope {
             clipPaste(item, false);
             return;
         case "say":
-            toJose(item.title, "", true);
+            toJose(item.title, item.to, true);
             return;
         case "about":
             if (!tooSoon())

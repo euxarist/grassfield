@@ -29716,10 +29716,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Ce n’est plus annulable.</translation>
     </message>
     <message>
-        <source>José can’t do all of this. José sets the appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows.</source>
-        <translation>José ne peut pas faire tout cela. José règle l’apparence, le volume, les médias, Calme et l’éclairage nocturne, ouvre une app ou une page de Réglages, et place les fenêtres.</translation>
-    </message>
-    <message>
         <source>José can’t do all of this, and no single command in the menus of %1 does.</source>
         <translation>José ne peut pas faire tout cela, et aucune commande des menus de %1 ne le fait à elle seule.</translation>
     </message>
@@ -29780,6 +29776,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Looking in the menus of the app in front…</source>
         <translation>Recherche dans les menus de l’app au premier plan…</translation>
+    </message>
+    <message>
+        <source>José can’t do all of this. José sets the appearance, the volume, media, Calm and Night Light, opens an app, a folder or a page of Settings, places windows, writes a memo and starts a capture.</source>
+        <translation>José ne peut pas faire tout cela. José règle l’apparence, le volume, les médias, Calme et l’éclairage nocturne, ouvre une app, un dossier ou une page de Réglages, place les fenêtres, écrit un mémo et lance une capture.</translation>
     </message>
     <message>
         <source>%1: %2</source>
@@ -30708,6 +30708,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Vos questions passent par un programme impossible à nommer, qui peut les envoyer à un autre ordinateur.</translation>
     </message>
     <message>
+        <source>Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run. They can be the wrong ones: read them.</source>
+        <translation>Écrivez-le dans la Recherche, par exemple «&#xa0;mode sombre et Fichiers à gauche&#xa0;». Vous voyez d’abord les actions, et rien n’est exécuté avant que vous choisissiez Exécuter. Elles peuvent être fausses&#xa0;: lisez-les.</translation>
+    </message>
+    <message>
         <source>Read Answers Aloud</source>
         <translation>Lire les réponses à voix haute</translation>
     </message>
@@ -30907,10 +30911,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Say what you want done</source>
         <translation>Dire ce que vous voulez faire</translation>
-    </message>
-    <message>
-        <source>Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run.</source>
-        <translation>Écrivez-le dans la Recherche, par exemple «&#xa0;mode sombre et Fichiers à gauche&#xa0;». Vous voyez d’abord les actions, et rien n’est exécuté avant que vous choisissiez Exécuter.</translation>
     </message>
     <message>
         <source>Not with this model: it did not pass the test for this, or was not tested. %1 passed.</source>

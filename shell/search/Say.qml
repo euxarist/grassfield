@@ -7,7 +7,7 @@ import "Steps.js" as StepsJs
 
 // Say (ADR-0094 D-10; docs/specs/say.md): a sentence becomes a list of actions of the closed list. The model chooses the
 // names; this checks them, finds the apps, and shows the list. Only the person runs it, and Undo All puts it back.
-// With a model that passed over menus (none yet), a sentence the list has nothing for looks for one command of the application in front (D-14): the model chooses
+// With a model of this computer that is offered the menus (Say.js MENUS_OFFERED), a sentence the list has nothing for looks for one command of the application in front (D-14): the model chooses
 // among those, and it is shown and run in the same way.
 // José shows the level and puts the request to the model (shell/jose/Jose.qml).
 Scope {
@@ -40,8 +40,8 @@ Scope {
     property var choose: command => ""
 
     readonly property string levelId: "say"
-    // Only with a model that passed (docs/specs/say.md section 3).
-    readonly property bool offered: root.service !== "" ? Logic.servicePassed(root.service) : Logic.passed(root.model)
+    // Only with a model that passed (docs/specs/say.md section 3), or a service the owner opened (Q-183).
+    readonly property bool offered: root.service !== "" ? Logic.serviceOffered(root.service) : Logic.passed(root.model)
     // What "louder" adds: two presses of the volume key.
     readonly property int louder: 10
 
@@ -78,7 +78,7 @@ Scope {
             someDone: qsTr("Not all of it could be done."),
             undone: qsTr("Undone, except what you changed since."),
             tooLate: qsTr("This can’t be undone any more."),
-            no: qsTr("José can’t do all of this. José sets the appearance, the volume, media, Calm and Night Light, opens an app or a page of Settings, and places windows."),
+            no: qsTr("José can’t do all of this. José sets the appearance, the volume, media, Calm and Night Light, opens an app, a folder or a page of Settings, places windows, writes a memo and starts a capture."),
             noMenu: qsTr("José can’t do all of this, and no single command in the menus of %1 does."),
             noMenuFront: qsTr("José can’t do all of this, and no single command in the menus of the app in front does."),
             place: qsTr("%1: %2", "%1: an app, %2: the place of a command in its menus, for example Edit › Find"),
@@ -97,12 +97,17 @@ Scope {
             several: qsTr("“%1” can be several apps: %2")
         })
 
-    // Whether the one that answers passed with the actions in Grassfield's apps too (Say.js APPS_PASSED), and the sentence may be about them.
-    readonly property bool inApps: Logic.appsPassed(root.service !== "" ? root.service : root.model) && Logic.forApps(root.sentence)
+    // Whether the one that answers is offered the actions in Grassfield's apps too (Say.js APPS_OFFERED), and the sentence may be about them.
+    readonly property bool inApps: Logic.appsOffered(root.service !== "" ? root.service : root.model) && Logic.forApps(root.sentence)
 
     // Whether `text` is a request that can become a list.
     function wants(text: string): bool {
         return root.offered && Logic.asked(text) !== "";
+    }
+
+    // Whether its actions come before its answer: always on this computer, where the menus may have it; with a service, only for the words of an action.
+    function first(text: string): bool {
+        return root.wants(text) && (root.service === "" || Logic.likely(text));
     }
 
     // ---- from the sentence to the list ----------------------------------------------------------------------------------------------
@@ -152,9 +157,9 @@ Scope {
     }
 
     // The same model looks for the sentence in the menus (Say.js `looksInMenus`); `instead`: what the closed list has for it, null for nothing. False when there
-    // are no menus to look in, or when the model did not pass over menus.
+    // are no menus to look in, with a service, or with a model that is not offered them.
     function look(instead: var): bool {
-        const among = root.service === "" && Logic.menusPassed(root.model) ? Logic.menuLines(root.menuCommands) : [];
+        const among = root.service === "" && Logic.menusOffered(root.model) ? Logic.menuLines(root.menuCommands) : [];
         if (among.length === 0)
             return false;
         root.among = among;

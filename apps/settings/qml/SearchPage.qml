@@ -359,11 +359,11 @@ SettingsPage {
             }
         }
 
-        // Say (ADR-0094 D-10): only with a model that passed its measure (docs/specs/say.md section 3).
+        // Say (ADR-0094 D-10): with a model that passed its measure (docs/specs/say.md section 3), or with a service that is on (Q-183).
         SettingsRow {
-            visible: root.askOn && root.model !== null && root.found.sayWith !== ""
+            visible: root.askOn && root.model !== null && root.found.sayWith !== "" || root.servicesOn !== ""
             title: qsTr("Say what you want done")
-            subtitle: root.model?.say === true ? qsTr("Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run.")
+            subtitle: root.askOn && root.model?.say === true || root.servicesOn !== "" ? qsTr("Write it in Search, for example “dark mode and Files on the left”. You see the actions first, and nothing runs before you choose Run. They can be the wrong ones: read them.")
                 : qsTr("Not with this model: it did not pass the test for this, or was not tested. %1 passed.", "%1: a model's name").arg(root.found.sayWith)
         }
 

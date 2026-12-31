@@ -92,8 +92,13 @@ start = re.search(r"INSTRUCTIONS = `([^$]*)", open(sys.argv[3], encoding="utf-8"
 problems = []
 if {b["prompt"] for b in says} != known:
     problems.append("the sentences: %r" % sorted(b["prompt"] for b in says))
-if len({json.dumps({k: v for k, v in b.items() if k != "prompt"}, sort_keys=True) for b in says}) != 1:
-    problems.append("something else than the sentence changes from one request to the next")
+# Two requests: the first one, and the one with the actions in Grassfield's apps for a sentence that may be about them (Say.js `forApps`).
+longer = [b for b in says if "\n- folder, " in b["system"]]
+if {b["prompt"] for b in says if b not in longer} != {"dark, louder and paper left", "open paper then this window left", "work mode: dark", "work mode: light"}:
+    problems.append("the sentences of the longer request: %r" % sorted({b["prompt"] for b in longer}))
+for which in (longer, [b for b in says if b not in longer]):
+    if len({json.dumps({k: v for k, v in b.items() if k != "prompt"}, sort_keys=True) for b in which}) != 1:
+        problems.append("something else than the sentence changes from one request to the next")
 if not says[0]["system"].startswith(start) or says[0]["model"] != "qwen3.5:4b" or "format" not in says[0]:
     problems.append("not the request of Say.js")
 if re.search("papaya|a1|a2|/home|org[.]test", json.dumps([{k: v for k, v in b.items()} for b in says]), re.I):

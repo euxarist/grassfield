@@ -48,7 +48,8 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 |---|---|---|---|
 | `typed` | yes | when turned on | when the place that sends it does not show it whole |
 | `given`: selected, or read in a file the person named | yes | when turned on | always, for a service (Q-179) |
-| `picture`, `menus`, `measures` | yes | never | as `typed` |
+| `picture`, `measures` | yes | never | as `typed` |
+| `menus`: the labels of the menus of the app in front | only when Ollama itself listens | never | — |
 | `own`: messages, notifications, memos | only when Ollama itself listens | never (Q-180) | — |
 
 - **Ollama itself**: when another program holds its port (`LocalModel.by`: ssh, a container), the place reads "Through ssh, with …", what the row does not show whole is shown first, and what is the person's own goes
@@ -59,7 +60,8 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 - No API key is kept by Grassfield (Q-182).
 
 ## 4. A question, or something to do
-- One field. A sentence that asks for actions (`Say.asked`), with a model that passed the measure of `docs/specs/say.md`, shows **Show Actions** first, then **Ask**. Any other shows Ask alone. José never
+- One field. A sentence that asks for actions (`Say.asked`), with a model or a service that is offered them (`docs/specs/say.md`, Q-183), shows **Show Actions** first, then **Ask**; with a service,
+  Ask comes first unless the sentence has a word of an action. So does a sentence that came from the row Ask José of Search. Any other shows Ask alone. José never
   chooses in silence.
 - The list is shown, with "Nothing has changed yet.", then Run, Undo All and Keep…, as `docs/specs/say.md` section 4 says. Run answers once the list has been there for `panel.alertArmMs`.
 - What he cannot do is said, with Ask, which puts the same sentence as a question.

@@ -478,7 +478,7 @@ FocusScope {
                     objectName: "joseAsk"
                     visible: Jose.able
                     enabled: field.text.trim() !== "" && !Jose.waiting && !Jose.reading && Jose.chosen?.how !== "none"
-                    primary: enabled && (!Jose.acts || Jose.given !== null)
+                    primary: enabled && !Jose.actsFirst
                     text: qsTr("Ask", "a button: puts the sentence to the model as a question")
                     onClicked: Jose.ask()
                 }
@@ -487,7 +487,7 @@ FocusScope {
                     objectName: "joseAct"
                     visible: Jose.acts
                     enabled: !Jose.waiting
-                    primary: enabled && Jose.given === null
+                    primary: enabled && Jose.actsFirst
                     text: qsTr("Show Actions", "a button: what the sentence asks for is shown as a list, and nothing runs yet")
                     onClicked: Jose.act()
                 }

@@ -286,7 +286,7 @@ One pull request each. "R12" is the dedicated security review.
 | 5.3 | **Built.** Ask about a found file (D-13) | 4.1, 5.2, R12 |
 | 6.1 | **Done** (`docs/specs/command-palette.md`, "M1 report"), in a container. Reading real menus: time and side effects (palette M1) | |
 | 6.2 | **Built.** The menus of the active app in Search (palette M2, M3) | 6.1 |
-| 6.3 | **Not in the 1.0** (Q-82). Say proposes a menu item (D-14). The code is merged with its gate closed: no model may look in the menus (`Say.MENUS_PASSED` is empty), so no menu is sent, and there is no row, no setting and no promise. The best model tried got 67 of 100, and 95 are needed (`docs/specs/say.md` section 5). **What opens it**: a model that passes `scripts/dev/say-score.sh` on `tests/fixtures/say/menus.json`, and the security review. A model that passed the closed list (2.5) does not | 2.5, 6.2, R12, a model that passes |
+| 6.3 | **Built, and on by the owner's decision** (Q-183, 2026-12-31; until then its gate was closed by Q-82). Say proposes a menu item (D-14), with the model of this computer that passed the closed list (2.5). It got 67 of 100 over menus, and 95 were asked for (`docs/specs/say.md` section 5). `Say.MENUS_OFFERED` empty closes it again. The security review is still due | 2.5, 6.2, R12 |
 | 7.1 | **Built.** The channel of Act (D-6) | R12 |
 | 7.2 | **Built.** `grassfield-mcp`, the Read class, the switch in Settings (D-4) | 7.1, R12 |
 | 7.3 | **Built.** The "Ask first" class, the request (D-5), the In Progress entry | 2.2, 7.2, R12 |

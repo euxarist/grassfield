@@ -1,8 +1,8 @@
 # ADR-0113: José, one place and one path
 
-Status: Accepted (Q-174 to Q-182) · Date: 2026-12-30 · Decider: owner (the place, the key, what may leave); the lead, by delegation, for the way ·
+Status: Accepted (Q-174 to Q-183) · Date: 2026-12-30, D-8 amended on 2026-12-31 · Decider: owner (the place, the key, what may leave); the lead, by delegation, for the way ·
 Amends: ADR-0094 (D-1, D-3, D-9, D-13, "Out of the 1.0") · Related: ADR-0067, ADR-0045 (OC-5), ADR-0052, ADR-0097 ·
-**Needs the dedicated security review (R12)** for D-2, D-3, D-5, D-6 and D-9 before it is merged
+**Needs the dedicated security review (R12)** for D-2, D-3, D-5, D-6, D-8 and D-9 before it is merged
 
 ## Context
 
@@ -31,7 +31,8 @@ What may go where is one table in `Models.js`, read by that one place and tested
 |---|---|---|
 | Typed or dictated | yes | when turned on |
 | Selected, or read in a file the person named | yes | when turned on, after it was shown whole (Q-179) |
-| A picture, the labels of menus, the measures of the diagnosis | yes | never |
+| A picture, the measures of the diagnosis | yes | never |
+| The labels of an app's menus | yes, **and only through Ollama itself** (amended with Q-183) | never |
 | Messages, notifications, memos | yes, **and only through Ollama itself** | never (Q-180) |
 
 "Only through Ollama itself": when another program holds Ollama's port (`LocalModel.by`: ssh, a container), the text may leave this computer. The person's own affairs then go nowhere.
@@ -72,6 +73,13 @@ José never runs a command in a terminal. A command he wrote is pasted without i
 New actions join the closed list with a measure of their own: 95 sentences in 100, for each model, in `tests/fixtures/say/`. Until a model passes, they are not offered (`Say.js`, as for the menus).
 The same measure opens "Tell José" to Claude and to Codex: `scripts/dev/say-score.sh` scores them on the owner's machine.
 
+**Amended on 2026-12-31 (Q-183).** The owner turned on, without the measure, the actions in the apps (95 and 96 of 100, then 32 of 40), a command of the menus (67 of 100; ADR-0094 D-14) and "Tell José" with Claude and
+Codex (never measured). What holds them is unchanged: the closed list, the answer checked whole, the list read by the person before Run. Two things came with it:
+- the menus go to Ollama itself or nowhere: with another program on its port, José looks in none, for the labels can name documents and the person saw only their sentence;
+- with a service, Return in the panel asks for the answer first, unless the sentence has a word of an action: what people ask a service is mostly questions and texts.
+
+`Say.js` has one list for each part (`SERVICES_OFFERED`, `MENUS_OFFERED`, `APPS_OFFERED`): emptying it closes the part.
+
 ### D-9. What starts by itself
 A kept command (ADR-0094 D-13) can carry **one** trigger: a time with its days, or a display that is connected or taken away. It runs without a model, only what the closed list allows, and never what
 cannot be undone except opening an app. It does not run while the session is locked, and a time that passed meanwhile is not made up for. A notice says what ran, with Undo.
@@ -91,5 +99,5 @@ The model of this computer now receives a fixed instruction to answer briefly, a
 ## Consequences
 - `shell/jose/` is new. No service, no daemon, no new dependency; speech-dispatcher is optional.
 - ADR-0094's "Out of the 1.0" loses messages, conversations and AI in Files and Memos. It keeps the permanent listening and the continuous reading of the screen.
-- A slice that misses its measure or R12 is left out, and the 1.0 does not wait for it (Q-82).
+- A slice that misses its measure or R12 is left out, and the 1.0 does not wait for it (Q-82). Q-183 lifts the measure for the three parts of D-8, not R12.
 - `PRIVACY.md` changes with D-3, D-6, D-9 and D-11.

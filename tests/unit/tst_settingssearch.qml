@@ -122,6 +122,9 @@ TestCase {
         verify(row(t, "Say what you want done").subtitle.indexOf("nothing runs before") > 0);
         t.store.set("search.localModel.enabled", false);
         verify(!row(t, "Say what you want done").visible);
+        t.store.set("search.askServices.claude", true);
+        verify(row(t, "Say what you want done").visible, "a service that is on does it too (Q-183)");
+        verify(row(t, "Say what you want done").subtitle.indexOf("nothing runs before") > 0);
         const old = make([twoModels]);
         tryVerify(() => row(old, "Model").visible);
         verify(!row(old, "Say what you want done").visible, "a shell that does not say it");

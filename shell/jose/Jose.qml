@@ -351,15 +351,17 @@ Singleton {
 
     // Return in the field: the actions of a sentence that asks for some, else its answer.
     function submit(): void {
-        if (root.acts && root.given === null)
+        if (root.actsFirst)
             root.act();
         else
             root.ask();
     }
 
-    // Whether what is typed asks for actions (Say.js), and the model it goes to passed for that. With a text beside it, it more likely asks about the text: the answer comes first
-    // then, and the actions are the second button.
+    // Whether what is typed asks for actions, and the one it goes to is offered them (Say.js).
     readonly property bool acts: acting.wants(root.draft)
+    // Whether they come before its answer. With a text beside it, it more likely asks about the text; and a sentence that came from Search to be asked is asked.
+    readonly property bool actsFirst: root.acts && root.given === null && root.draft !== root.toAsk && acting.first(root.draft)
+    property string toAsk: ""
 
     // A sentence that comes from Search (`by`: the way its row said, `whole`: the row showed all of it). It is asked at once when the person has read all of it and where it
     // goes; else it stands in the field, and Return sends it.
@@ -369,6 +371,7 @@ Singleton {
             return;
         root.given = null;
         root.draft = text;
+        root.toAsk = act ? "" : text;
         root.wanted = to;
         root.placeSince = Date.now();
         if (root.waiting || root.to !== to || Models.local.by !== by || (to !== "" || by !== "") && !whole)
@@ -561,7 +564,8 @@ Singleton {
         front: root.front
         describe: StepWords.describe
         menuApp: menus.app
-        menuCommands: menus.commands
+        // Looked in only when their labels may go to the model that answers (Models.js).
+        menuCommands: Models.takes("menus", root.to) ? menus.commands : []
         choose: command => menus.choose(MenusJs.key(command))
         onShown: level => root.begin(Object.assign(root.exchange(level.title, true), {state: level.state, message: level.message, actions: level.actions}))
         onChanged: patch => root.patch(patch)

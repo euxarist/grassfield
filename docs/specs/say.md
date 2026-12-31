@@ -39,8 +39,8 @@ scripts/dev/say-score.sh MODEL      # a name of `ollama list`
 ```
 
 **Claude and Codex have the same measure**: `scripts/dev/say-score.sh claude` or `codex`, on the computer of a person who is signed in, sends the 100 sentences through `grassfield-ask` with the closed list written in the
-text, since a service cannot be held to a form. Its answer may stand in a code fence (`Say.unfenced`) and is checked as any other. `Say.SERVICES_PASSED` names the services that passed. **It is empty**: until the owner has run it, José
-offers no service to do things, only to answer.
+text, since a service cannot be held to a form. Its answer may stand in a code fence (`Say.unfenced`) and is checked as any other. **Neither has been measured, and both are offered** by the owner's decision (Q-183,
+`Say.SERVICES_OFFERED`). They get the same request as one text, and nothing of this computer goes with it. The measure is still to be run.
 
 The tool sends the sentences to the Ollama of this computer with the very request and the very checks of José, prints each sentence as
 it is answered and one `RESULT` line, and changes nothing. It exits 0 when the model passes, 1 when it does not, 2 on an error.
@@ -70,12 +70,13 @@ Ollama 0.40.25 in a container, 4 processor cores and no graphics card; files of 
   alone is long, and a graphics card should bring it down. The two others were not measured again with `num_batch`: neither had passed.
 
 ## 4. What the person sees (`shell/search/Say.qml`, `shell/jose/`)
-- **In Search, the row.** Group "Tell José" (Q-175; the id stays `say`), just before Ask, only with a model that passed (`Say.PASSED`, by its name in Ollama's library; without a choice of the
+- **In Search, the row.** Group "Tell José" (Q-175; the id stays `say`), just before Ask, with a model that passed (`Say.PASSED`, by its name in Ollama's library; without a choice of the
   person's, one that passed is the model Search uses) and while Settings >
   Search shows System Commands. The query has two words or more, does not end with a question mark, and is not already a text command or the
-  diagnosis. Its title is the sentence, word for word; its subtitle says where it goes and that it shows the actions. Like Ask, it is never
+  diagnosis. Without such a model, a row for each service that is on and signed in (Q-183). Its title is the sentence, word for word; its subtitle says where it goes and that it shows the actions. Like Ask, it is never
   chosen for the person: ↓ then Return, or a click. It opens José's panel with the sentence (`docs/specs/jose.md`).
-- **In José's panel**, a sentence that would have this row shows Show Actions first, then Ask.
+- **In José's panel**, a sentence that would have this row shows Show Actions first, then Ask. With a service it is the other way round when the sentence has no word of an action (`Say.likely`): "explain the tides" is
+  a question, and Show Actions stays beside Ask.
 - **The list.** The panel shows a line for each action, in the words of its command, and "Nothing has changed yet." A line that cannot
   be undone (an app or a page that opens, another track) says so there, before anything runs.
 - **All of it, or none of it.** An app that is not there, a word that can be several apps, no window in front, or a thing this computer does not
@@ -85,8 +86,8 @@ Ollama 0.40.25 in a container, 4 processor cores and no graphics card; files of 
 - **Then** the panel stays open and says what was done, a line for each action, with **Done** (Return, so that a second Return cannot undo the
   first), **Undo All** ("Undo" for one action) and **Keep…** (`docs/specs/keep.md`; the name starts with what stands before a colon in the
   sentence). Undo and Keep are about this list only: when another one ran since, they do nothing, and Undo says so.
-- **What it cannot do** is said in one sentence, with Ask, which puts the same sentence to the model as a question. (A model that passed over menus would first
-  look there: section 5. None did.)
+- **What it cannot do** is said in one sentence, with Ask, which puts the same sentence to the model as a question. The model of this
+  computer first looks in the menus of the app in front (section 5).
 - **It ends** with Stop, New Conversation, another sentence and the lock; a list that already runs goes on, and so does one that is awaited while the panel is folded. Nothing is kept,
   and no sentence is in the journal.
 - **Settings > Search > José** says whether the chosen model does this, and names one that passed when it does not.
@@ -94,9 +95,9 @@ Ollama 0.40.25 in a container, 4 processor cores and no graphics card; files of 
 Tests: `tests/unit/tst_searchsay.qml`; `tests/shell/search_say.sh` (the real Search, José, curl and services against a stand-in for Ollama: the list, Run,
 Undo All, Keep, what is refused, and what was sent); `tests/unit/tst_settingssearch.qml`.
 
-## 5. A command of the menus (ADR-0094 D-14): not in the 1.0
-**No model passed, so none does this** (`Say.MENUS_PASSED` is empty): Say looks in no menu, sends none, and answers a sentence it cannot do as section 4 says. What
-follows is what a model that passes will do.
+## 5. A command of the menus (ADR-0094 D-14)
+**On by the owner's decision (Q-183), below the threshold**: the model of this computer that passed section 3 got 67 of 100 here (`Say.MENUS_OFFERED`). About one sentence in eight showed another command than the one meant, so the
+person reads it before Run. An empty list closes this part again.
 
 "Hide the line numbers" is nothing of the closed list, but it is in the menus of the text editor in front. When the model answers that the closed list cannot do
 the sentence, and Search has the menus of the application it opened over (`shell/search/Menus.qml`, docs/specs/command-palette.md M2), a **second request** looks for
@@ -106,7 +107,7 @@ The menus are looked in too when the closed list would only place, arrange or mi
 the end" are read as places of a window, and the application may do them inside it. Its command comes first; when it has none, the closed list's actions are shown.
 
 - **What is sent** (`Say.menuBody`): `Say.MENU_INSTRUCTIONS`, the menus as text, one command a line ("View › Borders › Show Line Numbers" with ` > ` between), and
-  the sentence. The labels can name documents: **they go to the model of this computer and to no other**, only after a sentence the person chose the row of, and only
+  the sentence. The labels can name documents: **they go to the model of this computer and to no other**, neither to a service nor to a program that holds Ollama's port (`Models.js`, `menus`), only after a sentence the person chose the row of, and only
   when the closed list had nothing. Hidden and disabled commands are not sent, nor a submenu of more than 24 commands (encodings, colour themes). More than 400
   commands, or more text than the model has room for: nothing is sent.
 - **What comes back** (`Say.readMenu`): one line of those that were sent, or "none". Anything else refuses the answer.
@@ -136,7 +137,7 @@ requests, as Search does. The threshold is the one of section 3: 95.
 - The meaning is what fails, not the form: every answer was a line of the menus or "none". A person who says a thing in the words of the menu finds it without a
   model, typed in Search (docs/specs/command-palette.md M2).
 - Naming the three closest lines before choosing gave the same misses on 27 of the 64, and was dropped.
-- **To open it**: a model that gets 95 on a computer a person has, its name in `MENUS_PASSED`, and the security review (R12). A changed request asks for 100 new sentences.
+- **Still due**: the security review (R12), and a model that gets 95 on a computer a person has. A changed request asks for 100 new sentences.
 
 Tests: `tests/unit/tst_searchsay.qml` (whole bodies, every refused answer); `tests/shell/search_say_menu.sh` (the real Search, curl and `MenuBridge` against stand-ins for
 Ollama and for the bridge: what each was told, what is refused, the lock, and the labels looked for in the log and in the shell's folders).
@@ -150,8 +151,8 @@ Three more actions of the closed list. **None deletes, sends or changes anything
 | `memo` | the text, 1 to 300 characters | opens a new memo that holds it (`docs/specs/memos.md`, MM22) |
 | `capture` | `screen`, `window`, `area`, `record`, `color`, `ruler`, `draw` | opens the toolbar of the capture in that mode, or that tool: **the person takes the picture**, José takes none (`docs/specs/capture-suite.md`) |
 
-- **A model of its own measure** (`Say.APPS_PASSED`). The request gains the names of the actions, two rules and a few examples (`Say.APP_INSTRUCTIONS`), and the form their values. Only a model that passed **both** sets below with this
-  longer request receives it; for every other one the request and the form stay, byte for byte, those of section 1.
+- **A request of its own** (`Say.APPS_OFFERED`). The request gains the names of the actions, two rules and a few examples (`Say.APP_INSTRUCTIONS`), and the form their values. Only the models and the services
+  of that list receive it; for every other one the request and the form stay, byte for byte, those of section 1.
 - **A sentence goes with the longer request only when it may be about these three** (`Say.forApps`): one that has the words of the older actions, and none of a folder, a memo or a capture, goes with the request of section 1. The longer one
   makes a small model a little worse at the older actions: 93 of the 100 of section 3 instead of 96.
 - **A memo holds the person's words.** What the model gives must stand in the sentence, in that order, whatever the case and the spaces; else the whole answer is refused. A model writes nothing of its own on the person's behalf.
@@ -182,7 +183,7 @@ SAY_APPS=1 scripts/dev/say-score.sh MODEL
 | section 3 (100) | the same | 96 | 3 |
 | `apps-more.json` (40) | the same, on sentences written after that last change, more indirect | **32** | 3 |
 
-**So none is offered these three** (`Say.APPS_PASSED` is empty). It passes the two sets of 100 at the limit, and falls to 32 of 40 on new sentences: the pass was not solid. What it missed there:
+It passes the two sets of 100 at the limit, and falls to 32 of 40 on new sentences: **the pass was not solid**. The three are on all the same, by the owner's decision (Q-183), for this model, Claude and Codex, which were not measured. What it missed there:
 - three things said without their name ("stuff I grabbed off the web", "mon dossier utilisateur", "warmer colours"). For the first two, the rule that a folder must be named (`FOLDER_WORDS`) may be what refused: it should refuse only a folder that has
   another name;
 - "snap the window I'm in", read as a place for the window; "sound off", read as a volume; "le navigateur", whose app is found in no list; "the spreadsheet", taken for an app (nothing would have run).

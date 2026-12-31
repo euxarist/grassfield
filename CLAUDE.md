@@ -102,7 +102,8 @@ Grassfield's own.
 | R12 | security review | `shell/security/` and the other flagged paths |
 
 The public 1.0 ships only with lots 0 to 14 merged and D1a, D1b, D1c and every existing gate passing. A slice of lot 13 or 14
-that misses its threshold or its security review is left out instead of holding the release (Q-82, ADR-0094).
+that misses its threshold or its security review is left out instead of holding the release (Q-82, ADR-0094). Three parts of José are on
+below their threshold by owner decision (Q-183); their security review is still due.
 
 ## 7. Definition of done
 

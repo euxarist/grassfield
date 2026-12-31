@@ -1,6 +1,6 @@
 # Privacy
 
-What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 30 December 2026, for version 1.0.0.
+What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 31 December 2026, for version 1.0.0.
 
 Grassfield has no account, no advertising, no usage statistics and no crash reports sent by themselves. It is free software: what is
 written here can be checked in its source code.
@@ -33,7 +33,8 @@ there keeps no log of its own.
 - **Search the web**: the words you typed, to your browser's search engine, or to DuckDuckGo when it names none.
 - **Ask José, with Claude or Codex**: the words you typed, to Anthropic or OpenAI, through the program of that company installed on your computer
   and your own account there. The earlier questions of the same conversation go with them, with their answers, when they went to that same
-  company: José's panel says how many. A text you give him with a question goes only after he showed it to you whole. That program adds facts
+  company: José's panel says how many. A text you give him with a question goes only after he showed it to you whole. When you
+  tell him to do something, your sentence goes with the list of what he can do, and nothing of your computer. That program adds facts
   about your system and a number that identifies your installation. Their own privacy rules apply.
 - **Ask José, with Ollama**: it stays on your computer. If another program of yours answers in Ollama's place, such as an SSH tunnel to another
   computer, the question goes through it: José then names that program before you ask.
@@ -56,6 +57,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   shows it before anything is asked. A text that a password manager marks as secret is not read.
 - **Ask José… in Files, Preview, Terminal and Memos**: gives him the file or the text you selected, and nothing leaves before you ask. A file is read
   on this computer; its name and its place are given to no model. A text taken from Memos or Messages goes only to a model of this computer.
+- **The menus of the app in front**: when you tell José to do something he has no action for, the names in those menus, which can include your documents', go with your sentence to the model of this computer, and only to it.
+  They never go to a service on the internet, nor through another program. Nothing of them is kept.
 - **A memo you ask José to write**: goes from him to Memos on this computer, and is kept there like any other.
 - **A command you keep**: its name, what it does, and the time or the display it waits for when it runs by itself. No model is asked when it runs.
 - **Your memos, messages and notifications**: José looks through them only if you allow it, one switch for each, off at first, and only when you press Look Through My Things. They are read on this computer, at that moment. The passages that
