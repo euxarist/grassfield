@@ -77,7 +77,7 @@ shown since is in "The bench, replayed".
 | ST-F01 | Fixed: Log Out, Restart and Shut Down ask while Files works, and go on by themselves when it has finished; a short copy also holds the power off for a few seconds. A journal of unfinished copies at the next start would be a new feature (Q-163): not done |
 | ST-F02 | Fixed for the reads: each one a person's gesture needs of a folder that is not on a local disk runs on a worker, with a deadline and "This folder is not answering." The writes that follow (a rename in place, permissions, tags) stay on the interface thread, right after a read that answered: a share that dies between the two still holds the window. The bench found four more reads (run 29), corrected too. A folder that holds the mount point of a dead share stays on "Loading…" |
 | ST-F03 to ST-F12 | Fixed. ST-F11: the effect described does not happen (Omarchy's own command refuses less than 1 %); Settings now holds the floor itself |
-| ST-A01 to ST-A04, ST-A06 to ST-A12 | Fixed |
+| ST-A01 to ST-A04, ST-A06 to ST-A12 | Fixed. ST-A09: the bench found the Viewer reading the disk on the thread that draws, beyond its end (run 33); corrected too, except for a PDF, an animation or a film already open, which Qt reads itself |
 | ST-A05 | By design |
 | ST-A13 | Not changed: with the writes on a worker, a copy could reach the disk after the person cleared it (ADR-0034 section 6) |
 
@@ -145,6 +145,12 @@ After the corrections, on the same bench. A run whose result is "tests only" was
 | 27 | the only display removed, then put back, with Quick Settings open (ST-V03) | the same processes; menu bar, Dock and the open panel are on the display again | pass |
 | 28 | the keyboard modes of the Dock and the Plateaus (ST-V05) | failed first (below); then Tab, a press elsewhere, Search, Esc, a pointer at rest and 60 s without a key each do what is written | pass |
 | 29 | a share that stops answering while Files shows it (ST-F02) | failed first (below): then select, rename, New Folder, the card, the menu, another folder and back; "This folder is not answering." each time, the interface thread never inside the share (463 looks in 170 s), Try Again once the server is back | pass |
+| 3 | the shell killed once, with the security process beside it | the shell is back, the security process is the same one | pass |
+| 4 | the three deaths again, in a French session | the notice and its two buttons in French; "Réessayer" brings the desktop back, and "Log Out" (in the English run) the login screen | pass |
+| 30 | a tray item whose menu has 450 entries, each with a submenu (ST-V01) | the menu opens and scrolls; a submenu is read when it is opened, and only that one; nothing left running once closed. Its last row ("more items are not shown") was not reached on the bench: tests only | pass |
+| 31 | a window captured before, inside and after the Overview, opened three times (ST-P01) | the seven captures are the same to the byte; the windows go back to their places; no crash. A capture during the movement itself could not be arranged: the software renderer has no time for both | pass |
+| 32 | a Terminal tab in a share that stops (ST-A04) | the other tabs take keys; a new tab opens in the home folder; only a background thread waits for the share | pass |
+| 33 | the Viewer on a picture of a share that stops, at three moments (ST-A09) | failed first (below): the window did not close until the share came back; then it closes within 8 s each time, its menus and arrows answer, and a file opened from the dead share says so | pass |
 
 **What only the bench found.** None of these was in the 84 findings; each is corrected, with a test.
 
@@ -162,6 +168,8 @@ After the corrections, on the same bench. A run whose result is "tests only" was
 - **The login screen's interface outlived its compositor**, and the next one could not start beside it.
 - **Files froze with a dead share although nobody touched it.** KDE's folder watch looks at each network folder every five seconds, on the thread that draws.
   Selecting an item (its tags), opening a folder and asking whether it may be written read the disk there too. The tests' stand-in for a share could show none of it.
+- **The Viewer could not be closed.** Looking for codes in a picture began with a look at the file on the thread that draws, before the closing that ST-A09
+  had bounded. Its menus, its documents and its start did the same.
 - Quickshell reports a small file as written before it is: records that must survive (the crash notice, the marker of the lock) are read again.
 - The lock screen without its padlock; a blink of the desktop as the lock came; "The configuration could not be read" said of a good one; a crash notice
   lost when the shell started slowly; the portal refused by its own start limit; Try Again without effect; logind asked twice a second for a lock

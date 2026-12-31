@@ -312,8 +312,9 @@ private:
     void startTool(int request, const QString &tool, const preview::Recognition &command, const QByteArray &image);
     void decoded(const QString &path, const QByteArray &image);
     void readPower();
-    // The path of file `index` when it may be acted on, else "".
-    QString actionPath(int index) const;
+    // The path of file `index` when it may be acted on, else "". A folder that does not answer is not waited for (ST-A09): `action` has
+    // then failed, and is said to have (actionFailed).
+    QString actionPath(int index, const QString &action);
     // `paths` becomes the list, `files` its entries.
     void setList(const QStringList &paths, const QVariantList &files);
     // The displays are asked to stay on, or let go, as m_awakeWanted and m_awakeShown say.

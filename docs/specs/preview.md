@@ -72,6 +72,12 @@ single instance.
    Every file shown is inspected (type sniffing, size, frames, text) on a worker thread (`PreviewApp.requestInspect`,
    `inspected`; the newest request counts): the window shows the file's name meanwhile, no message and no viewer, and a
    sidebar text plate's first lines are read on a worker too (`snippetFor`).
+   What still reads the file on the window's thread (reading a picture's text and codes, whether it may be printed or turned, the
+   actions of the menus, an office document and an archive, the file named at the start) first asks its disk, off that thread and for
+   half a second at most (`fileAnswers`, `apps/diskanswer.h`; stability audit ST-A09). A folder that does not answer, on a server that
+   is gone, is not waited for again until it does: an action says that it failed, and a file opened from there gives "The folder this
+   file is in is not answering. Try again later.". A PDF, an animation, a film or a sound already open is read by Qt's own players,
+   without that care.
 4. P4 PDF (`PdfView.qml`): QtPdf (`PdfMultiPageView`, pdfium, no JavaScript): continuous pages, zoom, fit to width,
    rotation, page navigation (PgUp/PgDn, Home/End, toolbar; Down and Up scroll by `preview.scrollStep` while something is left,
    A11-48), thumbnails, text search (Ctrl+F, Enter next, Shift+Enter previous, Esc closes). The match shown is said ("2 of 3"),
@@ -339,7 +345,7 @@ single instance.
 | P14 what can be printed, a picture and a Markdown document made into a PDF on a worker, the dev guard | `tests/unit/preview/tst_previewapp.cpp` (PrintsPicturesPdfsAndTextsOnly) | L0 |
 | P14 the PDF of a picture and of a text (pages, paper, orientation, black ink), the portal's call | `tests/unit/memos/tst_printdocument.cpp` (the shared `apps/printdocument.h`) | L0 |
 | P11-P12 viewer state, list arriving after the opened file | `tests/unit/tst_previewviewer.qml`, `tests/unit/tst_previewlisting.qml` | L0 |
-| Off the window's thread: inspection on a worker (newest answer kept), the SVG bound, the text pieces, sidebar snippets on a worker, one decode for both recognitions at nice 19 with one OpenMP thread, the battery rule | `tests/unit/preview/tst_previewapp.cpp`, `tst_previewlogic.cpp` (gtest), `tests/unit/tst_previewasync.qml` | L0 |
+| Off the window's thread: inspection on a worker (newest answer kept), the SVG bound, the text pieces, sidebar snippets on a worker, one decode for both recognitions at nice 19 with one OpenMP thread, the battery rule, a folder that does not answer | `tests/unit/preview/tst_previewapp.cpp`, `tst_previewlogic.cpp` (gtest), `tests/unit/tst_previewasync.qml` | L0 |
 | P11 browsing with the arrows, rotate/zoom, sidebar, info, Glance arrows | `tests/visual/preview-browse.sh` (nested, standalone) | L1 |
 | P5 Markdown: type, pictures (local images only, never fetched, never a device or FIFO, bounded), raw HTML as text, rendered HTML from the backend, long documents as source | `tests/unit/preview/tst_previewlogic.cpp` (Markdown.*), `tst_previewapp.cpp` (MarkdownIsRendered...) (gtest) | L0 |
 | P5 Markdown view: rendered then source, selection and copy of the text, pictures fitted, theme colours, web links only | `tests/unit/tst_previewmarkdown.qml` | L0 |

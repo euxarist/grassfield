@@ -26752,6 +26752,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Seuls les fichiers de cet ordinateur peuvent être affichés ici.</translation>
     </message>
     <message>
+        <source>The folder this file is in is not answering. Try again later.</source>
+        <translation>Le dossier de ce fichier ne répond pas. Réessayez plus tard.</translation>
+    </message>
+    <message>
         <source>This is not a file that can be shown.</source>
         <translation>Ce n’est pas un fichier que l’on peut afficher.</translation>
     </message>

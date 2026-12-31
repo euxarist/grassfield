@@ -8,6 +8,7 @@
 #include "printdocument.h"
 #include "runmode.h"
 #include "chromecaps.h"
+#include "diskanswer.h"
 #include "autoappearance.h"
 #include "clockhours.h"
 #include "controlsside.h"
@@ -60,6 +61,7 @@
 #include <unistd.h>
 
 namespace wire = grassfield::apps::glancewire;
+using grassfield::apps::fileAnswers;
 
 namespace {
 
@@ -1155,7 +1157,7 @@ int PreviewApp::recognize(const QString &tool, int index, const QString &languag
     // Only an image of the list, as a regular local file (it may have changed since the list was made).
     const QString path = pathAt(index);
     const QFileInfo info(path);
-    if (path.isEmpty() || !info.isAbsolute() || !info.isFile() || preview::isSystemPath(info.canonicalFilePath())
+    if (path.isEmpty() || !info.isAbsolute() || !fileAnswers(path) || !info.isFile() || preview::isSystemPath(info.canonicalFilePath())
         || preview::classify(path) != preview::Kind::Image)
         return 0;
     readPower();
@@ -1301,7 +1303,7 @@ bool PreviewApp::openLink(const QString &link) const
 bool PreviewApp::canPrint(int index) const
 {
     const QString path = pathAt(index);
-    if (path.isEmpty())
+    if (path.isEmpty() || !fileAnswers(path))
         return false;
     const preview::Kind kind = preview::classify(path);
     // Not the beginning alone of a long text: a print is the whole document.
@@ -1312,7 +1314,7 @@ void PreviewApp::useAsWallpaper(int index) const
 {
     const QString path = pathAt(index);
     const QStringList ipc = grassfield::apps::runmode::shellIpcArgs();
-    if (ipc.isEmpty() || path.isEmpty() || !QFileInfo(path).isFile() || preview::classify(path) != preview::Kind::Image)
+    if (ipc.isEmpty() || path.isEmpty() || !fileAnswers(path) || !QFileInfo(path).isFile() || preview::classify(path) != preview::Kind::Image)
         return;
     // Quickshell's client, without the QS_* variables that would point it at another shell and without this app's activation token.
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
@@ -1336,9 +1338,13 @@ bool PreviewApp::printFile(int index)
     // Only a file of the list, as a regular local file (it may have changed since the list was made).
     const QString path = pathAt(index);
     const QFileInfo info(path);
+    const QString name = info.fileName();
+    if (!path.isEmpty() && !fileAnswers(path)) {
+        emit printFailed(name);
+        return false;
+    }
     if (path.isEmpty() || !info.isAbsolute() || !info.isFile() || preview::isSystemPath(info.canonicalFilePath()) || !canPrint(index))
         return false;
-    const QString name = info.fileName();
     const auto done = [this, name](const QString &why) {
         if (!why.isEmpty())
             emit printFailed(name);
@@ -1376,6 +1382,7 @@ QVariantMap PreviewApp::refusal() const
         return {};
     const QString text = m_refusal == QLatin1String("missing") ? tr("This file can’t be found. It may have been moved or deleted.")
         : m_refusal == QLatin1String("remote")               ? tr("Only the files of this computer can be shown here.")
+        : m_refusal == QLatin1String("silent")               ? tr("The folder this file is in is not answering. Try again later.")
                                                              : tr("This is not a file that can be shown.");
     return {{QStringLiteral("title"), m_refused}, {QStringLiteral("text"), text}};
 }
@@ -1386,16 +1393,20 @@ void PreviewApp::setRefusal(const QString &kind, const QString &name)
     m_refused = name;
 }
 
-QString PreviewApp::actionPath(int index) const
+QString PreviewApp::actionPath(int index, const QString &action)
 {
     const QString path = pathAt(index);
     const QFileInfo info(path);
+    if (!path.isEmpty() && !fileAnswers(path)) {
+        emit actionFailed(action, info.fileName());
+        return {};
+    }
     return !path.isEmpty() && info.isAbsolute() && info.isFile() && !preview::isSystemPath(info.canonicalFilePath()) ? path : QString();
 }
 
 void PreviewApp::copyImage(int index, int turns)
 {
-    const QString path = actionPath(index);
+    const QString path = actionPath(index, QStringLiteral("copy"));
     if (path.isEmpty() || preview::classify(path) != preview::Kind::Image)
         return;
     m_editPool.start([this, path, turns] {
@@ -1416,7 +1427,7 @@ void PreviewApp::copyImage(int index, int turns)
 
 bool PreviewApp::trashFile(int index)
 {
-    const QString path = actionPath(index);
+    const QString path = actionPath(index, QStringLiteral("trash"));
     if (path.isEmpty())
         return false;
     if (grassfield::apps::runmode::dev()) {
@@ -1441,7 +1452,7 @@ bool PreviewApp::trashFile(int index)
 
 void PreviewApp::openWith(int index)
 {
-    const QString path = actionPath(index);
+    const QString path = actionPath(index, QStringLiteral("open"));
     if (path.isEmpty() || grassfield::apps::runmode::dev())
         return;
     const QString name = QFileInfo(path).fileName();
@@ -1466,7 +1477,7 @@ void PreviewApp::openWith(int index)
 
 void PreviewApp::showInFiles(int index)
 {
-    const QString path = actionPath(index);
+    const QString path = actionPath(index, QStringLiteral("open"));
     if (!path.isEmpty() && !grassfield::apps::runmode::dev() && !openItem(index, QStringLiteral("show")))
         emit actionFailed(QStringLiteral("open"), QFileInfo(path).fileName());
 }
@@ -1479,7 +1490,7 @@ bool PreviewApp::localSendAvailable() const
 // Omarchy's invocation, as Files' Share (apps/files/qml/ShareLogic.js LOCALSEND_ARGV): the path is absolute, so it is no option.
 void PreviewApp::sendWithLocalSend(int index)
 {
-    const QString path = actionPath(index);
+    const QString path = actionPath(index, QStringLiteral("open"));
     if (path.isEmpty() || !localSendAvailable() || grassfield::apps::runmode::dev())
         return;
     if (!QProcess::startDetached(QStringLiteral("systemd-run"), {QStringLiteral("--user"), QStringLiteral("--quiet"), QStringLiteral("--collect"),
@@ -1489,8 +1500,9 @@ void PreviewApp::sendWithLocalSend(int index)
 
 bool PreviewApp::canRotateFile(int index) const
 {
-    const QString path = actionPath(index);
-    if (path.isEmpty() || !QFileInfo(path).isWritable())
+    const QString path = pathAt(index);
+    const QFileInfo info(path);
+    if (path.isEmpty() || !info.isAbsolute() || !fileAnswers(path) || !info.isFile() || preview::isSystemPath(info.canonicalFilePath()) || !info.isWritable())
         return false;
     QFile file(path);
     return file.open(QIODevice::ReadOnly) && file.size() <= ImageRotate::kMaxFileSize && ImageRotate::methodForContent(file.read(64 * 1024)) != ImageRotate::Method::None
@@ -1499,7 +1511,7 @@ bool PreviewApp::canRotateFile(int index) const
 
 void PreviewApp::rotateFile(int index, bool clockwise)
 {
-    const QString path = actionPath(index);
+    const QString path = actionPath(index, QStringLiteral("rotate"));
     if (path.isEmpty())
         return;
     m_editPool.start([this, path, clockwise] {
@@ -1529,7 +1541,7 @@ QStringList PreviewApp::imageFormats() const
 
 void PreviewApp::saveCopy(int index, const QVariantMap &options)
 {
-    const QString path = actionPath(index);
+    const QString path = actionPath(index, QStringLiteral("save"));
     const QByteArray format = options.value(QStringLiteral("format")).toString().toLatin1();
     if (path.isEmpty() || preview::classify(path) != preview::Kind::Image || !imageFormats().contains(QString::fromLatin1(format)))
         return;

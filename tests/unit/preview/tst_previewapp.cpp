@@ -2,6 +2,7 @@
 // huge vector picture refused before it is parsed, a long text comes in pieces (P7), the sidebar's snippets are read on a
 // worker, and the two recognitions of an image share one decode and run at the lowest priority with one OpenMP thread (P5).
 #include "previewapp.h"
+#include "diskanswer.h"
 #include "glancewire.h"
 #include "previewlogic.h"
 
@@ -23,7 +24,11 @@
 
 #include <gtest/gtest.h>
 
+#include <atomic>
+#include <chrono>
 #include <csignal>
+#include <memory>
+#include <thread>
 
 #include <sys/resource.h>
 
@@ -513,6 +518,60 @@ TEST(PreviewApp, TheEndWaitsForItsWorkersForABoundedTime)
     EXPECT_TRUE(app.drain()) << "the copy is written within its own wait, the listing and the inspection have ended";
     EXPECT_TRUE(QFileInfo::exists(dir.filePath(QStringLiteral("large 2.png"))));
     EXPECT_TRUE(app.drain(0, 0)) << "nothing is at work any more";
+}
+
+// ST-A09, what the bench found: the looks at the disk on the window's own thread. With the folder's disk not answering, each entry
+// point comes back at once: nothing is read, an action says that it failed, a document gives its error, and a file named on the command
+// line is refused with a sentence. Once the disk answers, all of it works again.
+TEST(PreviewApp, AFolderThatDoesNotAnswerNeverHoldsTheWindow)
+{
+    ensureApp();
+    QTemporaryDir dir;
+    const QString path = picture(dir, QStringLiteral("photo.jpg"), QSize(64, 48));
+    PreviewApp app({path}, {}, false);
+    QStringList failed;
+    QObject::connect(&app, &PreviewApp::actionFailed, [&failed](const QString &what, const QString &name) { failed << what + QLatin1Char(' ') + name; });
+    int unprinted = 0;
+    QObject::connect(&app, &PreviewApp::printFailed, [&unprinted](const QString &) { ++unprinted; });
+    QString pagesError, contentsError;
+    QObject::connect(&app, &PreviewApp::pagesReady, [&pagesError](int, const QString &, const QString &error) { pagesError = error; });
+    QObject::connect(&app, &PreviewApp::contentsReady, [&contentsError](int, const QVariantMap &, const QString &error) { contentsError = error; });
+    ASSERT_TRUE(app.canPrint(0));
+
+    const auto back = std::make_shared<std::atomic<bool>>(false);
+    EXPECT_FALSE(grassfield::apps::fileAnswers(path, 20, [back](const QByteArray &) {
+        while (!*back)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }));
+    std::this_thread::sleep_for(std::chrono::milliseconds(grassfield::apps::kFileAnswerMs)); // the question's own wait is over
+    QElapsedTimer took;
+    took.start();
+    EXPECT_FALSE(app.canPrint(0));
+    EXPECT_FALSE(app.canRotateFile(0));
+    EXPECT_EQ(app.recognize(QStringLiteral("qr"), 0), 0);
+    EXPECT_FALSE(app.printFile(0));
+    EXPECT_FALSE(app.trashFile(0));
+    app.copyImage(0);
+    app.rotateFile(0, true);
+    app.saveCopy(0, {{QStringLiteral("format"), QStringLiteral("png")}});
+    const preview::Arguments arguments = preview::resolveArguments({path, dir.filePath(QStringLiteral("other.png"))}, QStringLiteral("/"));
+    app.requestPages(0);
+    EXPECT_TRUE(waitFor([&] { return !pagesError.isEmpty(); }));
+    app.requestContents(0);
+    EXPECT_TRUE(waitFor([&] { return !contentsError.isEmpty(); }));
+    EXPECT_LT(took.elapsed(), 3000);
+    EXPECT_EQ(unprinted, 1);
+    EXPECT_EQ(failed, (QStringList{QStringLiteral("trash photo.jpg"), QStringLiteral("copy photo.jpg"), QStringLiteral("rotate photo.jpg"), QStringLiteral("save photo.jpg")}));
+    EXPECT_TRUE(arguments.paths.isEmpty());
+    EXPECT_EQ(arguments.refusal, QStringLiteral("silent"));
+    EXPECT_EQ(arguments.refused, QStringLiteral("photo.jpg"));
+    app.setRefusal(arguments.refusal, arguments.refused);
+    EXPECT_EQ(app.refusal().value(QStringLiteral("text")).toString(), QStringLiteral("The folder this file is in is not answering. Try again later."));
+
+    *back = true;
+    EXPECT_TRUE(waitFor([&] { return app.canPrint(0); }));
+    EXPECT_TRUE(QFileInfo::exists(path)) << "nothing was thrown away meanwhile";
+    EXPECT_EQ(preview::resolveArguments({path}, QStringLiteral("/")).paths, QStringList{path});
 }
 
 namespace {
