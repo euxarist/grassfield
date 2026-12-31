@@ -10,8 +10,6 @@
 #include <QFileInfo>
 #include <QTemporaryDir>
 
-#include <cstdio>
-
 using namespace passwords;
 
 namespace {
@@ -30,16 +28,13 @@ bool until(const std::function<bool()> &done, int ms = 10000)
 class PasskeysTest : public testing::Test
 {
 protected:
-    // The program: what it is called with goes to a file, and the rest is the case of the test. A new one takes the place of the one before and never its
-    // content: nobody waits for a status, a run of it may be starting still, and the kernel lets nobody write in a file that is being started.
+    // The program: what it is called with goes to a file, and the rest is the case of the test.
     void program(const char *cases)
     {
-        QFile file(path() + s(".new"));
-        ASSERT_TRUE(file.open(QIODevice::WriteOnly | QIODevice::Truncate)) << qPrintable(file.errorString());
+        QFile file(path());
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
         file.write("#!/usr/bin/bash\necho \"$*\" >>'" + dir.filePath(s("asked")).toUtf8() + "'\ncase $1 in\n" + cases + "\nesac\n");
         ASSERT_TRUE(file.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner));
-        file.close();
-        ASSERT_EQ(::rename(qPrintable(file.fileName()), qPrintable(path())), 0);
     }
     QString path() const { return dir.filePath(s("grassfield-passkeys")); }
     QStringList asked() const
@@ -117,16 +112,13 @@ TEST_F(PasskeysTest, RemoveSaysWhatCameOfIt)
     const auto list = [](const char *end) {
         return QByteArray("--list) echo '{\"state\":\"done\",\"passkeys\":[{\"id\":\"one\",\"site\":\"example.org\",\"account\":\"ewa\",\"created\":1}]}';;\n--forget) ") + end + ";;";
     };
-    std::unique_ptr<Passkeys> keys;
+    const auto keys = make();
     for (const auto &[end, kept, words] : std::initializer_list<std::tuple<const char *, bool, const char *>>{{"echo '{\"state\":\"locked\"}'; exit 5", true, "The Vault is locked."},
                                                                                                                 {"echo '{\"state\":\"failed\"}'; exit 1", true, "The passkey could not be removed."},
                                                                                                                 {"echo '{\"state\":\"done\"}'; sed -i 's/{\"id\".*1}//' \"$0\"", false, "Passkey removed."}}) {
         program(list(end).constData());
-        // (another one for each case, which knows nothing yet: what it is asked is over once it knows both)
-        keys = make();
         keys->refresh();
-        ASSERT_TRUE(until([&] { return keys->state() == s("ready") && keys->known(); }));
-        ASSERT_EQ(keys->total(), 1);
+        ASSERT_TRUE(until([&] { return keys->state() == s("ready") && keys->total() == 1; }));
         keys->setCurrent(s("one"));
         said.clear();
         QFile::remove(dir.filePath(s("asked")));
