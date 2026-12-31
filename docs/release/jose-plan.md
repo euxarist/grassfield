@@ -14,7 +14,7 @@ de nouveau commence par un ADR et finit par une relecture de sécurité (R12). L
 | Q-179 | L'IA du système s'appelle José : un nom, pas un personnage. |
 | Q-180 | Tout ce plan passe avant la 1.0. Q-82 vaut toujours : une étape qui rate est laissée de côté, la 1.0 ne l'attend pas. |
 | Q-181 | José vit dans la barre de menus, et son panneau s'ouvre dessous. |
-| Q-187 | Trois parties sont allumées sans avoir atteint 95 sur 100 (31 décembre) : Dire avec Claude ou Codex, agir dans les apps, les menus des autres apps. La relecture R12 reste due. |
+| Q-187 | Trois parties sont allumées sans avoir atteint 95 sur 100 (31 décembre) : Dire avec Claude ou Codex, agir dans les apps, les menus des autres apps. La relecture R12 a été faite le 31 décembre par des agents autres que l'auteur, pas par une personne (#304). |
 
 **Ce qui ne change pas** : pas d'écoute permanente, donc pas de mot d'appel ; pas de lecture continue de l'écran ; la destination est écrite et le texte visible avant
 l'envoi ; jamais de suppression, d'envoi de message, de changement de réseau ni d'extinction ; rien ne tourne au repos (P1).

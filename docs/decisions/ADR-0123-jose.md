@@ -102,5 +102,5 @@ The model of this computer now receives a fixed instruction to answer briefly, a
 ## Consequences
 - `shell/jose/` is new. No service, no daemon, no new dependency; speech-dispatcher is optional.
 - ADR-0094's "Out of the 1.0" loses messages, conversations and AI in Files and Memos. It keeps the permanent listening and the continuous reading of the screen.
-- A slice that misses its measure or R12 is left out, and the 1.0 does not wait for it (Q-82). Q-187 lifts the measure for the three parts of D-8, not R12.
+- A slice that misses its measure or R12 is left out, and the 1.0 does not wait for it (Q-82). Q-187 lifts the measure for the three parts of D-8, not R12: that read was made on 2026-12-31 by agents other than the author, twice, and by no person (#304).
 - `PRIVACY.md` changes with D-3, D-6, D-9 and D-11.
