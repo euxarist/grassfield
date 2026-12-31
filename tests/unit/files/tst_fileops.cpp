@@ -1098,6 +1098,22 @@ TEST_F(FileOps, ASlowFolderIsWaitedForOffTheThreadAndTheOperationGoesOn)
     FilesApp app(QList<QUrl>{});
     Told told(app);
     write(d("a.txt"), "a");
+    // Known to be on a local disk, as a folder on show is: until then the check every operation passes first is on a worker too, and
+    // refuses once the caller's wait is over (docs/specs/files.md, "Reads with a deadline"), here after one millisecond.
+    FsKindCache::setProbeForTest([](const QString &) {
+        FsKind::Probe probe;
+        probe.kind = FsKind::Kind::Disk;
+        return probe;
+    });
+    FsKindCache::instance()->forgetForTest();
+    struct Real {
+        ~Real()
+        {
+            FsKindCache::setProbeForTest(nullptr);
+            FsKindCache::instance()->forgetForTest();
+        }
+    } real;
+    ASSERT_TRUE(waitFor([&] { return FsKindCache::instance()->kindOf(m_dir.path()) == FsKind::Kind::Disk; }));
     // The folder's every read takes its time: the pool's threads are what a slow share would hold; here the first read of this
     // folder is made to outlast the caller's wait by leaving that wait at nothing.
     Workers::setQuickMsForTests(1);
@@ -1111,7 +1127,9 @@ TEST_F(FileOps, ASlowFolderIsWaitedForOffTheThreadAndTheOperationGoesOn)
         app.rename(url(m_dir.filePath(from)), to, nullptr);
         // Whether or not this one outran a wait of one millisecond, it ends renamed, and nothing was said.
         sawNothingYet = !present(m_dir.filePath(to)) && app.jobs().isEmpty();
-        ASSERT_TRUE(waitFor([&] { return present(m_dir.filePath(to)) && !present(m_dir.filePath(from)); })) << i;
+        ASSERT_TRUE(waitFor([&] { return present(m_dir.filePath(to)) && !present(m_dir.filePath(from)); }))
+            << i << ": " << told.messages.join(QLatin1Char('|')).toStdString() << "; jobs " << app.jobs().size() << ", late " << Workers::lateReads() << ", running "
+            << Workers::running() << ", unanswered " << Workers::unanswered(m_dir.path());
         ASSERT_TRUE(waitFor([&] { return app.jobs().isEmpty(); }));
     }
     EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('|')).toStdString();
