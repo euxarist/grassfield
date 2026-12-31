@@ -1730,10 +1730,10 @@ Singleton {
                 root.hideApp(root.focusedAppId);
         }
 
-        // Super+Q: every window of the application in front is asked to close, as the app menu's Quit does.
+        // Super+Q: every window of the application in front is asked to close, as the app menu's Quit does; several ask first.
         function quit(): void {
             if (root.focusedAppId !== "" && !SessionState.refuses("windows quit"))
-                root.toplevelsFor(root.focusedAppId).forEach(t => root.close(t));
+                Power.quitApp(root.toplevelsFor(root.focusedAppId));
         }
 
         // SUPER+F3 (Super as ⌘, CLAUDE.md §2): Show Desktop.

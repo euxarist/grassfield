@@ -22,6 +22,11 @@ FocusScope {
     property bool sheet: false
     // Alert icon: a glyph name of the Ui icon set; none, no icon.
     property string icon: ""
+    // The alert is about an application: its own icon fills the frame instead of a glyph (its image, and its name for the tile of an
+    // application without one).
+    property bool appSubject: false
+    property url appIcon: ""
+    property string subjectName: ""
     property alias content: contentColumn.data
     // The buttons, in order (the default last): placed in the alert's AlertButtons or the sheet's footer.
     property list<Item> buttons
@@ -92,11 +97,22 @@ FocusScope {
             spacing: Tokens.spacingMd
 
             Item {
-                visible: root.icon !== "" && !root.sheet
+                visible: (root.appSubject || root.icon !== "") && !root.sheet
                 width: Tokens.panelAlertIconFrame
                 height: visible ? Tokens.panelAlertIconFrame : 0
 
+                TintedIcon {
+                    visible: root.appSubject
+                    // An app's tile keeps a margin inside its picture: the tile, not the picture, starts where the text does.
+                    x: -size * Tokens.iconModeSysPlateInset
+                    size: Tokens.panelAlertIconFrame
+                    source: root.appIcon
+                    fallback: root.appSubject ? "app" : ""
+                    fallbackLabel: root.subjectName
+                }
+
                 Icon {
+                    visible: !root.appSubject
                     anchors.centerIn: parent
                     size: Tokens.panelAlertIconGlyph
                     name: root.icon

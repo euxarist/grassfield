@@ -26,6 +26,8 @@ Two things the owner asked for the 1.0, exceptions to "no new feature" (Q-163): 
   away those that the question counted and no other.
 - **An import says what it leaves**: the passwords and the codes of the file that were not kept, before the file goes to the Trash.
 - **Passwords** closes in good order while another program works for it. Viewer and Capture Text ask the reader of QR codes for the text alone.
+- **Quitting an app that has several windows asks first**: how many will close, and their names, from Super+Q, the app's menu, the Dock's and the switcher. Return quits, Esc cancels, and a window
+  alone closes at once (Q-188, R-7.8, by euxarist).
 
 ## 1.0.0-rc21 (release candidate, 2026-12-30)
 
