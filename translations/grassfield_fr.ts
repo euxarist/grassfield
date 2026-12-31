@@ -44439,6 +44439,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Tapez le nom du site, pour retrouver son code.</translation>
     </message>
     <message>
+        <source>This code cannot be kept.</source>
+        <translation>Ce code ne peut pas être gardé.</translation>
+    </message>
+    <message>
         <source>The Vault is locked.</source>
         <translation>Le Coffre est verrouillé.</translation>
     </message>
@@ -44480,10 +44484,6 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>This key asks for codes of another length than six to eight digits.</source>
-    <message>
-        <source>This code cannot be kept.</source>
-        <translation>Ce code ne peut pas être gardé.</translation>
-    </message>
         <translation>Cette clé demande des codes qui n’ont pas de six à huit chiffres.</translation>
     </message>
     <message>

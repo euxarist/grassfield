@@ -271,6 +271,9 @@ TEST(OtpPicture, ThePointsOfAPicture)
         ASSERT_TRUE(file.open(QIODevice::ReadOnly));
         EXPECT_TRUE(greyPicture(file.readAll()).startsWith("P5\n40 30\n")) << format;
     }
+    // (Qt writes no GIF)
+    const QByteArray gif = QByteArray::fromHex("47494638396101000100800000ffffff00000021f90401000000002c00000000010001000002024401003b");
+    EXPECT_TRUE(greyPicture(QByteArray(gif)).startsWith("P5\n1 1\n"));
     // Larger than what the program is given.
     EXPECT_TRUE(greyPicture(QImage(5000, 100, QImage::Format_RGB32)).startsWith("P5\n4096 "));
 
@@ -284,37 +287,6 @@ TEST(OtpPicture, ThePointsOfAPicture)
     EXPECT_TRUE(greyPicture(QByteArray(wide)).isEmpty());
 }
 
-TEST(OtpPicture, WhatTheProgramSays)
-{
-    EXPECT_TRUE(otpTexts({}).isEmpty());
-    EXPECT_TRUE(otpTexts("QR-Code:https://example.org\nEAN-13:otpauth://totp/x\notpauth://totp/x\n").isEmpty());
-    EXPECT_EQ(otpTexts("QR-Code:otpauth://totp/a?secret=B\nQR-Code:otpauth://totp/a?secret=B\n"), QStringList{s("otpauth://totp/a?secret=B")});
-    EXPECT_EQ(otpTexts("QR-Code:OTPAUTH://totp/a\nQR-Code:otpauth-migration://offline?data=x\n").size(), 2);
-}
-
-namespace {
-struct Read
-{
-    PictureError error = PictureError::None;
-    QString text;
-    bool done = false;
-};
-    // (Qt writes no GIF)
-    const QByteArray gif = QByteArray::fromHex("47494638396101000100800000ffffff00000021f90401000000002c00000000010001000002024401003b");
-    EXPECT_TRUE(greyPicture(QByteArray(gif)).startsWith("P5\n1 1\n"));
-Read readWith(const QString &program, const QByteArray &points)
-{
-    QObject owner;
-    Read out;
-    readPicture(&owner, [points] { return points; }, [&](PictureError error, const QString &text) { out = {error, QString(text.constData(), text.size()), true}; }, program);
-    QElapsedTimer clock;
-    clock.start();
-    while (!out.done && clock.elapsed() < 20000)
-        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
-    EXPECT_TRUE(out.done);
-    return out;
-}
-QString script(const QTemporaryDir &dir, const char *name, const QByteArray &body)
 // A file of another kind is not even asked for its size: the decoder of drawings says what is wrong with one that it reads.
 TEST(OtpPicture, NoOtherDecoderReadsAFile)
 {
@@ -334,6 +306,34 @@ TEST(OtpPicture, NoOtherDecoderReadsAFile)
     qInstallMessageHandler(before);
 }
 
+TEST(OtpPicture, WhatTheProgramSays)
+{
+    EXPECT_TRUE(otpTexts({}).isEmpty());
+    EXPECT_TRUE(otpTexts("QR-Code:https://example.org\nEAN-13:otpauth://totp/x\notpauth://totp/x\n").isEmpty());
+    EXPECT_EQ(otpTexts("QR-Code:otpauth://totp/a?secret=B\nQR-Code:otpauth://totp/a?secret=B\n"), QStringList{s("otpauth://totp/a?secret=B")});
+    EXPECT_EQ(otpTexts("QR-Code:OTPAUTH://totp/a\nQR-Code:otpauth-migration://offline?data=x\n").size(), 2);
+}
+
+namespace {
+struct Read
+{
+    PictureError error = PictureError::None;
+    QString text;
+    bool done = false;
+};
+Read readWith(const QString &program, const QByteArray &points)
+{
+    QObject owner;
+    Read out;
+    readPicture(&owner, [points] { return points; }, [&](PictureError error, const QString &text) { out = {error, QString(text.constData(), text.size()), true}; }, program);
+    QElapsedTimer clock;
+    clock.start();
+    while (!out.done && clock.elapsed() < 20000)
+        QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+    EXPECT_TRUE(out.done);
+    return out;
+}
+QString script(const QTemporaryDir &dir, const char *name, const QByteArray &body)
 {
     QFile file(dir.filePath(s(name)));
     EXPECT_TRUE(file.open(QIODevice::WriteOnly));

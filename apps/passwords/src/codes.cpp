@@ -338,12 +338,12 @@ void Codes::add(const QString &issuer, const QString &account)
     const auto secret = std::make_shared<QByteArray>(text.toUtf8());
     wipe(text);
     wipe(otp);
-    m_writing = true;
-    const auto finish = [this, secret, attributes, file = m_file](Vault::Result result) {
     if (secret->isEmpty()) {
         emit failed(tr("This code cannot be kept."));
         return;
     }
+    m_writing = true;
+    const auto finish = [this, secret, attributes, file = m_file](Vault::Result result) {
         m_writing = false;
         wipe(*secret);
         if (result == Vault::Result::Ok) {
