@@ -270,6 +270,39 @@ TEST_F(SyncPlanTest, AnOldVault)
     EXPECT_EQ(changedAt(*at(same)), 90);
 }
 
+// The entry that was known is not in a file from before, and another one has its login there: the two do not become one, whichever number would stay.
+TEST_F(SyncPlanTest, AnOldVaultWithoutItsEntry)
+{
+    for (const char byte : {'\xcf', '\xf8'}) { // (their numbers begin with z and with +: after and before most others)
+        SetUp();
+        const QString known = QString::fromLatin1(QByteArray(16, byte).toBase64()), there = put("https://a.example", "ana", "last week's", 455);
+        const auto done = plan({login("1", "https://a.example", "ana", 455)}, {{s("1"), "last week's"}}, {{known, s("1"), 671, 461, 0, 461}}, SyncPlan::Gone::Ask, true);
+        EXPECT_FALSE(done->fileChanged);
+        EXPECT_FALSE(kdbx::gone(*file).contains(known));
+        ASSERT_EQ(done->settled.size(), 1);
+        EXPECT_EQ(done->settled.at(0).uuid, there);
+        EXPECT_EQ(done->settled.at(0).entryChanged, 455);
+    }
+}
+
+// Deleted here, and there up to an earlier version than the one that was here: a copy that still has this one does not bring it back.
+TEST_F(SyncPlanTest, DeletedThereUpToAnEarlierVersion)
+{
+    const QString uuid = put("https://a.example", "ana", "first", 100), other = put("https://b.example", "ana", "b1", 100);
+    kdbx::removeEntry(*file, kdbx::places(*file).at(0).uuid == uuid ? kdbx::places(*file).at(0) : kdbx::places(*file).at(1), 101);
+    ASSERT_EQ(kdbx::gone(*file).value(uuid), 101);
+    const QList<Entry> items{login("2", "https://b.example", "ana", 100)};
+    const Pair here{other, s("2"), 100, 100, 0, 100};
+    EXPECT_FALSE(plan(items, {}, {{uuid, s("1"), 100, 100, 0, 100}, here})->fileChanged) << "all that was known of it";
+    EXPECT_FALSE(plan(items, {}, {{uuid, s("1"), 140, 140, 0, 100}, here}, SyncPlan::Gone::Restore)->fileChanged);
+    EXPECT_EQ(kdbx::gone(*file).value(uuid), 101);
+    EXPECT_TRUE(plan(items, {}, {{uuid, s("1"), 140, 140, 0, 100}, here})->fileChanged);
+    EXPECT_EQ(kdbx::gone(*file).value(uuid), 141);
+    // In another Vault it was not deleted: nothing more is said of it.
+    EXPECT_TRUE(plan({login("3", "https://c.example", "ana", 100)}, {{s("3"), "c1"}}, {{uuid, s("1"), 200, 200, 0, 100}, here})->fileChanged);
+    EXPECT_EQ(kdbx::gone(*file).value(uuid), 141);
+}
+
 // Two devices saved the same login with the same password in the same second: nothing tells their entries apart but their numbers, and those decide. (Were it
 // anything else, each device could keep one and delete the other.)
 TEST_F(SyncPlanTest, TwoEntriesThatSayTheSame)

@@ -178,10 +178,11 @@ login of its own. The Vault does not hold the file's password when the file is j
 | Only in the Vault, or only in the file, never met | It is added on the other side |
 | Deleted in one place, unchanged in the other | Deleted there too: `DeletedObjects` in the file; its recycle bin when the entry holds more than a login (notes, attachments, other fields) and the file has one. Every entry of that login goes, up to the version that was known |
 | Deleted in one place, changed in the other | It stays, and comes back |
-| Missing from the file without a trace of a deletion (an older copy was put back) | It is added again |
+| Missing from the file without a trace of a deletion (an older copy was put back) | It is added again. When another entry has its login there, and the login is older in the Vault than it was, it goes with that one: the file does not say that the missing one was deleted, since another device may have a later password in it |
 | Deleted there up to a version that is not the last one (dated before it, or the recycle bin has an earlier version), or put back since, or the whole file is older than one that was seen | It stays: added again, or taken out of the bin |
 | Deleted here, then saved again with the same site, user name and profile | The same login: the later date wins |
 | Deleted here while the file cannot be written | It stays deleted here, and is deleted there once the file can be written; a question that was answered in between is asked again |
+| Deleted on both sides, in the file up to an earlier version than the one that was here | The file says that it was deleted up to this one: a copy that still has it does not bring it back |
 | Deleted on both sides, and there again in the file (an older copy was put back) | It comes back: delete it again |
 | Gone from the Vault: more than five at once; or, however few, when none of what both had is left, when a login is older than it was, or when two or more of those that are missing were made after the last change known of what is left | Nothing is deleted. The window says how many and asks: bring them back, or delete them on the other side too. The question waits for its answer, whatever is saved meanwhile |
 | Gone from the file: more than five at once, and more than half of what both had (what is on neither side any more is not counted) | The same question |

@@ -138,7 +138,9 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         }
     }
 
-    QList<Pair> fromVault, traces, doubtful, answered; // `doubtful`: traces too, of a Vault that was taken for another one; `answered`: those that a question named
+    // `doubtful`: traces too, of a Vault that was taken for another one; `answered`: those that a question named; `later`: deleted on both sides, there up to an
+    // earlier version than the one that was known here
+    QList<Pair> fromVault, traces, doubtful, answered, later;
     QList<qint64> missing; // of the pairs, not in the Vault: when their items were made
     qint64 latest = 0; // the last thing that is known to have happened in this Vault, of those that are there
     QSet<QString> met, namedHere;
@@ -180,8 +182,13 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         }
         // (one that is gone there too tells as much of this Vault as the others: its entry may have become one with another)
         missing.append(pair.itemMade);
-        if (tookAway.contains(itemOf(pair)) || (login == m_logins.constEnd() && (isThere(pair.uuid) || m_gone.contains(pair.uuid))))
+        if (tookAway.contains(itemOf(pair)) || (login == m_logins.constEnd() && isThere(pair.uuid)))
             continue;
+        if (login == m_logins.constEnd() && m_gone.contains(pair.uuid)) {
+            if (!asked && m_gone.value(pair.uuid) <= std::max(pair.entryChanged, pair.entryPlaced))
+                later.append(pair);
+            continue;
+        }
         if (login == m_logins.constEnd()) {
             (named ? answered : asked ? doubtful : traces).append(pair);
         } else if (m_logins.value(m_newest.value(keyOf(*login))).changed <= pair.entryChanged) {
@@ -255,6 +262,8 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
     // what told that Vault from the one before is put right by this run.
     if (gone != Gone::Restore && (other || vaultAsked || goneFromVault > 0))
         doubtful += std::exchange(traces, {});
+    else if (gone != Gone::Restore)
+        traces += later;
     traces += answered;
     // (nobody was shown them, so an answer to delete is not for them)
     if (gone != Gone::Restore) {
@@ -399,17 +408,19 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
         if (!uuid.isEmpty())
             isAsBegun(uuid, changed, std::nullopt);
     }
+    const bool missing = here.known && own == m_logins.constEnd() && !here.deleted && !isThere(pair.uuid);
     if (!login && own != m_logins.constEnd() && (here.elsewhere || newest.isEmpty() || newest == pair.uuid))
         login = *own;
-    else if (!login && !newest.isEmpty() && (!here.known || here.deleted || isThere(pair.uuid)))
+    else if (!login && !newest.isEmpty() && (!missing || here.old))
         login = m_logins.value(newest);
-    // (an entry that is only missing comes back even when another one has its login: the other devices know it, and a deletion later on must reach them)
+    // (an entry that is only missing comes back even when another one has its login: the other devices know it, and a deletion later on must reach them. Not from a
+    // Vault from before, which has not what it said last: it would become one with the other here, and be deleted up to a version that nobody here has.)
 
     // Since when the Vault says it. What did not change here since the last time has the date that the entry had then, and what did is later than that.
     // (An older date with a password that the entry had is a Vault from before; with another one it is a clock that was put right, unless the file is from
     // before as well, which has not all that the entry had.)
     const qint64 changed = item.changed > 0 ? item.changed : m_now;
-    const bool before = here.old && (!login || m_older || kdbx::holds(*login->entry, secret));
+    const bool before = here.old && (!login || missing || m_older || kdbx::holds(*login->entry, secret));
     const qint64 when = !here.known ? changed : before ? std::min(changed, pair.entryChanged - 1) : here.moved || here.old ? std::max(changed, pair.entryChanged + 1) : pair.entryChanged;
     if (!login) {
         // (a deletion that another copy still tells of covers what was there before its date)
