@@ -619,6 +619,7 @@
  {"path": "tests/shell/world_clock/shell.qml", "layer": "headless"},
  {"path": "tests/shell/settings_vectors/shell.qml", "layer": "headless"},
  {"path": "tests/shell/agent_usage/shell.qml", "layer": "headless"},
+ {"path": "tests/shell/quit_question/shell.qml", "layer": "headless"},
  {"path": "tests/shell/dock_pinned_migration/shell.qml", "layer": "headless"},
  {"path": "tests/shell/settings_reload/shell.qml", "layer": "headless"},
  {"path": "tests/shell/settings_bounds/shell.qml", "layer": "headless"},

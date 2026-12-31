@@ -44,7 +44,7 @@ over a place, a sign that needs Shift is bound with it, and the application rece
 KS1 to KS7; `keys.lua`, `keysigns.lua`). The list of shortcuts reads the compositor (`hyprctl binds -j`), not the files (it could not see the binds
 made by a loop, and showed some that were not there). Super alone opens Apps, and one switch gives the keys learnt on Windows (KS8, KS9).
 
-**Amendment (2026-12-30, proposed; the owner decides, Q-163).** Point 4: when the application has several windows, Super+Q asks once before they
+**Amendment (2026-12-30, proposed by euxarist; accepted by the owner on 2026-12-31, Q-188).** Point 4: when the application has several windows, Super+Q asks once before they
 close, as do the app menu, the Dock's menu and the switcher (`docs/specs/menubar.md`). On a QWERTY keyboard Q is beside W, and one wrong key closed them all.
 
 ## Consequences
