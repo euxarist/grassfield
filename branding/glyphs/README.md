@@ -16,7 +16,7 @@ units, which `build.py` turns into outlines with the stroke and the opening ends
 
 ## Adding or changing a symbol
 
-1. `python3 -m venv DIR && DIR/bin/pip install --require-hashes -r branding/glyphs/requirements.txt`
+1. `python3 -m venv DIR && DIR/bin/pip install --require-hashes --only-binary :all: -r branding/glyphs/requirements.txt`
 2. Write the line in `drawings/symbols.txt`, and the file that the interface asks for in `names.txt`. The set has symbols that no
    screen uses yet: look there first.
 3. `DIR/bin/python branding/glyphs/check.py NAME`, then `DIR/bin/python branding/glyphs/build.py`.

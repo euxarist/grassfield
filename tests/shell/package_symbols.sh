@@ -54,6 +54,7 @@ plant "a hidden script beside the small drawings" 'echo "x" >branding/icons/symb
 plant "a hidden symbol" 'cp branding/icons/symbolic/lock.svg branding/icons/symbolic/.lock.svg'
 plant "a symbol that is a link" 'ln -s /etc/passwd branding/icons/symbolic/20/zz.svg'
 plant "a link to a folder" 'ln -s /etc branding/icons/symbolic/32'
+plant "a symbols folder that is itself a link" 'mv branding/icons/symbolic branding/icons/elsewhere && ln -s "$PWD/branding/icons/elsewhere" branding/icons/symbolic'
 plant "a hidden QML file of the module" 'echo "import QtQuick" >ui/Grassfield/Ui/.x.qml'
 
 # Control: with the guard before the copy, as it was, the hidden file goes in.

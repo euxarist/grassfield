@@ -125,9 +125,11 @@ _no_hidden() {
   echo "PKGBUILD: hidden paths refused in $1: $found" >&2
   return 1
 }
-# _only_symbols <dir>: fails, naming them, when <dir> holds anything but directories and plain .svg files (a link, a QML or script file).
+# _only_symbols <dir>: fails, naming them, when <dir> is a link or holds anything but directories and plain .svg files (a link, a QML or
+# script file).
 _only_symbols() {
   local found
+  [[ -d $1 && ! -L $1 ]] || { echo "PKGBUILD: not a folder, refused in $1" >&2; return 1; }
   found=$(find "$1" -mindepth 1 ! -type d ! \( -type f -name '*.svg' \) -print | head -n 5)
   [[ -z $found ]] && return 0
   echo "PKGBUILD: not a symbol, refused in $1: $found" >&2

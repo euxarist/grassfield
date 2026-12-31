@@ -18,7 +18,7 @@ this folder holds what draws them.
 
 ## Changing a letter
 
-1. `python3 -m venv DIR && DIR/bin/pip install --require-hashes -r branding/type/requirements.txt`
+1. `python3 -m venv DIR && DIR/bin/pip install --require-hashes --only-binary :all: -r branding/type/requirements.txt`
 2. Change the drawing, then `PYTHON=DIR/bin/python branding/type/build.sh OUT` (four cores, some fifteen minutes; the result is the
    same, byte for byte, on every run).
 3. Copy the `.ttf` of `OUT` to `ui/Grassfield/Ui/fonts/`, then `python3 -I tests/ci/type_files.py --record`.

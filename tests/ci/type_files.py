@@ -109,6 +109,8 @@ def layout(data):
     odd = {tag for *_, tag in entries} - TABLES
     if odd:
         out.append(f"tables that it does not need: {' '.join(sorted(odd))}")
+    if len({tag for *_, tag in entries}) != count:
+        out.append("the same table twice")
     at = 12 + 16 * count
     for offset, length, tag in entries:
         if offset != at or offset + length > len(data):
@@ -199,6 +201,7 @@ def selftest():
     cases = {
         "bytes after its last table": good + b"hidden..",
         "a table that no reader asks for": put(where["gasp"][0], b"Zzzz"),
+        "the same table twice, which two readers take apart": put(where["gasp"][0], b"prep"),
         "a colour table": put(where["gasp"][0], b"COLR"),
         "a program for the glyphs": put(where["gasp"][0], b"fpgm"),
         "another prep": put(where["prep"][1], b"\xb0"),

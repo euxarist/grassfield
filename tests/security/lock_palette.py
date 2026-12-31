@@ -63,6 +63,7 @@ CUE = "ui/Grassfield/Ui/ShakeCue.qml"
 VIEW = "shell/security/lock/LockView.qml"
 DIM = "shell/security/idle/IdleDim.qml"
 TEXT_FACE = "ui/Grassfield/Ui/TextFace.qml"
+CLOCK_TEXT = "ui/Grassfield/Ui/ClockText.qml"
 LOCK = "shell/security/lock/Lock.qml"
 # Lot 6 (ADR-0068): the Mist's level (effectiveTransparency, mistDensity with the dark density named, mistRaised) and Increase
 # Contrast, which do not follow the appearance.
@@ -552,6 +553,13 @@ def writers_of(repo, files, overrides=None):
     return out
 
 
+def clock_text_findings(src):
+    """ClockText draws the time in the colour its host gives, and names no other."""
+    if re.findall(r"^\s*color:\s*(.*?)\s*$", code_of(src or ""), re.M) != ["root.color"]:
+        return [f"{CLOCK_TEXT}: its colour is not its host's alone (color: root.color)"]
+    return []
+
+
 def text_face_findings(src):
     """TextFace, the singleton that ClockText reads and that closure() does not follow: a family and axes, no colour and nothing of the
     appearance (the security review of 2026-12-31)."""
@@ -580,7 +588,7 @@ def main(argv):
         repo = argv[1]
         base_files = {}
         files = closure(repo, base_files)
-        base = findings(files, writers_of(repo, files)) + held_frame_findings(read(repo, FIELD_FRAME, base_files)) + text_face_findings(read(repo, TEXT_FACE, base_files))
+        base = findings(files, writers_of(repo, files)) + held_frame_findings(read(repo, FIELD_FRAME, base_files)) + text_face_findings(read(repo, TEXT_FACE, base_files)) + clock_text_findings(read(repo, CLOCK_TEXT, base_files))
         ok = not base
         print(("PASS" if ok else "FAIL") + ": lock palette selftest: the tree is clean (" + str(len(files)) + " files: " + ", ".join(sorted(files)) + ")"
               + ("" if ok else " [" + "; ".join(base) + "]"))
@@ -675,6 +683,7 @@ def main(argv):
             ("ADR-0071: the cue instantiating an Icon", {CUE: lambda s: s.rstrip("\n").rstrip("}") + "    readonly property Item probe: Icon {\n    }\n}\n"}),
             ("lot 6: ClockText reading the palette", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.rstrip("\n").rstrip("}") + "    readonly property color probe: Appearance.colors.text\n}\n"}),
             ("lot 6: ClockText's time left to a default colour of the appearance", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.replace("        color: root.color\n", "        color: Appearance.colors.text\n", 1)}),
+            ("ClockText's time in a colour of its own", {CLOCK_TEXT: lambda s: s.replace("        color: root.color\n", "        color: \"black\"\n", 1)}),
             ("ClockText's time in a colour that TextFace takes from the appearance", {
                 TEXT_FACE: lambda s: s.replace("QtObject {\n", "QtObject {\n    readonly property var tint: Appearance.colors.text\n", 1),
                 "ui/Grassfield/Ui/ClockText.qml": lambda s: s.replace("        color: root.color\n", "        color: TextFace.tint\n", 1)}),
@@ -697,12 +706,12 @@ def main(argv):
                 ok = False
                 continue
             mfiles = closure(repo, mutated)
-            found = findings(mfiles, writers_of(repo, mfiles, mutated)) + held_frame_findings(read(repo, FIELD_FRAME, mutated)) + text_face_findings(read(repo, TEXT_FACE, mutated))
+            found = findings(mfiles, writers_of(repo, mfiles, mutated)) + held_frame_findings(read(repo, FIELD_FRAME, mutated)) + text_face_findings(read(repo, TEXT_FACE, mutated)) + clock_text_findings(read(repo, CLOCK_TEXT, mutated))
             print(("PASS" if found else "FAIL") + f": lock palette selftest: {what} is found" + (f" ({found[0]})" if found else ""))
             ok = ok and bool(found)
         return 0 if ok else 1
     files = closure(argv[0])
-    found = findings(files, writers_of(argv[0], files)) + held_frame_findings(read(argv[0], FIELD_FRAME, {})) + text_face_findings(read(argv[0], TEXT_FACE, {}))
+    found = findings(files, writers_of(argv[0], files)) + held_frame_findings(read(argv[0], FIELD_FRAME, {})) + text_face_findings(read(argv[0], TEXT_FACE, {})) + clock_text_findings(read(argv[0], CLOCK_TEXT, {}))
     for f in found:
         print("lock palette: " + f)
     if not found:

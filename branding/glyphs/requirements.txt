@@ -1,5 +1,5 @@
 # What branding/glyphs/build.py and check.py need, at the versions the
-# shipped files were made with, each with its hashes: pip install --require-hashes -r requirements.txt
+# shipped files were made with, each with its hashes: pip install --require-hashes --only-binary :all: -r requirements.txt
 fonttools==4.69.1 \
     --hash=sha256:017ef6361db599dd1f16c6508cc929607d690abdb66824997582819a21457b9d \
     --hash=sha256:02f39e7bafb18cdf77aa918501d8176c7abb085cf5caa8c6700daf37f80405a3 \
