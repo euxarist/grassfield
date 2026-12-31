@@ -482,15 +482,16 @@ bind("XF86LaunchA", "Apps", shell("apps", "toggle"))
 bind("CTRL + UP", "Overview", shell("overview", "toggle"))
 bind("SUPER + CTRL + Q", "Lock screen", security("lock", "lock"))
 -- Log out, also with no shell (stability audit of 2026-12-30, ST-L02: with neither the shell nor the security process the screen was
--- empty and no key ended the session). The shell that answers opens the Grassfield menu, where Log Out… asks as always; when none
--- answers within 5 s (not running, in safe mode, hung) the session's own way out runs: every app is asked to close and may keep its
--- window to save, then the session ends (packaging/bin/grassfield-session-end, the Grassfield menu's own path; never a kill). Not
--- under the lock (no `locked`), and a real session only: in a dev session the installed helper would end the owner's own session.
+-- empty and no key ended the session). The shell that answers opens the Grassfield menu, where Log Out… asks as always. When none
+-- answers (at once with none running or in safe mode; after 20 s with a hung one, since a slow computer's shell can take more than 5
+-- and still asks), the session's own way out runs: every app is asked to close and may keep its window to save, then the session ends
+-- (packaging/bin/grassfield-session-end, the Grassfield menu's own path; never a kill). Not under the lock (no `locked`), and a real
+-- session only: in a dev session the installed helper would end the owner's own session.
 -- Super+Shift+Q is no app's command here (forwarding.lua leaves Q out of the letters it forwards with Shift).
 local function log_out()
   local request = qs_ipc .. " call menubar open system ''"
   if dev_session then return hl.dsp.exec_cmd(request) end
-  return hl.dsp.exec_cmd("timeout -k 1 5 " .. request .. " >/dev/null 2>&1 || exec /usr/lib/grassfield/grassfield-session-end logout")
+  return hl.dsp.exec_cmd("timeout -k 1 20 " .. request .. " >/dev/null 2>&1 || exec /usr/lib/grassfield/grassfield-session-end logout")
 end
 bind("SUPER + SHIFT + Q", "Log out", log_out())
 -- The lid switch is bound once, in system.lua (real session only): /usr/lib/grassfield/grassfield-lid calls `lock lid`.

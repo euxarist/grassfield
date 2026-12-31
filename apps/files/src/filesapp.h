@@ -1032,6 +1032,8 @@ private:
     // The items of `urls` to put in `dest`: those already there stay. None when one would go into itself, which is said.
     QList<QUrl> goingInto(const QUrl &dest, const QList<QUrl> &urls);
     void startMoveHere(const QList<QUrl> &sources, const QUrl &dest, const QPointer<QObject> &target);
+    // drop(), with the keys that were held when the person let go.
+    void dropWith(const QList<QUrl> &given, const QUrl &destination, QObject *folder, Qt::KeyboardModifiers mods);
     void startDrop(const QList<QUrl> &sources, const QUrl &dest, Qt::KeyboardModifiers mods, bool sameVolume, const QPointer<QObject> &target);
     QStringList beginStyleMoves(const QList<QUrl> &sources);
     void endStyleMoves(const QStringList &paths);

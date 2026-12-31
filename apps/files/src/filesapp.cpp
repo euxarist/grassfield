@@ -5740,13 +5740,19 @@ void FilesApp::duplicate(const QList<QUrl> &urls, QObject *folder)
 
 void FilesApp::drop(const QList<QUrl> &given, const QUrl &destination, QObject *folder)
 {
+    // The keys held at the drop decide: read now, before anything is waited for (the portal, a slow folder).
+    dropWith(given, destination, folder, QGuiApplication::queryKeyboardModifiers());
+}
+
+void FilesApp::dropWith(const QList<QUrl> &given, const QUrl &destination, QObject *folder, Qt::KeyboardModifiers mods)
+{
     if (given.isEmpty() || !destination.isValid())
         return;
     if (m_dropAnswer) {
         // The portal has not said yet which files these are (readDrop): the drop goes on when it has, or when its time is up.
-        m_dropsWaiting.append([this, given, destination, target = QPointer<QObject>(folder), targeted = folder != nullptr] {
+        m_dropsWaiting.append([this, given, destination, mods, target = QPointer<QObject>(folder), targeted = folder != nullptr] {
             if (!targeted || target)
-                drop(given, destination, target);
+                dropWith(given, destination, target, mods);
         });
         return;
     }
@@ -5783,8 +5789,6 @@ void FilesApp::drop(const QList<QUrl> &given, const QUrl &destination, QObject *
     }
     if (sources.isEmpty())
         return;
-    // The keys held at the drop decide, read now (a big batch looks at its destination on a worker first).
-    const Qt::KeyboardModifiers mods = QGuiApplication::queryKeyboardModifiers();
     QPointer<QObject> target = folder;
     withDestination(this, dest, sources, true, [this, sources, dest, mods, target](const DestinationFacts &facts) {
         if (!refuseTwin(this, facts.names, sources))

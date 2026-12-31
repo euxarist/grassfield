@@ -106,6 +106,14 @@ ShellRoot {
         property int heard: 0
         onLoaded: heard++
     }
+    // What UTF-8 cannot hold, or a reader leaves out.
+    StateFile {
+        id: odd
+        retryFirstMs: 100
+        retryMaxMs: 200
+        property int saves: 0
+        onSaved: saves++
+    }
     Process {
         id: mend
     }
@@ -250,6 +258,22 @@ ShellRoot {
                 if (replaced.writing || root.read("elsewhere") !== "c")
                     return;
                 root.check("and the writes after it are made as before", replaced.settled && replaced.refusals === 0);
+                odd.path = root.dir + "/odd";
+                odd.write("a\ud800b\ud83d\ude00");
+                root.next();
+                return;
+            case 13:
+                if (odd.writing || odd.saves === 0 || odd.next !== null)
+                    return;
+                root.check("a text with half a pair is written once: " + JSON.stringify(root.read("odd")), odd.refusals === 0 && odd.refusedText === null && root.read("odd").length === 5);
+                odd.saves = 0;
+                odd.write("\ufeffc");
+                root.next();
+                return;
+            case 14:
+                if (odd.writing || odd.saves === 0 || odd.next !== null)
+                    return;
+                root.check("and one with a byte order mark in front", odd.refusals === 0 && odd.refusedText === null && root.read("odd").endsWith("c"));
                 root.finish();
                 return;
             }
