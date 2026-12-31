@@ -145,7 +145,7 @@ check bash -c 'for want in "SUPER + SPACE	dsp.event	gfkey/1 search toggle" "CTRL
   grep -qxF "bind	SUPER + Q	dsp.event	gfkey/1 windows quit" <<<"$1" && grep -qxF "bind	SUPER + slash	dsp.event	gfkey/1 menubar panel shortcuts" <<<"$1"' _ "$on"
 desc="no shell key starts a process: the only qs ipc commands of the bindings are the lock key's (security process, then its stand-in) and Log Out's (the System menu, then the session's end)"
 check bash -c '[[ $(grep -P "^bind\t" <<<"$1" | grep -c "qs ipc") == 2 ]] &&
-  grep -P "^bind\tSUPER \+ SHIFT \+ Q\tdsp.exec_cmd\ttimeout -k 1 5 " <<<"$1" | grep -q "qs ipc -p .* call menubar open system .*|| exec /usr/lib/grassfield/grassfield-session-end logout$" &&
+  grep -P "^bind\tSUPER \+ SHIFT \+ Q\tdsp.exec_cmd\ttimeout -k 1 20 " <<<"$1" | grep -q "qs ipc -p .* call menubar open system .*|| exec /usr/lib/grassfield/grassfield-session-end logout$" &&
   grep -P "^bind\tSUPER \+ CTRL \+ Q\tdsp.exec_cmd\t" <<<"$1" | grep -q "qs ipc -p .*security.qml.* call lock lock" &&
   grep -P "^bind\tSUPER \+ CTRL \+ Q\t" <<<"$1" | grep -q "omarchy-shell lock lock"' _ "$on"
 desc="José's key says when it goes down, and once when any of its keys is let go"
