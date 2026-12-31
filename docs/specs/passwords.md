@@ -170,8 +170,8 @@ login of its own. The Vault does not hold the file's password when the file is j
 | The Vault only | The file gets it. The version replaced goes to the entry's history, in the file |
 | The file only, with a later date than the one known | The Vault gets it |
 | The file only, twice in the second of the date that is known (its history holds a version of that second) | The Vault gets it: a date that did not change is not proof there |
-| The file only, with an earlier date (a copy of the file from before was put back, by hand or by whoever carries it) | The Vault keeps its own and the file gets it again, with the date that it had; the older version goes to the history |
-| Neither, and the login is older in the Vault than it was (a keyring from before was put back) | The Vault gets what the file says. An older date with a password that the entry never had is a clock that was put right: that is a change |
+| The file only, with an earlier date (a copy of the file from before was put back, by hand or by whoever carries it) | The Vault keeps its own and the file gets it again, with the date that it had, or a later one when it changed here since; the older version goes to the history |
+| Neither, and the login is older in the Vault than it was (a keyring from before was put back) | The Vault gets what the file says. An older date with a password that the entry never had is a clock that was put right: that is a change. When the file is from before too, it does not have all that the entry had, and proves nothing of the kind: what the two say keeps its own dates, and not the later one that is known, so that the later password, which another device has, is still the later one |
 | Both, the same password | Nothing |
 | Both, another password | The later date wins, the other version goes to the entry's history. The same second: the file's wins |
 | Nothing known, the same site, user name and profile | One login: as above |

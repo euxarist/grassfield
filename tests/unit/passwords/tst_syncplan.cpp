@@ -260,6 +260,14 @@ TEST_F(SyncPlanTest, AnOldVault)
     EXPECT_TRUE(done->writes.isEmpty());
     EXPECT_EQ(kdbx::field(*at(a), kdbx::kPassword), "just saved");
     EXPECT_EQ(changedAt(*at(a)), 401);
+    // With a file from before as well nothing of the kind is proved, and neither has the date of the password that both lack.
+    SetUp();
+    const QString old = put("https://a.example", "ana", "last month's", 90), same = put("https://b.example", "ana", "last month's", 90);
+    done = plan({login("1", "https://a.example", "ana", 110), login("2", "https://b.example", "ana", 100)}, {{s("1"), "last week's"}, {s("2"), "last month's"}}, {{old, s("1"), 410, 400}, {same, s("2"), 410, 400}}, SyncPlan::Gone::Ask, true);
+    EXPECT_TRUE(done->writes.isEmpty());
+    EXPECT_EQ(kdbx::field(*at(old), kdbx::kPassword), "last week's");
+    EXPECT_EQ(changedAt(*at(old)), 110);
+    EXPECT_EQ(changedAt(*at(same)), 90);
 }
 
 // Two devices saved the same login with the same password in the same second: nothing tells their entries apart but their numbers, and those decide. (Were it

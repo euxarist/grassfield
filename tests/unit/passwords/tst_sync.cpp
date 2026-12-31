@@ -1252,6 +1252,58 @@ TEST_F(SyncTest, WhatARunThatEndedHadMetIsDeleted)
     EXPECT_EQ(two->logins(), all);
 }
 
+// The file and the keyring of an earlier day are both back on one device, of one day or of two: what they say is of that day. Another device has the later password.
+TEST_F(SyncTest, AnOldFileWithAnOldVault)
+{
+    for (const bool same : {true, false}) {
+        const QString path = dir.filePath(same ? s("cloud/same.kdbx") : s("cloud/earlier.kdbx"));
+        const auto one = device(same ? "one" : "three"), two = device(same ? "two" : "four");
+        one->login("https://a.example", "ana", "last month's");
+        ASSERT_EQ(one->create(path), Problem::None);
+        ASSERT_EQ(two->join(path), Problem::None);
+        QByteArray old = bytes(path);
+        one->login("https://a.example", "ana", "last week's");
+        one->go();
+        EXPECT_EQ(two->go().received, 1);
+        if (same)
+            old = bytes(path);
+        const QMap<QString, FakeVault::Kept> vault = one->vault.kept;
+        two->login("https://a.example", "ana", "today's");
+        two->go();
+        EXPECT_EQ(one->go().received, 1);
+        write(path, old);
+        one->vault.kept = vault;
+        one->go();
+        const QMap<QString, QString> all{{s("https://a.example ana"), s("today's")}};
+        two->go();
+        EXPECT_EQ(two->logins(), all) << same;
+        one->go();
+        EXPECT_EQ(one->logins(), all) << same;
+        elsewhere(path, [](kdbx::File &in) { EXPECT_TRUE(kdbx::holds(*kdbx::places(in).at(0).entry, "last week's")) << "and that one is in the history"; });
+    }
+}
+
+// The person takes the password of last week again, and the file of last week comes back before the next run: that password is the newest one, of this day.
+TEST_F(SyncTest, AnOldFileThatSaysThePasswordOfToday)
+{
+    const auto one = device("one"), two = device("two");
+    one->login("https://a.example", "ana", "last week's");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    const QByteArray old = bytes(file);
+    one->login("https://a.example", "ana", "yesterday's");
+    one->go();
+    EXPECT_EQ(two->go().received, 1);
+    one->login("https://a.example", "ana", "last week's");
+    write(file, old);
+    one->go();
+    const QMap<QString, QString> all{{s("https://a.example ana"), s("last week's")}};
+    EXPECT_EQ(two->go().received, 1);
+    EXPECT_EQ(two->logins(), all);
+    one->go();
+    EXPECT_EQ(one->logins(), all);
+}
+
 // What is about to be written in the Vault is kept first; where that cannot be, nothing is written there.
 TEST_F(SyncTest, NothingIsWrittenThatCannotBeNoted)
 {

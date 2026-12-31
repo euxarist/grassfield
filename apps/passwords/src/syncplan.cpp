@@ -406,9 +406,10 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
     // (an entry that is only missing comes back even when another one has its login: the other devices know it, and a deletion later on must reach them)
 
     // Since when the Vault says it. What did not change here since the last time has the date that the entry had then, and what did is later than that.
-    // (An older date with a password that the entry had is a Vault from before; with another one it is a clock that was put right.)
+    // (An older date with a password that the entry had is a Vault from before; with another one it is a clock that was put right, unless the file is from
+    // before as well, which has not all that the entry had.)
     const qint64 changed = item.changed > 0 ? item.changed : m_now;
-    const bool before = here.old && (!login || kdbx::holds(*login->entry, secret));
+    const bool before = here.old && (!login || m_older || kdbx::holds(*login->entry, secret));
     const qint64 when = !here.known ? changed : before ? std::min(changed, pair.entryChanged - 1) : here.moved || here.old ? std::max(changed, pair.entryChanged + 1) : pair.entryChanged;
     if (!login) {
         // (a deletion that another copy still tells of covers what was there before its date)
@@ -433,9 +434,10 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
         m_written.insert(login->uuid);
     }
     if (secret == kdbx::field(entry, kdbx::kPassword) && keyOf(item) == keyOf(*login)) {
-        // (an older copy of the file, where only the date is another one)
-        if (here.known && login->uuid == pair.uuid && login->changed < pair.entryChanged) {
-            kdbx::setChanged(entry, pair.entryChanged);
+        // (an older copy of the file, where only the date is another one: that of the password that is here. One of a Vault from before has the date that this
+        // file says, and not the one that is known, which is that of a later password.)
+        if (here.known && login->uuid == pair.uuid && login->changed < pair.entryChanged && !before) {
+            here.moved ? kdbx::setEdited(entry, when) : kdbx::setChanged(entry, when);
             fileChanged = true;
             m_written.insert(login->uuid);
         }

@@ -878,7 +878,7 @@ private:
 };
 
 // Rounds where one rule of the synchronisation is needed that few others ask for.
-constexpr quint32 kFound[] = {1, 1002878};
+constexpr quint32 kFound[] = {1, 749, 1002878}, kFoundEarlier[] = {3788};
 constexpr int kRounds = 150, kRestores = 40, kFewest = 25;
 constexpr qint64 kLong = 30'000; // ms
 
@@ -954,5 +954,5 @@ TEST(SyncSimulation, TheSameEverywhere)
 
 TEST(SyncSimulation, TheKeyringOfAnEarlierDay)
 {
-    simulate({}, kRestores, true);
+    simulate(QList<quint32>(std::begin(kFoundEarlier), std::end(kFoundEarlier)), kRestores, true);
 }
