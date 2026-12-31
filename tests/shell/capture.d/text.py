@@ -127,14 +127,14 @@ GEO = ["--geometry", "2000,100 400x300"]  # on HDMI-A-1 (logical 1920,0 1000x800
 
 # ---- C3: the tools and their arguments ----
 # Preview's vectors, read from its source: the text command's arguments with `psm` and `tsv` replaced.
-cpp = open(os.path.join(root, "apps/preview/src/previewlogic.cpp")).read()
+cpp = open(os.path.join(root, "apps/recognition.h")).read()
 text_branch = cpp.split('tool == QLatin1String("text")')[1].split('} else if (tool == QLatin1String("qr"))')[0]
 preview_text = re.findall(r'QStringLiteral\("([^"]*)"\)', text_branch.split("out.arguments")[1])
 preview_qr = re.findall(r'QStringLiteral\("([^"]*)"\)', cpp.split('tool == QLatin1String("qr")')[1].split("out.image")[0])[1:]
 r = go(["text"] + GEO, FAKE_TEXT="Hello\nworld\f\n", FAKE_LANGS="eng\nfra\nosd", LANG="fr_FR.UTF-8")
 t = tess()
 check(r.returncode == 0 and len(t) == 1 and preview_text[:2] == ["stdin", "stdout"] and "tsv" in preview_text,
-      "Preview's text vector is read from previewlogic.cpp [%r]" % preview_text)
+      "Preview's text vector is read from recognition.h [%r]" % preview_text)
 check(t and t[0]["argv"] == ["stdin", "stdout", "--oem", "1", "--psm", "6", "--dpi", "300", "-l", "fra+eng"],
       "tesseract's argv equals Preview's except --psm 6 and plain text (no tsv) [%r]" % (t[0]["argv"] if t else None))
 check(t and t[0]["argv"] == [("6" if a == "3" else a) for a in preview_text if a not in ("tsv", "languages")] + ["fra+eng"],
