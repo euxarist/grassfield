@@ -1,6 +1,7 @@
 #include "previewapp.h"
 
 #include "filelogic.h"
+#include "filetype.h"
 #include "folderstylestore.h"
 #include "itemcard.h"
 #include "previewlogic.h"
@@ -1076,7 +1077,7 @@ void PreviewApp::describeItem(const QString &path, preview::Kind kind, QVariantM
     out[QStringLiteral("icon")] = iconSource(preview::iconNames(path));
     // By its content too: a program has no extension.
     if (kind != preview::Kind::Folder)
-        out[QStringLiteral("type")] = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchDefault).comment();
+        out[QStringLiteral("type")] = grassfield::apps::fileType(path).comment();
     out[QStringLiteral("action")] = opener.action;
     out[QStringLiteral("mimeType")] = opener.mimeType;
     out[QStringLiteral("weight")] = info.isFile() ? FileLogic::formatSize(info.size()) : QString();

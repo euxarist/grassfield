@@ -607,6 +607,9 @@ installed (not built here).
   is known not to be a local disk has its type from its name, unread. Without an answer the menu offers no quick action.
   The tags and the comment of the selection, whether an item may be read or written, and the type its content tells follow the same
   rule. A share too slow to say in time whether it may be written is believed to allow what the item's own permissions do.
+  A worker reads the first bytes of a file before it asks for its type (`apps/filetype.h`, the Viewer's too): QMimeDatabase has
+  one lock for the whole process and used to hold it while it opened the file, so a worker stopped by a dead share stopped the
+  windows at their next question about any type. No code of these apps calls `mimeTypeForFile` with MatchDefault.
 - A folder that is not known to be on a local disk is asked whether it answers before it is opened, opened again or expanded: KIO
   resolves its path and puts a watch on it on the GUI thread. One that answers within 250 ms opens as any other; otherwise the view
   shows no row of the folder before, and after 5 s "This folder is not answering." with Try Again. The update every 10 s asks the
@@ -943,7 +946,8 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   of mode 0700; the file goes with the last operation. `grassfield-session-end` reads every such file whose lock is held (one
   nobody locks was left by a Files that was killed, and says nothing) and, once the windows have closed, asks before it ends the
   session: "Files is still working: Copying 3 items to “Desktop”. When it has finished, this goes on by itself.", with
-  "… Anyway" (`docs/specs/notifications.md`). Dismissed, nothing is ended and the copy goes on; View > Show Transfers and the menu
+  "… Anyway" (`docs/specs/notifications.md`). When it has waited for its time (295 s) and Files is still at work, it is shown
+  again, with what Files does then. Dismissed, nothing is ended and the copy goes on; View > Show Transfers and the menu
   bar's In Progress item show it. Neither the lock nor the file in a development session. Not done: a journal of the operations
   a power cut or a forced end left unfinished, shown at the next start.
 - **F-23 Files with no window left** (audit of 2026-12-24, T7): the last browser window closed during a copy, a move, a

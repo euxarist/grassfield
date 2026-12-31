@@ -2,6 +2,7 @@
 
 #include "archivelogic.h"
 #include "filelogic.h"
+#include "filetype.h"
 #include "launchguard.h"
 
 #include <QCollator>
@@ -69,7 +70,7 @@ QStringList iconNames(const QString &path, bool byName)
 {
     const QFileInfo info(path);
     if (!info.isDir())
-        return iconNamesOfType(QMimeDatabase().mimeTypeForFile(path, byName ? QMimeDatabase::MatchExtension : QMimeDatabase::MatchDefault).name());
+        return iconNamesOfType((byName ? QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchExtension) : grassfield::apps::fileType(path)).name());
     static const QList<QPair<QStandardPaths::StandardLocation, QString>> roles = {
         {QStandardPaths::DesktopLocation, QStringLiteral("user-desktop")},      {QStandardPaths::DocumentsLocation, QStringLiteral("folder-documents")},
         {QStandardPaths::DownloadLocation, QStringLiteral("folder-download")},  {QStandardPaths::MusicLocation, QStringLiteral("folder-music")},
@@ -117,7 +118,6 @@ FolderItems folderItems(const QString &path, const SortSpec &sort, bool hidden, 
     };
     FolderItems out;
     QList<Item> items;
-    const QMimeDatabase db;
     const auto key = FileLogic::SortKey(qBound(0, sort.key, 3));
     QDirIterator it(path, QDir::AllEntries | QDir::System | QDir::NoDotAndDotDot | QDir::Hidden);
     while (it.hasNext()) {
@@ -132,7 +132,7 @@ FolderItems folderItems(const QString &path, const SortSpec &sort, bool hidden, 
         e.name = info.fileName();
         e.isDir = info.isDir();
         if (key == FileLogic::SortKey::Kind)
-            e.kind = db.mimeTypeForFile(info, QMimeDatabase::MatchExtension).comment();
+            e.kind = grassfield::apps::fileTypeByName(info).comment();
         if (key == FileLogic::SortKey::Date)
             e.modified = info.lastModified();
         e.size = e.isDir ? -1 : info.size();

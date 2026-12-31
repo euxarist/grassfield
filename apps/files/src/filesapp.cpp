@@ -17,6 +17,7 @@
 #include "density.h"
 
 #include "filelogic.h"
+#include "filetype.h"
 #include "ongoing.h"
 #include "launchguard.h"
 #include "localcopy.h"
@@ -1093,14 +1094,13 @@ QList<QUrl> FilesApp::rotatableImages(const QList<QUrl> &urls) const
     // Asked at every selection, for the menus: never of a folder that does not answer (readOf, ST-F03).
     return readOf<QList<QUrl>>(urls, [urls] {
                QList<QUrl> out;
-               const QMimeDatabase mimes;
                for (const QUrl &url : urls) {
                    if (!url.isLocalFile())
                        continue;
                    const QFileInfo fi(url.toLocalFile());
                    if (fi.isSymLink() || !fi.isFile() || !fi.isWritable())
                        continue;
-                   if (ImageRotate::methodFor(mimes.mimeTypeForFile(fi).name().toLatin1()) != ImageRotate::Method::None)
+                   if (ImageRotate::methodFor(grassfield::apps::fileType(fi.filePath()).name().toLatin1()) != ImageRotate::Method::None)
                        out.append(url);
                }
                return out;
@@ -1128,12 +1128,11 @@ void FilesApp::turnPictures(const QList<QUrl> &todo, bool clockwise, const std::
     emit undoChanged();
     // A large picture or a slow disk must not stop the windows: the files are read and written on m_rotations' thread.
     m_rotations.start([this, todo, clockwise, done] {
-        const QMimeDatabase mimes;
         QStringList failures;
         QList<QUrl> changed;
         for (const QUrl &url : todo) {
             const QString path = url.toLocalFile();
-            const QString error = ImageRotate::rotate(path, mimes.mimeTypeForFile(path).name().toLatin1(), clockwise);
+            const QString error = ImageRotate::rotate(path, grassfield::apps::fileType(path).name().toLatin1(), clockwise);
             if (error.isEmpty())
                 changed.append(url);
             else
@@ -1159,12 +1158,11 @@ QList<QUrl> FilesApp::copiablePictures(const QList<QUrl> &urls) const
     // Asked at every selection, for the menus: never of a folder that does not answer (readOf, ST-F03).
     return readOf<QList<QUrl>>(urls, [urls] {
                QList<QUrl> out;
-               const QMimeDatabase mimes;
                for (const QUrl &url : urls) {
                    if (!url.isLocalFile())
                        continue;
                    const QFileInfo fi(url.toLocalFile());
-                   if (fi.isFile() && PictureCopy::reads(mimes.mimeTypeForFile(fi).name()))
+                   if (fi.isFile() && PictureCopy::reads(grassfield::apps::fileType(fi.filePath()).name()))
                        out.append(url);
                }
                return out;
@@ -2604,7 +2602,7 @@ const FilesApp::MenuFacts &FilesApp::menuFacts(const QUrl &url) const
         std::optional<Seen> found;
         if (asked) {
             found = readOf<Seen>({url}, [url, path] {
-                return Seen{QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchDefault).name(),
+                return Seen{grassfield::apps::fileType(path).name(),
                             LaunchGuard::verdict(LaunchGuard::inspect(url)) == LaunchGuard::Verdict::OpenScript};
             });
         }
@@ -5374,7 +5372,7 @@ void FilesApp::startMoveHere(const QList<QUrl> &sources, const QUrl &dest, const
 QString FilesApp::mimeTypeOf(const QUrl &url) const
 {
     // A name that does not tell the type has the file's first bytes read: from its name alone when its folder does not answer (ST-F02).
-    const auto type = readOf<QString>({url}, [url] { return QMimeDatabase().mimeTypeForUrl(url).name(); });
+    const auto type = readOf<QString>({url}, [url] { return grassfield::apps::fileType(url).name(); });
     return type ? *type : QMimeDatabase().mimeTypeForFile(url.fileName(), QMimeDatabase::MatchExtension).name();
 }
 
@@ -5428,12 +5426,11 @@ void FilesApp::alwaysOpenWith(const QString &storageId, const QList<QUrl> &urls)
         return;
     }
     QSet<QString> types;
-    QMimeDatabase db;
     // The kind of each item is read from the item: not of a folder that does not answer (answering, ST-F02).
     if (!answering(this, urls))
         return;
     for (const QUrl &u : urls) {
-        const QString type = (u.isLocalFile() ? db.mimeTypeForFile(u.toLocalFile()) : db.mimeTypeForUrl(u)).name();
+        const QString type = grassfield::apps::fileType(u).name();
         if (!types.contains(type) && service->hasMimeType(type)) {
             types.insert(type);
             if (!setDefaultApplication(type, storageId))

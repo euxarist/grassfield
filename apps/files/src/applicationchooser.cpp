@@ -1,9 +1,9 @@
 #include "applicationchooser.h"
 
 #include "filelogic.h"
+#include "filetype.h"
 
 #include <QMetaMethod>
-#include <QMimeDatabase>
 #include <QTimer>
 
 #include <KApplicationTrader>
@@ -82,9 +82,7 @@ int ApplicationChooser::ask(const QList<QUrl> &urls, const QString &mimeType, QO
     const int id = m_next++;
     QString type = mimeType;
     if (type.isEmpty() && !urls.isEmpty()) {
-        const QMimeDatabase db;
-        const QUrl &first = urls.first();
-        type = (first.isLocalFile() ? db.mimeTypeForFile(first.toLocalFile()) : db.mimeTypeForUrl(first)).name();
+        type = grassfield::apps::fileType(urls.first()).name();
     }
     const QString name = urls.isEmpty() ? QString() : urls.first().adjusted(QUrl::StripTrailingSlash).fileName();
     QVariantMap r = request(FileLogic::displayName(name), int(urls.size()), candidates(type), defaultApplication(type));

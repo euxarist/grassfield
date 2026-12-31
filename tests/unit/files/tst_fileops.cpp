@@ -6,6 +6,7 @@
 #include "kioprompts.h"
 #include "applicationslogic.h"
 #include "filelogic.h"
+#include "filetype.h"
 #include "fskind.h"
 #include "operationerror.h"
 #include "permissionlogic.h"
@@ -26,6 +27,7 @@
 #include <QImage>
 #include <QImageReader>
 #include <QJSEngine>
+#include <QMimeDatabase>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStorageInfo>
@@ -47,9 +49,11 @@
 
 #include <gtest/gtest.h>
 
+#include <csignal>
 #include <memory>
 #include <utility>
 
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -1309,6 +1313,95 @@ TEST_F(FileOps, TheMenusNeverWaitForASelectionInAFolderThatDoesNotAnswer)
     ASSERT_TRUE(waitFor([&] { return !Workers::unanswered(m_dir.path()); }));
     EXPECT_EQ(app.rotatableImages(pictures), pictures);
     ASSERT_TRUE(waitFor([] { return Workers::running() == 0; }));
+}
+
+// ST-F02 and ST-F03, third round (the security read of the corrections): QMimeDatabase has one lock for the whole process and kept it
+// while a worker opened a file that does not answer, so the thread that draws stopped at its next question about a type, whatever the
+// file. A lease of the kernel holds the opening of a real file here, as a share that stopped answering does.
+TEST_F(FileOps, AFileThatDoesNotOpenHoldsNoOtherQuestionAboutATypeOnThisThread)
+{
+    struct Quiet { // the kernel tells the holder of the lease that somebody waits
+        void (*was)(int) = ::signal(SIGIO, SIG_IGN);
+        ~Quiet() { ::signal(SIGIO, was); }
+    } quiet;
+    // Names that leave more than one type, or none: their bytes are read.
+    QList<QUrl> held;
+    QList<int> leases;
+    for (const char *name : {"held", "held.unknownending"}) {
+        write(d(name), "words");
+        const int fd = ::open(QFile::encodeName(d(name)).constData(), O_RDWR | O_CLOEXEC);
+        ASSERT_GE(fd, 0);
+        if (::fcntl(fd, F_SETLEASE, F_WRLCK) != 0) {
+            ::close(fd);
+            for (const int other : std::as_const(leases))
+                ::close(other);
+            GTEST_SKIP() << "no lease on this file system";
+        }
+        leases << fd;
+        held << url(d(name));
+    }
+    FsKindCache::setProbeForTest([](const QString &) {
+        FsKind::Probe probe;
+        probe.kind = FsKind::Kind::Other;
+        return probe;
+    });
+    FsKindCache::instance()->forgetForTest();
+    struct Real {
+        ~Real()
+        {
+            FsKindCache::setProbeForTest(nullptr);
+            FsKindCache::instance()->forgetForTest();
+        }
+    } real;
+    FilesApp app(QList<QUrl>{});
+    Workers::setQuickMsForTests(0); // the app's own wait, not the wide one of these tests
+    struct Wide {
+        ~Wide() { Workers::setQuickMsForTests(5000); }
+    } wide;
+    QElapsedTimer clock;
+    clock.start();
+    EXPECT_EQ(app.mimeTypeOf(held.at(0)), QStringLiteral("application/octet-stream")) << "from its name: the file did not answer";
+    EXPECT_TRUE(app.rotatableImages(held).isEmpty());
+    EXPECT_TRUE(app.copiablePictures(held).isEmpty());
+    (void)app.applicationsFor(held, true);
+    EXPECT_EQ(QMimeDatabase().mimeTypeForFile(QStringLiteral("a.png"), QMimeDatabase::MatchExtension).name(), QStringLiteral("image/png"));
+    EXPECT_LT(clock.elapsed(), 3000) << "a question about a type waited for a file that does not open";
+    for (const int fd : std::as_const(leases))
+        ::close(fd);
+    ASSERT_TRUE(waitFor([] { return Workers::running() == 0; }));
+    Workers::setQuickMsForTests(5000);
+    EXPECT_EQ(app.mimeTypeOf(held.at(0)), QStringLiteral("text/plain")) << "it answers again";
+}
+
+// What filetype.h says of a file is what QMimeDatabase says of it.
+TEST_F(FileOps, TheTypeOfAFileIsTheOneOfTheDatabase)
+{
+    write(d("words"), "some words\n");
+    write(d("empty"), "");
+    write(d("page.html"), "<!DOCTYPE html><html></html>");
+    write(d("two.tar.gz"), QByteArray::fromHex("1f8b0800000000000003"));
+    write(d("script"), "#!/bin/sh\necho\n");
+    write(d("launch.desktop"), "[Desktop Entry]\nType=Application\n");
+    write(d("README.txt"), "words");
+    write(d("model.ts"), "export const a = 1;\n");
+    QImage picture(4, 4, QImage::Format_RGB32);
+    picture.fill(Qt::red);
+    ASSERT_TRUE(picture.save(d("nameless"), "PNG"));
+    ASSERT_TRUE(picture.save(d("wrong.jpg"), "PNG"));
+    QDir().mkpath(d("folder"));
+    ASSERT_TRUE(QFile::link(d("words"), d("link")));
+    ASSERT_TRUE(QFile::link(d("nowhere"), d("broken.png")));
+    ASSERT_EQ(::mkfifo(QFile::encodeName(d("pipe")).constData(), 0600), 0);
+    const QMimeDatabase types;
+    for (const char *name : {"words", "empty", "page.html", "two.tar.gz", "script", "launch.desktop", "README.txt", "model.ts", "nameless", "wrong.jpg", "folder", "link", "broken.png",
+                             "missing.pdf", "pipe"}) {
+        const QString path = d(name);
+        EXPECT_EQ(grassfield::apps::fileTypeByContent(path).name(), types.mimeTypeForFile(path).name()) << name;
+        EXPECT_EQ(grassfield::apps::fileType(path).name(), types.mimeTypeForFile(path).name()) << name;
+        EXPECT_EQ(grassfield::apps::fileType(url(path)).name(), types.mimeTypeForUrl(url(path)).name()) << name;
+        EXPECT_EQ(grassfield::apps::fileTypeByName(QFileInfo(path)).name(), types.mimeTypeForFile(QFileInfo(path), QMimeDatabase::MatchExtension).name()) << name;
+    }
+    EXPECT_EQ(grassfield::apps::fileType(QUrl(QStringLiteral("smb://nas/share/a.png"))).name(), QStringLiteral("image/png"));
 }
 
 // A drop that is no move: on the folder the item is in (the release over the source's own column), or of a folder on itself or

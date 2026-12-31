@@ -5,6 +5,7 @@
 #include "officesandbox.h"
 
 #include "filelogic.h"
+#include "filetype.h"
 #include "folderviews.h"
 #include "runmode.h"
 #include "taglogic.h"
@@ -220,7 +221,7 @@ Kind classify(const QString &path)
 {
     if (QFileInfo(path).isDir())
         return Kind::Folder;
-    const QMimeType mime = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchDefault);
+    const QMimeType mime = grassfield::apps::fileType(path);
     return kindOf(mime, mime.name() != QLatin1String("application/pdf") && isPlaylist(mime, path));
 }
 
@@ -231,7 +232,7 @@ Kind classifyByName(const QString &path)
 
 bool isMarkdown(const QString &path)
 {
-    const QMimeType mime = QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchDefault);
+    const QMimeType mime = grassfield::apps::fileType(path);
     return mime.name() == QLatin1String("text/markdown") || mime.inherits(QStringLiteral("text/markdown"));
 }
 
@@ -577,7 +578,7 @@ Arguments resolveArguments(const QStringList &args, const QString &cwd, bool any
 static bool wantedByName(const QFileInfo &info, BrowseKinds kinds)
 {
     return kinds == BrowseKinds::Everything
-        || QMimeDatabase().mimeTypeForFile(info, QMimeDatabase::MatchExtension).name().startsWith(QLatin1String("image/"));
+        || grassfield::apps::fileTypeByName(info).name().startsWith(QLatin1String("image/"));
 }
 
 Browse browseFolder(const QString &path, BrowseKinds kinds, const SortSpec &sort, const std::atomic_bool *cancel)
@@ -600,14 +601,13 @@ Browse browseFolder(const QString &path, BrowseKinds kinds, const SortSpec &sort
         QString path;
         FileLogic::SortEntry entry;
     };
-    const QMimeDatabase db;
     // The application that opens a file is not known here: by name then, as Files orders those of one application.
     const auto key = sort.key == int(FileLogic::SortKey::Application) ? FileLogic::SortKey::Name : FileLogic::SortKey(qBound(0, sort.key, FileLogic::kSortKeyCount - 1));
     const auto by = sort.groupBy == int(FileLogic::GroupBy::Application) ? FileLogic::GroupBy::None : FileLogic::GroupBy(qBound(0, sort.groupBy, FileLogic::kGroupByCount - 1));
     const auto makeItem = [&](const QFileInfo &info) {
         FileLogic::SortEntry e;
         e.name = info.fileName();
-        const QMimeType type = db.mimeTypeForFile(info, QMimeDatabase::MatchExtension);
+        const QMimeType type = grassfield::apps::fileTypeByName(info);
         e.kind = type.comment();
         e.mimeTypes = QStringList{type.name()} + type.allAncestors();
         e.modified = info.lastModified();

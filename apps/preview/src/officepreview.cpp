@@ -2,13 +2,13 @@
 
 #include "confine.h"
 #include "diskanswer.h"
+#include "filetype.h"
 #include "runmode.h"
 
 #include <QDebug>
 #include <QDir>
 #include <QFileInfo>
 #include <QLocale>
-#include <QMimeDatabase>
 #include <QProcess>
 #include <QStandardPaths>
 
@@ -132,7 +132,7 @@ void OfficePreview::start()
     const bool readable = fds.document >= 0 && ::fstat(fds.document, &is) == 0 && S_ISREG(is.st_mode) && is.st_size <= kMaxDocumentBytes;
     QByteArray first(kStartBytes, '\0');
     first.resize(readable ? qMax<ssize_t>(0, ::pread(fds.document, first.data(), size_t(first.size()), 0)) : 0);
-    const auto format = formatOf(QMimeDatabase().mimeTypeForFile(m_current.path, QMimeDatabase::MatchDefault).name(), first);
+    const auto format = formatOf(grassfield::apps::fileType(m_current.path).name(), first);
     fds.settings = confine::inMemory("settings", settings());
     fds.calls = confine::inMemory("calls", confine::refusedCalls());
     const auto close = [&fds] {
