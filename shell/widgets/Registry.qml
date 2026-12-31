@@ -24,7 +24,7 @@ QtObject {
     // first shown afterwards (WidgetHost's Loader, by its file) would be read from the new tree into this older process. keep()
     // compiles each widget once and holds it: a later load of the same file then gets what the shell started with, its types
     // and scripts included (verified on Quickshell 0.3.2). Called at the shell's start (Widgets.qml); one file per keepMs, so
-    // that no frame waits for the six. Each file is named in full: tests/security/security_process_scan.py reads no other source.
+    // that no frame waits for them all. Each file is named in full: tests/security/security_process_scan.py reads no other source.
     readonly property int keepMs: 100
     property var kept: []
     function keep(): void {
@@ -51,6 +51,9 @@ QtObject {
             break;
         case 5:
             made = Qt.createComponent(Qt.resolvedUrl("builtin/weather/Weather.qml"));
+            break;
+        case 6:
+            made = Qt.createComponent(Qt.resolvedUrl("builtin/tasks/TaskList.qml"));
             break;
         default:
             return false;
