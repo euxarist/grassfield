@@ -17,7 +17,7 @@ A person who takes it up wants to stop using the other app. So it must take the 
 | In Sanaga's item, beside the password | The item is Sanaga's: it writes the password over it at each change, and the key would go with it. Anything that shows or fills the password would hold the key too |
 | In the attributes of an item | They are what the Secret Service finds an item by: it gives them to whoever lists the items, without reading any secret |
 | In a file of ours | A second place to unlock and to back up (ADR-0114) |
-| **In an item of its own, in the Vault** | Encrypted as the passwords are, opened with the session, found by its names. Sanaga asks for the items of `application=sanaga`, and never meets it |
+| **In an item of its own, in the Vault** | Kept as the passwords are, opened with the session, found by its names. Sanaga asks for the items of `application=sanaga`, and never meets it |
 
 | How a key comes in | Why not, or why |
 |---|---|
@@ -72,7 +72,7 @@ A person who takes it up wants to stop using the other app. So it must take the 
 - Exception to Q-163, asked by the owner (Q-175).
 - The confirmation `org.grassfield.passwords.reveal` now covers the codes too, and its words say it.
 - What ADR-0114 says of the confirmations holds here: they stop a person at a session left open, not a program that runs as the same person.
-- The key is in the Vault of this computer, in no file of the app, and in the backups of the home folder, which hold the keyring as it is, encrypted: the sheets say so. A backup that is put back in place leaves the keyring of the day alone (`docs/specs/backup.md`, BK18).
+- The key is in the Vault of this computer, in no file of the app, and in the backups of the home folder, which hold the keyring as it is, encrypted with its password or in clear when it has none, as Omarchy's default one (ADR-0035): the sheets say that it is in the backups. A backup that is put back in place leaves the keyring of the day alone (`docs/specs/backup.md`, BK18).
 - A computer that is lost, or a keyring that breaks, takes the codes with it when no backup has them: the sheets say to keep the recovery codes of the site, and "Show the Setup Key" gives a second device the same codes.
 - A login that another device renames through the KeePass file is a login that went and one that came: its code stays under the old name, alone, and is added again to the new one with its setup key.
 - The codes between devices are for later: the other apps have more than one form for them (`otp`, `TimeOtp-…`), and two keys of one account need a rule of their own.

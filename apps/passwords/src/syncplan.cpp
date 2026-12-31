@@ -423,10 +423,12 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
     // (An older date with a password that the entry had is a Vault from before; with another one it is a clock that was put right, unless the file is from
     // before as well, which has not all that the entry had.)
     const qint64 changed = item.changed > 0 ? item.changed : m_now;
-    const bool before = here.old && (!login || missing || m_older || kdbx::holds(*login->entry, secret));
+    const bool holds = login && kdbx::holds(*login->entry, secret), before = here.old && (!login || missing || m_older || holds);
+    // (a password that the entry never had is kept beside the one that stays, and not under the date of a clock that was wrong: the history lets the oldest go first)
+    const qint64 atLeast = login && !holds ? login->changed - 1 : 0;
     // (nor is the date of its item the one of its password: a run may have written it, when an earlier one of these Vaults was here)
-    const bool written = !here.known && here.later > 0 && login && kdbx::holds(*login->entry, secret);
-    const qint64 when = written ? std::min(changed, here.later - 1) : !here.known ? changed : before ? std::min(changed, pair.entryChanged - 1) : here.moved || here.old ? std::max(changed, pair.entryChanged + 1) : pair.entryChanged;
+    const bool written = !here.known && here.later > 0 && holds;
+    const qint64 when = written ? std::min(changed, here.later - 1) : !here.known ? changed : before ? std::max(std::min(changed, pair.entryChanged - 1), atLeast) : here.moved || here.old ? std::max(changed, pair.entryChanged + 1) : pair.entryChanged;
     if (!login) {
         // (a deletion that another copy still tells of covers what was there before its date)
         const qint64 went = m_gone.value(pair.uuid), placed = went > std::max(when, pair.entryPlaced) ? went : pair.entryPlaced;

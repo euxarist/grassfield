@@ -268,6 +268,30 @@ TEST_F(SyncPlanTest, AnOldVault)
     EXPECT_EQ(kdbx::field(*at(old), kdbx::kPassword), "last week's");
     EXPECT_EQ(changedAt(*at(old)), 110);
     EXPECT_EQ(changedAt(*at(same)), 90);
+    // Unless the clock was wrong: what was just saved is dated before all that the file has. It stays in the history, whose oldest versions go first.
+    SetUp();
+    const QString full = put("https://a.example", "ana", "last month's", 90);
+    for (int i = 0; i < 12; ++i) {
+        auto version = kdbx::version(*at(full));
+        kdbx::setField(*version, kdbx::kPassword, "one of " + QByteArray::number(i));
+        kdbx::setChanged(*version, 60 + i);
+        kdbx::remember(*file, *at(full), std::move(version));
+    }
+    done = plan({login("1", "https://a.example", "ana", 20)}, {{s("1"), "just saved"}}, {{full, s("1"), 410, 400}}, SyncPlan::Gone::Ask, true);
+    EXPECT_EQ(kdbx::field(*at(full), kdbx::kPassword), "last month's");
+    EXPECT_TRUE(kdbx::holds(*at(full), "just saved"));
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_TRUE(done->writes.at(0).needsFile);
+}
+
+// The entry that was known is missing from the file, which is not one of before, and another one has its login: a Vault from before does not win over it by the date of the one that is missing.
+TEST_F(SyncPlanTest, AnOldVaultWhoseEntryIsMissing)
+{
+    const QString other = put("https://a.example", "ana", "today's", 390);
+    const auto done = plan({login("1", "https://a.example", "ana", 100)}, {{s("1"), "last month's"}}, {{s("AAAAAAAAAAAAAAAAAAAAAA=="), s("1"), 410, 400}});
+    EXPECT_EQ(kdbx::field(*at(other), kdbx::kPassword), "today's");
+    ASSERT_EQ(done->writes.size(), 1);
+    EXPECT_EQ(done->writes.at(0).secret, "today's");
 }
 
 // The entry that was known is not in a file from before, and another one has its login there: the two do not become one, whichever number would stay.
