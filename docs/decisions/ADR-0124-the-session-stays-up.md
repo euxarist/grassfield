@@ -37,8 +37,8 @@ crash or hang ends more than itself, that what stopped comes back by itself, tha
 9. **Two writers of `grassfield.json`, one rule.** The shell and Settings write it only while it still is what they read, under a lock on its folder
    (`flock`, no lock file), and make their change again on the new file otherwise. A lock that cannot be had never blocks a setting.
 10. **The interface's thread waits for no disk, no other process and no network** beyond a bounded, short time. A local path is not a local disk (a network
-    share, a FUSE mount): what must be read is read elsewhere, with a time after which the interface says that the folder is not answering.
-
+    share, a FUSE mount): what must be read is read elsewhere, with a time after which the interface says that the folder is not answering. The thread that reads
+    holds no lock that the interface takes: the type of a file is found by `apps/filetype.h`, since QMimeDatabase keeps one lock for the process while it reads.
 11. **There is always a way out that needs neither process.** With no notification server, the compositor shows the notice itself (`hyprctl notify`), and
     Super+Shift+Q logs out: the menu asks when the shell answers, `grassfield-session-end` runs when it does not, and never by force. Safe mode that comes back after
     Try Again offers Omarchy at the next login: the security process runs `grassfield-login set omarchy`, the account's own choice, nothing privileged.
@@ -52,7 +52,8 @@ crash or hang ends more than itself, that what stopped comes back by itself, tha
 - New waits become visible instead of silent: "This folder is not answering", "Security is restarting…", "App menus are not shown in the menu bar", "Terminal is
   not answering". Each is a sentence with what to do, in the two languages.
 - A watchdog can end a service that is only very slow. Each unit's file says what its longest known wait is and why the time is longer.
-- Security review (R12), pending: the probe, the loop detector, safe mode (a third fixed command, and the pinned hash of `SafeMode.qml` moved with it), the
+- Security review (R12), done on 2026-12-31 by three readers other than the author, agents and not people, on 796538b54: no blocker; two major points and the minor ones are in
+  `docs/testing/stability-audit-2026-12-30.md`, "The security read of the corrections", with what became of each. It covers the probe, the loop detector, safe mode (a third fixed command, and the pinned hash of `SafeMode.qml` moved with it), the
   prompter's unit and source, `LockClient`, the login screen's watcher, `grassfield-login`, `grassfield-lid`, `grassfield-session-end`, the Log out key and
   `grassfield-store-run`.
 - Not decided here, and left to the owner: whether Log out joins the keys that Settings cannot turn off (R-6.14.11 names three; the notices name this key), a journal of the copies a power cut interrupted (a new feature, Q-163), and the memory threshold of gate C1.

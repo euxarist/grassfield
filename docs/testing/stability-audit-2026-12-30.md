@@ -81,6 +81,23 @@ shown since is in "The bench, replayed".
 | ST-A05 | By design |
 | ST-A13 | Not changed: with the writes on a worker, a copy could reach the disk after the person cleared it (ADR-0034 section 6) |
 
+**The security read of the corrections** (R12, 31 December, on 796538b54). Three readers other than the author, agents and not people, each its part: the
+session and the login; the lock, the password prompts and the bridges; the extension, the packages, Files and the clipboard. No blocker. The hash of
+`SafeMode.qml` may stand. What they found, and what became of it in the 1.0.0-rc22:
+
+| Found | State |
+|---|---|
+| A worker of Files that asked for the type of a file on a dead share held Qt's one lock on types, and the windows stopped at their next question (ST-F02, ST-F03) | Corrected: `apps/filetype.h`, `FileOps.AFileThatDoesNotOpenHoldsNoOtherQuestionAboutATypeOnThisThread` (blocked for more than a minute before) |
+| An `UnInhibit` sent while no menu bridge ran was lost, and the cookie taken back after the restart kept the idle lock off for as long as the application ran; a bridge ended by its watchdog could take its cookies back (ST-B05) | Corrected: 35 s in place of 60, and a cookie taken back is let go after two hours (`ScreenSaverStore.*`) |
+| The clipboard's pinned items came back at the next start when they were cleared in a run that could not write their store | Corrected: a clear that the person asks for is carried out (`DiskStore::deleteAsked`) |
+| Log Out over a copy of more than five minutes stopped without a word | Corrected: the notice is shown again (`tests/shell/session_end.sh`) |
+| Safe mode still says "Omarchy opens at the next login" after the person chose Grassfield again in Settings, until the security process restarts | Left: it says too much, and does nothing |
+| When the system bus comes back, the prompter restarts and closes a password prompt that is open | Left: the program asks again |
+| With 16 reads left without an answer, Files says of a healthy folder too that it is not answering; 64 items or more on a slow local disk are refused after 5 s; a second drop while the first is still read takes its place | Left: trying again works, nothing is lost on the disk |
+| The login screen's watcher does not look at the load of the computer: four questions of more than 8 s in a row end a login screen that is only slow | Left: greetd starts it again |
+| Super+Shift+Q logs out without the question while the shell is starting, and the notices name that key even when the person changed it | Left, with the owner's question on that key (ADR-0124) |
+| Closing the windows has no limit of its own time when the compositor hardly answers | Left |
+
 **Found while correcting, and corrected with them.**
 
 - `QSaveFile::commit()` answers "done" after a `write()` that a full disk cut short, for texts above 16 KiB: the cut file then replaced the whole

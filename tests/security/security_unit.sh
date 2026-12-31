@@ -84,7 +84,7 @@ notice=shell/security/safemode/SafeModeNotice.qml
 card=shell/security/safemode/SafeModeCard.qml
 # The controller runs commands as the user and decides when the notice may take input: pinned like the root and the host.
 # Stability audit of 2026-12-30, ST-L05: the look also tests Try Again's file, and a third fixed command (grassfield-login set omarchy)
-# is offered at a session's second safe mode. Security review of this change: pending (gate R12).
+# is offered at a session's second safe mode. Security review of this change: 2026-12-31 (gate R12), the hash may stand.
 safe_mode_pinned=bf04a87f9b0ad40465dbbfea39af8bd45f9466dbea6ad32539988dce0b100d7e  # earlier: security-session round 2, the watch replaces the 5 s poll
 desc="S4: the reviewed controller shell/security/safemode/SafeMode.qml is pinned by its SHA-256 (any change: security review required, then update the pinned hash)"
 check bash -c '[[ "$(sha256sum "$1" | cut -d" " -f1)" == "$2" ]] || { echo "shell/security/safemode/SafeMode.qml changed: security review required, then update the pinned hash" >&2; exit 1; }' _ "$sm" "$safe_mode_pinned"
