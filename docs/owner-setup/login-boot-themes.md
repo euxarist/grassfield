@@ -61,8 +61,8 @@ computer shuts down or restarts, and step 2's rebuild changes nothing. The insta
    `plymouth.enable=0` to the kernel command line (or remove `splash`), and boot it (usually F10): the disk password is
    asked on the console. Once in, revert below. A Limine snapshot entry may use the same boot image and so the same theme
    (VERIFY), so prefer the command-line edit.
-4. The prompt's text may draw in another font than Inter: the boot image carries only the fonts Plymouth's hook copies
-   (VERIFY; the look of the words only).
+4. The prompt's text is in Grassfield Sans: Plymouth's hook copies the font that the theme names (`Font=`) into the boot image. Were it
+   missing, the hook would take the system's default; the field, its dots and the lock are images and do not depend on it.
 
 Revert (the theme you saw in step 1, normally `omarchy`):
 ```bash

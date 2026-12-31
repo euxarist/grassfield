@@ -6,7 +6,7 @@
 
 namespace preview {
 
-// Text and codes read in a picture (ADR-0045 OC-2, docs/specs/preview.md P13; the QR code of a one-time code: ADR-0121). One recognition runs one allowlisted
+// Text and codes read in a picture (ADR-0045 OC-2, docs/specs/preview.md P13; the QR code of a one-time code: ADR-0125). One recognition runs one allowlisted
 // tool, found at use time, with fixed arguments, never through a shell; the image reaches it on its standard input as a grey PGM that the app decoded itself (EXIF
 // orientation applied, at most kRecognitionMaxSide per side), never as a path: the tool never parses the file, and the boxes it answers are in the pixels that
 // Preview shows.

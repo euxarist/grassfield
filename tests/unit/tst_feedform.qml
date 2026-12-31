@@ -4,7 +4,7 @@ import Grassfield.Ui
 
 // Le Fil / The Feed in Grassfield's form (lot 6 of ADR-0068; cahier des charges § 6.7, R-4.8.5, R-7.3, R-7.7, R-8.4;
 // docs/design-system.md sections 4.3, 8 and 12.11): the title line and the groups modelled on another system are redrawn.
-//  - the head: one Mist plate of the notification class with the Feed's name (Fraunces, the small heading), Calm's switch
+//  - the head: one Mist plate of the notification class with the Feed's name (the small heading), Calm's switch
 //    (Calm, calm.on) and Clear All; no title drawn on the wallpaper in an ink chosen from it;
 //  - a group that is not opened: its newest card and, on it, the line "N more" that opens it; no cards drawn behind it;
 //  - an opened group's header: the app's name, its Counter, Show Less and a worded Clear All (no x that grows into a pill);
@@ -41,7 +41,7 @@ TestCase {
         const head = code("shell/notifications/FeedHead.qml");
         verify(/Material \{[^}]*?mistClass: "notification"/.test(head), "the head is Mist of the notification class");
         verify(/Material \{[^}]*?radius: Tokens\.radiusBanner/.test(head), "with the cards' corner");
-        verify(/Heading \{[^}]*?role: "small"[^}]*?text: qsTr\("The Feed"\)/.test(head), "named The Feed, in Fraunces' small heading");
+        verify(/Heading \{[^}]*?role: "small"[^}]*?text: qsTr\("The Feed"\)/.test(head), "named The Feed, in the small heading");
         verify(/Toggle \{[^}]*?checked: root\.calm[^}]*?accessibleName: qsTr\("Calm"\)[^}]*?onToggled: value => root\.calmToggled\(value\)/.test(head),
                "Calm's switch, asking the host");
         verify(head.indexOf("text: qsTr(\"Calm\")") > 0, "the switch's name is written beside it");

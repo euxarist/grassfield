@@ -3,7 +3,7 @@
 #   - packaging/licenses/omarchy-MIT.txt does not carry Omarchy's LICENSE verbatim: the text from its copyright line to the
 #     end must hash to the pinned SHA-256 of basecamp/omarchy v4.0.4's LICENSE and name "David Heinemeier Hansson"
 #   - a package_*() function of packaging/arch/PKGBUILD lacks a licence it ships: grassfield-desktop MIT + CC-BY-SA-4.0 +
-#     Unicode-3.0 + BSD-3-Clause (the clipboard helper's generated protocol code) + OFL-1.1 (Fraunces) + LicenseRef-Grassfield-logo,
+#     Unicode-3.0 + BSD-3-Clause (the clipboard helper's generated protocol code) + OFL-1.1 (Grassfield Sans and Mono) + LicenseRef-Grassfield-logo,
 #     grassfield-compositor MIT + LGPL-2.1-or-later + BSD-3-Clause, grassfield-icons MIT + CC-BY-SA-4.0 + GPL-3.0-only,
 #     grassfield-store MIT + CC-BY-SA-4.0, grassfield-hold and grassfield-unhold MIT,
 #     grassfield-wallpapers CC0-1.0 + CC-BY-2.0 + CC-BY-3.0 + CC-BY-4.0 + LicenseRef-public-domain (ADR-0040 step 2c)

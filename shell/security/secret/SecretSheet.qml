@@ -392,6 +392,8 @@ FocusScope {
                 width: parent.width - 2 * Tokens.spacingSm
                 spacing: Tokens.spacingXs
 
+                // Upright, as every text of these sheets: it names the program, and an italic draws several Cyrillic letters as Latin ones
+                // (т, п, и, д as m, n, u, g), so one name could pass for another.
                 Text {
                     objectName: "secretCallerIntro"
                     width: parent.width
@@ -400,7 +402,6 @@ FocusScope {
                     color: Appearance.colors.textSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
-                    font.italic: true
                     wrapMode: Text.Wrap
                     lineHeightMode: Text.FixedHeight
                     lineHeight: Tokens.typographyCaptionLineHeight

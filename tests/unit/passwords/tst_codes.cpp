@@ -1,4 +1,4 @@
-// The one-time codes in the window's backend (docs/specs/passwords.md section "One-time codes"; ADR-0121): no key is read without the person's answer, the setup key
+// The one-time codes in the window's backend (docs/specs/passwords.md section "One-time codes"; ADR-0125): no key is read without the person's answer, the setup key
 // has a question of its own, the digits follow the clock and leave with the keyboard, and a code goes where its login goes.
 #include "fakeconfirmation.h"
 #include "fakevault.h"

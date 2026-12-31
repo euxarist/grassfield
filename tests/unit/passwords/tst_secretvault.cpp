@@ -145,7 +145,7 @@ TEST_F(RealVault, ListsReadsChangesAddsAndRemoves)
     EXPECT_EQ(four(find("https://added.example", "bob").attributes), four(renamed));
 }
 
-// The key of a one-time code, beside the login that it is of (ADR-0121): neither is found, read or written over with the other's names.
+// The key of a one-time code, beside the login that it is of (ADR-0125): neither is found, read or written over with the other's names.
 TEST_F(RealVault, ACodeIsAnItemOfItsOwn)
 {
     const auto logins = [this] {

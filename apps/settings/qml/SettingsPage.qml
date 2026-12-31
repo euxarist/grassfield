@@ -5,7 +5,7 @@ import Grassfield.Ui
 // contentTop below the toolbar.
 //
 // The heading is the pane's title in the heading face (cahier des charges R-5.3.2, docs/design-system.md section 5: Settings
-// titles its panes in Fraunces 34/500; the UI audit of 2026-12-09, section 4 T2), with the pane's state under it when it has
+// titles its panes at 34/500; the UI audit of 2026-12-09, section 4 T2), with the pane's state under it when it has
 // one (Battery's charge, `headingDetail`). The window toolbar shows the title only once the heading has scrolled under it
 // (Main.qml headingInView), so the title is never shown twice.
 Flickable {

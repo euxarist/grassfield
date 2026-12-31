@@ -6,6 +6,8 @@ Status: Accepted (owner delegation D-5, 2026-10-23; status before acceptance: Pr
 **Amended 2026-12-26** (owner decision Q-136, cahier R-4.8.6): no Apple name for anything of Grassfield's, as before; a person's
 iPhone is called an iPhone when the interface speaks of it.
 
+**Superseded in part** (2026-12-30): Inter for the text by ADR-0121 (Grassfield Sans, Q-176), the stroke and the round caps of the symbols by ADR-0122 (Grassfield Glyphs, Q-177); `icon_strokes.py` became `icon_glyphs.py`.
+
 ## Context
 D5: near-identical macOS 27 layout, proportions, typography scale, spacing and motion, with a frosted,
 low-transparency material and a transparency slider; all assets Grassfield's own; no Apple assets ever.

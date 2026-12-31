@@ -17,7 +17,7 @@ The Grassfield lexicon (lot 6 of ADR-0068; cahier des charges R-4.8.5, `docs/des
   sidebar edges, in the selection colour with white text; a 28-pt capsule search field; groups #F7F7F7 without a border,
   radius 12, 468 wide with 20-pt margins, 10 apart, the first 12 below the toolbar; rows 38, labels and separators 10
   inside the group; a group's caption is Grassfield.Ui's one section header (`SectionHeader`, docs/design-system.md section 12.21):
-  Inter 13/600 in the text colour, sentence case, its optional description under it in Callout 12 in the secondary colour,
+  13/600 in the text colour, sentence case, its optional description under it in Callout 12 in the secondary colour,
   both at the rows' inset and wrapping; its first baseline 13 below the pane's content top (`settings.captionFirstBaseline`)
   or 43 below the previous group (`settings.captionGap`), the group at its foot (the header's own gap, `spacing.sm`).
   Wallpaper's sections take the same header.
@@ -36,7 +36,7 @@ The Grassfield lexicon (lot 6 of ADR-0068; cahier des charges R-4.8.5, `docs/des
 
 ## macOS 27 parity inventory (owner brief 2026-10-26)
 Target: every pane indistinguishable from macOS 27 Golden Gate System Settings on close inspection (F1 strict, ADR-0024),
-except the accepted limits: Inter instead of SF Pro, Grassfield symbols, no lensing before phase 4, 1x screens, Grassfield
+except the accepted limits: Grassfield Sans, Grassfield symbols, no lensing before phase 4, 1x screens, Grassfield
 colours. Work lands in three pull requests, in this order: General, Hardware, Desktop.
 
 **References.** The 512 Pixels Aqua Screenshot Library (Stephen Hackett) holds 31 macOS 27 System Settings captures at
@@ -84,7 +84,7 @@ administrator, the Vault following; owner decision of 2026-12-13, ADR-0077 secti
 ### Group 1: General (PR #6)
 | Pane | Reference | Today | Missing | Backend | Out of scope / impossible |
 |---|---|---|---|---|---|
-| General (hub) | `General.png` (27) | none: About is a sidebar section | The pane's Fraunces heading and the line under it (see "Pane heading"). Groups of navigation rows (a monochrome symbol, a label and a chevron) that push a sub-pane. The toolbar shows the back/forward capsule and the sub-pane's title. Back returns to the hub. | none | the out-of-scope rows above |
+| General (hub) | `General.png` (27) | none: About is a sidebar section | The pane's heading and the line under it (see "Pane heading"). Groups of navigation rows (a monochrome symbol, a label and a chevron) that push a sub-pane. The toolbar shows the back/forward capsule and the sub-pane's title. Back returns to the hub. | none | the out-of-scope rows above |
 | About | `General-About.png` (15, structure); the look from the 27 panes | read-only Software (Grassfield, Omarchy, Hyprland, Quickshell, Qt) and Hardware (Processor, Memory, Graphics) groups | Header: the device glyph and the model name (DMI `product_name`, else "Computer"). Rows: Name (the computer name), Processor, Graphics, Memory. A Grassfield group: logo, name, version, Omarchy and the components. A Displays group (Qt screens). A Storage group (the start-up volume: free of total). | `hostname1` for Name: read `PrettyHostname` / `StaticHostname`; change with `SetPrettyHostname` + `SetStaticHostname` through polkit (ADR-0030). `/sys/class/dmi/id` (readable files only), `/proc`, `QStorageInfo`, `pacman -Q`, `lspci`. | Serial number: `product_serial` is root-only. Coverage, System Report, Regulatory. |
 | Software Update (Updates since lot 6) | none in 27/26; `General-Software-Update.png` (15, not on this machine) | **Built** (Software Update step 2, ADR-0033; `docs/specs/updates.md` U8-U14, U19, U21; recomposed in Grassfield's form by owner decision Q-40 and the UI audit of 2026-12-09, section 10.5): the status group (`UpdateStatus.qml`: one sentence for where things stand, its line, the shared indicator, one primary action, Show Details after a failure; the terminal note, `UpdateNote.qml`, U46; Last checked and Check Now), What will change (the releases with Release Notes…, Omarchy's, the other updates with Show All…), Options as switch rows with their lines (Check for updates automatically, Beta versions of Grassfield, Grassfield's own updates with Turn Off…), the hold row, Log Out… and Restart… after an update; the red count on General and on its row. No (i) sheet, no More Info… link. Step 3 (owner decision SU-M1, U24-U30) and Q-40 (U44-U46): Update Now without a terminal, never opening one; its phases, the step in plain words, its count and percentage on the shared ring and line, Cancel while it prepares, the run shown again when the pane opens, each failure's written sentence by kind with the programs' text behind Show Details, the terminal only as the exception the person chooses (Update in Terminal…, Finish in Terminal…), Restart / Restart Later at the end | Measured parity against a capture (none here) | `software-update.json` (the shell's, read and watched), the shell's IPC `update check user` (else the checker itself), `grassfield-channel-set` (the channel, read; its changes through its polkit dialog), `grassfield-update-run` (Update Now: its state in the runtime folder and its root helper's progress and logs in `/run/grassfield-update`, read; Cancel's request file in the runner's folder, written), Omarchy's launcher (Update in Terminal…, Finish in Terminal…, from the terminal note only), grassfield-session-end (Log Out…, Restart…) | Settings installs nothing itself: the runner's root helper does, behind Grassfield's polkit dialog; an update that needs a person goes to Omarchy's terminal when the person chooses it (U28, U46); nothing is published until the owner's decision (ADR-0033 h), so a build without a host or key says that Grassfield's own updates are not available, and still offers the system's |
 | Storage | `General-Storage.png` (15, structure) | none | The start-up volume: "X of Y used", a bar of categories with a legend, and a list of categories with their sizes (Applications, Documents, Downloads, Pictures, Music, Videos, Trash, System and Other). An "All Volumes…" sheet. | `QStorageInfo` for the local volumes only (the mount table from `/proc/self/mounts`; never a network or FUSE mount, whose statfs can block). Folder sizes are counted on a worker thread with a time budget. Applications is the sum of the installed packages' sizes (`pacman -Qi`, read-only). | Recommendations (Store in iCloud, Optimize, Empty Trash automatically: the last one needs a key and a shell timer; later). |
@@ -333,7 +333,7 @@ groups other than the administrator right (user accounts are the Users pane sinc
 
    - About (General > About since PR #6; `AboutPage.qml`), the brand first (cahier des charges R-0.4, R-5.3.2; the UI audit of
      2026-12-09, 5.10, retired the picture of the computer with its model name as the title): the pane's heading reads
-     "Grassfield" in Fraunces at the page role (`SettingsPage.heading`; the toolbar, the sidebar and the search keep "About"),
+     "Grassfield" at the page role (`SettingsPage.heading`; the toolbar, the sidebar and the search keep "About"),
      after the Grassfield mark in the brand green whatever the accent (`SettingsPage.headingMark`, `settings.headingMarkSize`;
      ADR-0040 ID-11), "Version <version>" under it, then a band of the Grassfield artwork in the appearance's light
      (`settings.aboutArtHeight`, the same as the About window's, the picture corner); then
@@ -542,7 +542,7 @@ groups other than the administrator right (user accounts are the Users pane sinc
      capsule without zoom or minimize). Grassfield first (cahier des charges R-5.3.2, R-0.4): a band of the Grassfield artwork
      in the appearance's light (`settings.aboutWindowArtHeight`, the artwork's radius), the Grassfield mark in the brand green
      (the default accent's green, `color.light.accent` / `color.dark.accent`, whatever accent is chosen;
-     `settings.aboutWindowMarkSize`) beside "Grassfield" in Fraunces at the large heading role, centred, and "Version
+     `settings.aboutWindowMarkSize`) beside "Grassfield" at the large heading role, centred, and "Version
      <version>" (the compile-time VERSION) under them; then the facts in two columns: Computer (hostname1's model name, as
      General > About), Processor, Memory and Graphics (`AboutFacts.qml`, shared with General > About; the processor's short
      name alone, on one line cut in the middle, its full model name in a tooltip when shortened or cut); Details in Settings
@@ -691,7 +691,7 @@ groups other than the administrator right (user accounts are the Users pane sinc
 The sidebar is the floating macOS 26 panel (ADR-0024 amendment 2026-11-03; ADR-0024 lot 1 had made it flush). On top of it: the toolbar over the detail pane carries a 64 x 26 back / forward group (`ToolbarGroup`: `toolbar.capsule`, `toolbar.groupButtonWidth`) that walks the panes visited (`NavHistory.js`, tests `tst_navhistory.qml`; a new pane forgets the forward list). Secondary text drawn directly on the window or on a group uses `Appearance.windowSecondary` (`color.*.windowTextSecondary`, the lighter macOS grey, 4.7:1 on the window and on `groupFill`); text on a hovered device row uses `textSecondary` (4.5:1 on the hover fill). Tests: `tst_visualaudit.qml`, `WindowSurfacePairs` in `test_contrast_tokens.py`.
 
 ## Pane heading (UI audit 2026-12-09; cahier des charges R-5.3.2; ADR-0069)
-Every pane says its name once. `SettingsPage` shows its `title` as a `Heading` (Fraunces, role "page", `typography.heading`)
+Every pane says its name once. `SettingsPage` shows its `title` as a `Heading` (role "page", `typography.heading`)
 at `settings.contentTop`, in the width of the groups, and the groups start `spacing.lg` under it (`groupsTop`); a pane can add
 a line under the heading in the window's secondary text, which wraps (`headingDetail`: Battery's charge, About's version, or
 what a pane holds: General, Accessibility, Notifications, Search, Privacy & Security, Fingerprint & Key, Wi-Fi, Bluetooth). A pane

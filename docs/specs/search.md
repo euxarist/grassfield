@@ -8,8 +8,8 @@
   functional scope kept; the field integrated by the UI audit of 2026-12-09, 5.7, owner decision Q-35): **one panel** of
   Highland Mist (the overlay class) with the Apps panel's floating corner, whose first row is the query's field, the shared
   `SearchField` of Apps and Settings (the field is in the panel, as in Apps, not a separate field above it; the former field
-  above the panel, 85 tall with its query at 22, is retired); each group of results opens under its header in Inter 13/600
-  (never Fraunces: Search is a list, R-5.3.2), each result in the type scale (title body 13, line callout 12); the words are the
+  above the panel, 85 tall with its query at 22, is retired); each group of results opens under its header in 13/600
+  (never a heading role: Search is a list, R-5.3.2), each result in the type scale (title body 13, line callout 12); the words are the
   lexicon's (Best Result, Recents, Calm, Updates). The selected result is a neutral fill under the ordinary text colours
   (it stays inside the A2 fill overlay).
 
@@ -34,7 +34,7 @@ The clipboard history (⌘4, the Clipboard view) has its own spec: `docs/specs/c
 | S2/S3/S4 | QML TestCase for ranking, calculator parser, unit converter | L0 |
 | S1/S2/S5 | timestamped log scenario in nested (S2, S5: `just gate-search --nested`) | L1 |
 | S5 | `localsearch` provider latency test on the owner's index | L2† |
-| Form (lot 5; the field integrated, UI audit 5.7) | `tests/unit/tst_searchlexicon.qml` (the lexicon's words in titles, no Apple product name, headers in Inter 13/600 and never Fraunces, the field inside the panel (the shared SearchField, its glyph, its keys), the panel's corner and one blur region, every surface the Mist overlay class, the shared ring, no macOS justification in the comments); `tests/unit/tst_searchrows.qml` (the headers as a role of the keyed rows, updated in place; where a row ends with the headers counted); `tests/unit/tst_visualaudit.qml` (the rows in the type scale, at Text Size 1 and 1.3), `tests/unit/tst_shellforms.qml` (`SearchField.glyph`) | L0 |
+| Form (lot 5; the field integrated, UI audit 5.7) | `tests/unit/tst_searchlexicon.qml` (the lexicon's words in titles, no Apple product name, headers in 13/600 and never a heading role, the field inside the panel (the shared SearchField, its glyph, its keys), the panel's corner and one blur region, every surface the Mist overlay class, the shared ring, no macOS justification in the comments); `tests/unit/tst_searchrows.qml` (the headers as a role of the keyed rows, updated in place; where a row ends with the headers counted); `tests/unit/tst_visualaudit.qml` (the rows in the type scale, at Text Size 1 and 1.3), `tests/unit/tst_shellforms.qml` (`SearchField.glyph`) | L0 |
 
 ## Calculator and conversions in the session's language
 `Calc.js` and `Units.js` take the session's `Qt.locale()` (`Numbers.js` holds the shared reading and writing): a decimal comma
@@ -108,7 +108,7 @@ Settings > Search > Commands.
 - Script commands (command-palette.md, lane X) are listed only once their gate and runner are connected (`Search.scriptRunner`, off): a row that can only say that it cannot run is not offered.
 - The results list is keyed (`Search.rowModel`, `KeyedRows.js`): a result that stays from one keystroke to the next keeps its row delegate, only new results make one (audit B-05). The panel's height glides, its legibility floor judged over its height at rest.
 - Rows (lot 5, cahier § 6.6, `docs/design-system.md` § 12.8): one row per result; **the first row of each group draws the
-  group's header above itself**: the group's title in Inter 13/600 (`typography.headlineSize`, `typography.titleWeight`) in the
+  group's header above itself**: the group's title in 13/600 (`typography.headlineSize`, `typography.titleWeight`) in the
   secondary text colour, level with the icons, in a band `search.groupHeaderHeight` 32 tall (the text on its bottom, `spacing.xs`
   above the row), an accessible Heading; each row also says its group (its accessible description). The headers are a role of
   the keyed rows (`header`, `KeyedRows.headers`), so the row index stays the result index: Page Down and Page Up move between
@@ -130,7 +130,7 @@ Settings > Search > Commands.
   Highland Mist of the overlay class with the floating corner `search.panelRadius` (ref `radius.panel`, 18: the Apps panel's;
   the clipboard preview beside it takes the same) and one blur region. Its first row is the query's field: the shared
   `SearchField` (the field fill, its capsule `toolbar.searchHeight` 26 tall, the glyph at its start, its clear button while
-  there is text, the placeholder in the secondary colour, Inter at the body size), `search.fieldInset` (ref `spacing.lg`) from
+  there is text, the placeholder in the secondary colour, at the body size), `search.fieldInset` (ref `spacing.lg`) from
   the panel's top and sides; the Clipboard view gives it the clipboard glyph and "Clipboard" (`SearchField.glyph`). The field
   keeps the text focus while Search is open, so its own ring stays off (`focusRing: false`): the caret marks it, and the zones
   (chips, More, Not Now, Allow) move the shared ring. At the row's end, outside the field: the Clipboard button while the field

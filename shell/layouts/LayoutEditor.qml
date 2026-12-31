@@ -448,7 +448,7 @@ FocusScope {
                         color: plate.chosen ? Appearance.colors.text : Appearance.colors.textSecondary
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyTitleSize
-                        font.letterSpacing: Appearance.tracking(Tokens.typographyTitleSize)
+                        font.variableAxes: Appearance.axes(Tokens.typographyTitleSize)
                         font.weight: Tokens.typographyTitleWeight
                         Accessible.ignored: true
                     }
@@ -466,7 +466,7 @@ FocusScope {
                             color: Appearance.colors.textSecondary
                             font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.typographyCalloutSize
-                            font.letterSpacing: Appearance.tracking(Tokens.typographyCalloutSize)
+                            font.variableAxes: Appearance.axes(Tokens.typographyCalloutSize)
                             font.features: {"tnum": 1}
                             Accessible.ignored: true
                         }
@@ -588,7 +588,7 @@ FocusScope {
                         color: Appearance.colors.text
                         font.family: Appearance.fontFamily
                         font.pixelSize: Tokens.typographyCalloutSize
-                        font.letterSpacing: Appearance.tracking(Tokens.typographyCalloutSize)
+                        font.variableAxes: Appearance.axes(Tokens.typographyCalloutSize)
                         font.features: {"tnum": 1}
                         Accessible.ignored: true
                     }
@@ -872,7 +872,7 @@ FocusScope {
                 color: Appearance.colors.textSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyCaptionSize
-                font.letterSpacing: Appearance.tracking(Tokens.typographyCaptionSize)
+                font.variableAxes: Appearance.axes(Tokens.typographyCaptionSize)
                 lineHeightMode: Text.FixedHeight
                 lineHeight: Tokens.typographyCaptionLineHeight
                 Accessible.ignored: true
@@ -957,7 +957,7 @@ FocusScope {
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
-            font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+            font.variableAxes: Appearance.axes(Tokens.typographyBodySize)
             lineHeightMode: Text.FixedHeight
             lineHeight: Tokens.typographyBodyLineHeight
             font.weight: Tokens.typographyTitleWeight
@@ -972,7 +972,7 @@ FocusScope {
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
-            font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+            font.variableAxes: Appearance.axes(Tokens.typographyBodySize)
             lineHeightMode: Text.FixedHeight
             lineHeight: Tokens.typographyBodyLineHeight
         }

@@ -135,7 +135,7 @@ Item {
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyBodySize
-                font.weight: Tokens.typographyHeadingWeight
+                font.weight: Tokens.typographyTitleWeight
                 Accessible.role: Accessible.Heading
             }
 

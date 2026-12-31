@@ -84,7 +84,7 @@ TestCase {
     }
 
     // Priority 9: Apps; since lot 5 (cahier des charges section 6.9, docs/design-system.md section 12.15, ADR-0068) the search
-    // field is inside the panel: the heading's row (Fraunces "Apps" and the 280-wide field) at the panel's padding, the 26-pt chips
+    // field is inside the panel: the heading's row ("Apps" and the 280-wide field) at the panel's padding, the 26-pt chips
     // a spacing.md under it (Model.headerLayout, tests/unit/tst_appsheader.qml; launcher.chipsTop, 20 below the top, is retired
     // with the capsule above the panel), the first icon row about 34 under the chips.
     function test_appsHeaderMetrics() {
@@ -132,8 +132,8 @@ TestCase {
         return xhr.responseText;
     }
 
-    // Priority 7: menu bar. 16-pt glyphs with heavier strokes (our own SVGs, icons-bar/ copies of branding/icons/symbolic with
-    // only the stroke changed), every status glyph at that one size (the UI audit of 2026-12-09, 5.1: the Wi-Fi and the speaker
+    // Priority 7: menu bar. 16-pt glyphs with heavier strokes (our own SVGs, icons-bar/ the bold weight of
+    // branding/icons/symbolic), every status glyph at that one size (the UI audit of 2026-12-09, 5.1: the Wi-Fi and the speaker
     // were scaled 1.3 and 1.25 beside the others; they are drawn to fill the grid instead), a floating highlight, desktop icons
     // 10 from the edge.
     function test_menuBarMetrics() {
@@ -153,19 +153,20 @@ TestCase {
         compare(Tokens.desktopIconMargin, 10);
     }
 
-    function test_barGlyphsAreTheSameDrawingsWithAHeavierStroke() {
+    function test_barGlyphsAreTheBoldWeightOfTheSameSymbols() {
         // The Grassfield mark is not one of them: the menu bar draws it with GrassfieldMark (ADR-0040).
         verify(!readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons-bar/grassfield-logo.svg")), "no heavy twin of the mark");
         const names = ["wifi-1", "wifi-2", "wifi-3", "wifi-off", "network-wired", "volume-1", "volume-2", "volume-3", "volume-mute",
             "battery", "battery-charging", "search", "now-playing", "moon", "control-center", "record-stop", "capture-selection", "desktop", "checkmark", "cup"];
         for (const n of names) {
-            const base = readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons/" + n + ".svg"));
-            const bar = readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons-bar/" + n + ".svg"));
-            verify(base.length > 0, n);
-            // The symbol set is drawn at the regular weight 1.75, the bar copies at the bold weight 2.25 (R-4.9.2, lot 4).
-            compare(bar, base.replace(/stroke-width="1\.75"/g, 'stroke-width="2.25"'), n);
+            for (const size of ["", "20/", "16/"]) {
+                const base = readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons/" + size + n + ".svg"));
+                const bar = readFile(Qt.resolvedUrl("../../ui/Grassfield/Ui/icons-bar/" + size + n + ".svg"));
+                verify(base.length > 0 && bar.length > 0 && bar !== base, size + n);
+            }
         }
     }
+
 
     Component {
         id: markImage

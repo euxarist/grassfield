@@ -4,7 +4,7 @@ import Grassfield.Ui
 
 // The head of Le Fil / The Feed (cahier des charges § 6.7: the title line is redrawn, R-4.8.5; docs/design-system.md sections 5,
 // 4.3 and 12.11): one Mist plate of the notification class across the column, there whenever the Feed is open. On it:
-//  * the Feed's name, "The Feed" (fr « Le Fil »), in Fraunces, the small heading (R-5.3.2: the Feed's own title);
+//  * the Feed's name, "The Feed" (fr « Le Fil »), the small heading (R-5.3.2: the Feed's own title);
 //  * Calm's switch: Calm (R-4.8.5; Q-42: the one mode, the former Quiet merged into it): banners are held back but critical
 //    ones and those of its allowed apps, the Feed keeps collecting. Its glyph, its name written beside it and the switch;
 //  * Clear All, a round x, while there are notifications (`clearShown`);
@@ -45,7 +45,7 @@ Item {
         shadowEnabled: false
     }
 
-    // "The Feed" (lexicon, R-4.8.5: Centre de notifications -> Le Fil), the small heading in Fraunces. Too long for its room (a
+    // "The Feed" (lexicon, R-4.8.5: Centre de notifications -> Le Fil), the small heading. Too long for its room (a
     // translation, Text Size), it ends in an ellipsis and keeps its whole text as its accessible name (Heading, R-8.5).
     Heading {
         id: headTitle

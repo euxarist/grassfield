@@ -6,10 +6,10 @@ import QtQuick.Effects
 Item {
     id: root
 
-    // File name without extension in branding/icons/symbolic, e.g. "wifi-3".
+    // File name without extension in branding/icons/symbolic, e.g. "wifi-3" (written by branding/glyphs/build.py from names.txt).
     property string name: ""
     property color color: Appearance.glyphTint(root)
-    // The bold weight (icons-bar/, stroke 2.25 against the regular 1.75 on the 24 grid, R-4.9.2): the menu bar's status glyphs.
+    // The bold weight (icons-bar/, a line of 2.25 against the regular 1.75 on the 24 grid, R-4.9.2): the menu bar's status glyphs.
     property bool heavy: false
     property real size: Tokens.menubarIconSize
     // Symbols follow Text Size with the text they accompany (docs/design-system.md section 10; finish plan J3): a row's, a
@@ -30,6 +30,9 @@ Item {
     property real pixelRatio: PixelGrid.ratio(Window.window, Screen.devicePixelRatio)
     readonly property int devicePixels: PixelGrid.devicePixels(root.scaledSize, root.pixelRatio)
     readonly property real drawnSize: root.devicePixels / root.pixelRatio
+    // The directory holds the drawing for 24 px, its 20/ and 16/ those for the two other sizes: the one whose lines fall on the
+    // device pixels is taken (PixelGrid.symbolDrawing).
+    readonly property int drawing: PixelGrid.symbolDrawing(root.devicePixels)
 
     // The box as drawn: whole device pixels, so a host that centres the icon puts it on the grid when the room around it is even.
     implicitWidth: root.drawnSize
@@ -40,7 +43,7 @@ Item {
     Image {
         id: glyph
         anchors.fill: parent
-        source: root.name !== "" ? root.directory + root.name + ".svg" : ""
+        source: root.name !== "" ? root.directory + (root.drawing === 24 ? "" : root.drawing + "/") + root.name + ".svg" : ""
         sourceSize: Qt.size(root.devicePixels, root.devicePixels)
         fillMode: Image.PreserveAspectFit
         smooth: true

@@ -64,7 +64,7 @@ FocusScope {
         id: footerMetrics
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyMenuSize
-        font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
+        font.variableAxes: Appearance.axes(Tokens.typographyMenuSize)
         font.weight: Tokens.typographySmallWeight
     }
 
@@ -326,7 +326,7 @@ FocusScope {
                 color: Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyMenuSize
-                font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
+                font.variableAxes: Appearance.axes(Tokens.typographyMenuSize)
                 font.weight: Tokens.typographyTitleWeight
             }
 
@@ -415,7 +415,7 @@ FocusScope {
                     color: Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyCaptionSize
-                    font.letterSpacing: Appearance.tracking(Tokens.typographyCaptionSize)
+                    font.variableAxes: Appearance.axes(Tokens.typographyCaptionSize)
                 }
 
                 StackItemArea {
@@ -486,7 +486,7 @@ FocusScope {
                     color: row.current ? Appearance.colors.selectionText : Appearance.colors.text
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.typographyMenuSize
-                    font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
+                    font.variableAxes: Appearance.axes(Tokens.typographyMenuSize)
                     font.weight: Tokens.typographySmallWeight
                 }
 
@@ -548,7 +548,7 @@ FocusScope {
                 color: openRow.current ? Appearance.colors.selectionText : Appearance.colors.text
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyMenuSize
-                font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
+                font.variableAxes: Appearance.axes(Tokens.typographyMenuSize)
                 font.weight: Tokens.typographySmallWeight
             }
 

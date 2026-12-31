@@ -292,7 +292,9 @@ FocusScope {
         anchors.fill: parent
         anchors.topMargin: Math.max(root.topInset, Tokens.windowSidebarPanelInset) + Tokens.spacingSm - list.ringRoom
         // Room for the whole focus ring outside the rows, its gap too, on every side (the list clips): the rows stand where they did.
-        anchors.leftMargin: Tokens.windowSidebarPanelInset + Tokens.filesSidebarInset - list.ringRoom
+        // The rows start on a whole device pixel (PixelGrid): at 1.25 they started at 22.5 and their names at 67.5, where Qt rounds one
+        // letter to the left and the next to the right, and draws some stems twice as wide as others.
+        anchors.leftMargin: PixelGrid.snap(Tokens.windowSidebarPanelInset + Tokens.filesSidebarInset, list.pixelRatio) - list.ringRoom
         anchors.rightMargin: Tokens.filesSidebarInset - list.ringRoom
         anchors.bottomMargin: Tokens.windowSidebarPanelInset
         topMargin: list.ringRoom

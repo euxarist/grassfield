@@ -17,7 +17,7 @@ import qs.services
 //    present until it is there; opened again on the way it comes back from where it is; under Reduce Motion it fades out where
 //    it stands within motion.reducedMax;
 //  - its Calm tile is calm.on (the lexicon's word, Q-42), the tile wears the accent while it is on;
-//  - the Feed's head: "The Feed" in Fraunces, Calm's switch that asks the host, Clear All only with something to clear.
+//  - the Feed's head: "The Feed" in the small heading, Calm's switch that asks the host, Clear All only with something to clear.
 // Prints "quick-feed: PASS" or the failures.
 ShellRoot {
     id: root
@@ -181,7 +181,7 @@ ShellRoot {
             // 5. The Feed's head.
             const title = root.childNamed(head, "headTitle");
             root.check("the head's name is The Feed", title !== null && title.text === "The Feed");
-            root.check("in Fraunces, the small heading", title !== null && title.role === "small" && title.font.family === HeadingFont.family);
+            root.check("the small heading", title !== null && title.role === "small");
             root.check("the head is Mist of the notification class", head.plate.mistClass === "notification");
             root.check("Calm's switch shows Calm", head.calmSwitch.checked === Notifications.calm);
             head.calmSwitch.toggled(true);

@@ -230,7 +230,7 @@ TestCase {
         verify(!rule.visible);
     }
 
-    // A pane says its name once (cahier des charges R-5.3.2): as its Fraunces heading at the top, in the toolbar once the heading
+    // A pane says its name once (cahier des charges R-5.3.2): as its page heading at the top, in the toolbar once the heading
     // has scrolled under it.
     function test_theTitleMovesFromTheHeadingToTheToolbar() {
         const t = make(touchpad);
@@ -243,7 +243,7 @@ TestCase {
         const heading = find(page.contentItem, i => i.objectName === "paneHeading");
         verify(heading !== null);
         compare(heading.text, "Privacy & Security");
-        compare(heading.font.family, HeadingFont.family);
+        compare(heading.role, "page");
         page.contentY = page.originY;
         verify(heading.visible);
         verify(!toolbar.showTitle, "the heading shows the title: not the toolbar");

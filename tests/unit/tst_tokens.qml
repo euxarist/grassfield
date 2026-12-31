@@ -127,8 +127,8 @@ TestCase {
         compare(Tokens.menubarHeight, 24);
         verify(Tokens.dockIconSize > 0);
         compare(Tokens.motionCurveStandard.length % 6, 0);
-        compare(Tokens.typographyFamily, "Inter");
-        compare(Tokens.typographyFallbackFamily, "Noto Sans");
+        compare(Tokens.typographyFamily, "Grassfield Sans");
+        compare(Tokens.typographyFallbackFamily, "Inter");
     }
 
     // F1 fidelity pass 1 (docs/testing/f1-reference-gaps.md): the measured values, in points.

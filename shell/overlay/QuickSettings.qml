@@ -785,7 +785,7 @@ FocusScope {
                             }
                         }
 
-                        // The detail's title: Inter 15/600, the title role (docs/design-system.md section 5).
+                        // The detail's title: 15/600, the title role (docs/design-system.md section 5).
                         Label {
                             anchors.left: back.right
                             anchors.leftMargin: Tokens.spacingSm

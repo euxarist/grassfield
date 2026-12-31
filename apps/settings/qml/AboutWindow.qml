@@ -8,7 +8,7 @@ import "General.js" as General
 // small window of fixed size that `grassfield-settings --about` opens (the shell's Grassfield menu starts it; one Settings per
 // user, src/settingsinstance.h, so one About window and one Settings window, in the same process). Grassfield first: a band of
 // the Grassfield artwork in the appearance's light (the brand's picture), the mark in the brand green (the default accent's
-// green, whatever accent is chosen; IQ-B1 B) beside "Grassfield" in Fraunces (the large heading role) and the version under
+// green, whatever accent is chosen; IQ-B1 B) beside "Grassfield" (the large heading role) and the version under
 // them; then the computer's facts in two columns (Computer: hostname1's model name; processor, memory and graphics:
 // AboutFacts, the lines of Settings > General > About); Details in Settings, which brings the one Settings window to General >
 // About (it was "More Info…", the form of another system's About window: UI audit of 2026-12-09, 5.10);
@@ -219,7 +219,7 @@ Window {
             height: Tokens.spacingMd
         }
 
-        // The mark and the name: Grassfield's lockup, the name in Fraunces (R-5.3.2, the brand), centred.
+        // The mark and the name: Grassfield's lockup, the name in the large heading role (R-5.3.2, the brand), centred.
         Row {
             id: lockup
             anchors.horizontalCenter: parent.horizontalCenter

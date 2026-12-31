@@ -94,7 +94,7 @@ FocusScope {
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeLockupNameSize
             font.weight: Tokens.storeLockupNameWeight
-            font.letterSpacing: Appearance.tracking(Tokens.storeLockupNameSize)
+            font.variableAxes: Appearance.axes(Tokens.storeLockupNameSize)
         }
 
         ElidedText {
@@ -105,7 +105,7 @@ FocusScope {
             color: Appearance.windowSecondary
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeLockupSummarySize
-            font.letterSpacing: Appearance.tracking(Tokens.storeLockupSummarySize)
+            font.variableAxes: Appearance.axes(Tokens.storeLockupSummarySize)
         }
 
         SourceBadge {

@@ -109,7 +109,7 @@ Form (UI audit of 2026-12-09, 5.8: the former panel was a copy, a 60 corner, a n
   colour (`Accent.focusRing`, the rule of every ring). The selection is a shape, never a tint (R-8.4). The Switcher is
   driven by the keyboard from start to end, so the ring is its keyboard place and shows in every mode; there is no neutral
   plate and no second ring under Increase Contrast;
-- the chosen app's name sits under the row, centred on the chosen column, in the headline role, Inter 13/600
+- the chosen app's name sits under the row, centred on the chosen column, in the headline role, 13/600
   (`switcher.nameSize` ref `typography.headlineSize`, `typography.titleWeight`), elided to the panel's width;
 - apps wrap into rows when the output is narrower than the row (`SwitcherModel.grid`, `switcher.edgeMargin` = `spacing.xxl`).
 

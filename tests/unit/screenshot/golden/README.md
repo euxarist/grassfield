@@ -9,8 +9,8 @@ widths are multiplied by the scale, as a capture at 1.25 makes them. The cases a
 
 ## Determinism
 
-- **Text and counters name a font.** Their layers carry the family `Inter` (the design tokens' family, installed with Grassfield's
-  fonts), and the goldens are the drawing in it: where `Inter` is not installed, those four cases (`text-*`, `counters`) are skipped, not failed. The scene-against-exporter
+- **Text and counters name a font.** Their layers carry the family `Inter` (the design tokens' fallback family, a dependency of the
+  package), and the goldens are the drawing in it: where `Inter` is not installed, those four cases (`text-*`, `counters`) are skipped, not failed. The scene-against-exporter
   bound of `tst_scene.cpp` and the other text tests do not depend on the font (both sides lay out the same outlines).
 
 - The base picture is computed (checkers over a ramp); no file, theme or style takes part (and no font, but for the text cases above). The exporter reads nothing but

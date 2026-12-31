@@ -43,7 +43,7 @@ QtObject {
         },
         {
             id: "windows",
-            icon: "capture-window",
+            icon: "window",
             title: qsTr("Windows"),
             text: [
                 qsTr("At the top left of a window, three buttons close it, put it away in the Dock and make it fill the screen."),
@@ -113,7 +113,7 @@ QtObject {
         },
         {
             id: "capture",
-            icon: "camera",
+            icon: "capture-screen",
             title: qsTr("Capture the screen"),
             text: [
                 qsTr("Capture takes a picture or a video of the screen, of a window, or of a part you draw."),

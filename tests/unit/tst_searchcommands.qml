@@ -224,7 +224,7 @@ TestCase {
     // The Help's pages in Search: what asks for one, what only holds its words.
     readonly property var guide: [
         {id: "start", icon: "book", title: "Premiers pas", words: "aide, guide, débuter, Dock"},
-        {id: "windows", icon: "capture-window", title: "Fenêtres", words: "fenêtre, moitié, partager l’écran, fermer, plein écran"},
+        {id: "windows", icon: "window", title: "Fenêtres", words: "fenêtre, moitié, partager l’écran, fermer, plein écran"},
         {id: "overview", icon: "overview", title: "Vue d’ensemble et bureaux", words: "bureau, geste, trois doigts"},
         {id: "problem", icon: "book", title: "Signaler un problème", words: "problème, plantage, arrêter une app"}
     ]

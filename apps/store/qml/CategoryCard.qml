@@ -64,10 +64,10 @@ FocusScope {
             text: root.category.title
             color: Tokens.storeGroundText
             readonly property int size: root.feature ? Tokens.storeFeatureNameSize : Tokens.storeMosaicNameSize
-            font.family: Appearance.fontFamilyFor(size)
+            font.family: Appearance.fontFamily
             font.pixelSize: size
             font.weight: Tokens.typographyTitleWeight
-            font.letterSpacing: Appearance.trackingFor(size)
+            font.variableAxes: Appearance.axes(size)
         }
 
         Text {
@@ -81,7 +81,7 @@ FocusScope {
             color: Tokens.storeGroundText
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
-            font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+            font.variableAxes: Appearance.axes(Tokens.typographyBodySize)
         }
 
         ElidedText {
@@ -91,7 +91,7 @@ FocusScope {
             color: Tokens.storeGroundText
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.storeMosaicCountSize
-            font.letterSpacing: Appearance.tracking(Tokens.storeMosaicCountSize)
+            font.variableAxes: Appearance.axes(Tokens.storeMosaicCountSize)
         }
     }
 

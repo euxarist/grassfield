@@ -116,10 +116,10 @@ ScrollPage {
                     lineHeight: Tokens.typographyHeadingSmallLineHeight
                     maximumLineCount: 2
                     color: Appearance.colors.text
-                    font.family: Appearance.fontFamilyFor(Tokens.storeProductNameSize)
+                    font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.storeProductNameSize
                     font.weight: Tokens.typographyTitleWeight
-                    font.letterSpacing: Appearance.trackingFor(Tokens.storeProductNameSize)
+                    font.variableAxes: Appearance.axes(Tokens.storeProductNameSize)
                     Accessible.role: Accessible.Heading
                     Accessible.name: text
                 }
@@ -136,7 +136,7 @@ ScrollPage {
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.storeProductSummarySize
-                    font.letterSpacing: Appearance.tracking(Tokens.storeProductSummarySize)
+                    font.variableAxes: Appearance.axes(Tokens.storeProductSummarySize)
                 }
 
                 ElidedText {
@@ -147,7 +147,7 @@ ScrollPage {
                     color: Appearance.windowSecondary
                     font.family: Appearance.fontFamily
                     font.pixelSize: Tokens.storeBadgeSize
-                    font.letterSpacing: Appearance.tracking(Tokens.storeBadgeSize)
+                    font.variableAxes: Appearance.axes(Tokens.storeBadgeSize)
                 }
 
                 Item {
@@ -386,7 +386,7 @@ ScrollPage {
         color: Appearance.colors.text
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeBodySize
-        font.letterSpacing: Appearance.tracking(Tokens.storeBodySize)
+        font.variableAxes: Appearance.axes(Tokens.storeBodySize)
     }
 
     // What's New: the newest release AppStream lists, else the package's version and build day.

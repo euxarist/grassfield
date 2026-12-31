@@ -18,7 +18,7 @@ import Grassfield.Ui
 //   - the hold on system updates Grassfield hasn't tested (ADR-0041 step 2a);
 //   - the firmware of the computer's parts (FirmwareGroup) and the system's snapshots (SnapshotGroup), through Omarchy's own commands.
 // Update Now runs without a terminal (U24-U30, owner decision SU-M1) and never opens one (Q-40, U44). The pane checks when it
-// opens unless a check finished less than a minute ago (U8). Fraunces only in the page's heading (SettingsPage).
+// opens unless a check finished less than a minute ago (U8). A heading role only in the page's heading (SettingsPage).
 SettingsPage {
     id: root
 

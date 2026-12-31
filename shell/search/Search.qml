@@ -60,7 +60,7 @@ Scope {
     property var rows: []
     property var items: []
     // The header each row draws above itself: its group's title on the group's first row, "" on the others and in the Clipboard
-    // view (whose field already says "Clipboard"). Group headers are Inter 13/600 (docs/design-system.md sections 5 and 12.8).
+    // view (whose field already says "Clipboard"). Group headers are 13/600 (docs/design-system.md sections 5 and 12.8).
     property var rowHeaders: []
     // The list's model (KeyedRows.js, audit B-05): one row {key, itemIndex, header} per result, updated in place by key, so a
     // result that stays keeps its delegate from one keystroke to the next. The row shows items[itemIndex].
@@ -645,7 +645,7 @@ Scope {
         font {
             family: Appearance.fontFamily
             pixelSize: Tokens.searchTitleSize
-            letterSpacing: Appearance.tracking(Tokens.searchTitleSize)
+            variableAxes: Appearance.axes(Tokens.searchTitleSize)
             weight: Tokens.typographyMenuWeight
         }
     }

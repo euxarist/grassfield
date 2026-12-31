@@ -74,7 +74,7 @@ def check_plymouth(conf_text, build_text, ground):
         problems.append("build.sh does not copy grassfield.plymouth")
     if not re.search(r'^\. "\$here/tokens\.sh"$', build, re.M):
         problems.append("build.sh does not source its tokens (. \"$here/tokens.sh\")")
-    if re.findall(r"#[0-9A-Fa-f]{3,8}\b", build.replace('fill=\\"#000\\"', "").replace('stroke=\\"#000\\"', "")):
+    if re.findall(r"#[0-9A-Fa-f]{3,8}\b", build.replace('fill=\\"#000\\"', "")):
         problems.append("build.sh writes a colour of its own: %s" % re.findall(r"#[0-9A-Fa-f]{3,8}\b", build))
     for attr, value in re.findall(r'\b([a-z-]+)="([^"$]*)"', "\n".join(l for l in build.splitlines() if l.lstrip().startswith("<svg"))):
         if attr != "xmlns" and re.search(r"\d", value) and value != "0":
@@ -87,10 +87,10 @@ def check_plymouth(conf_text, build_text, ground):
     if marks != ["grassfield-logo-full.svg"]:
         problems.append("build.sh reads the mark from %s, expected grassfield-logo-full.svg once" % marks)
     seds = re.findall(r"\bsed\b[^\n]*", build)
-    want = ['sed "s/fill=\\"#000\\"/fill=\\"$plymouth_text\\"/" "$root/branding/icons/symbolic/grassfield-logo-full.svg" > "$work/mark.svg"',
-            'sed -e "s/stroke=\\"#000\\"/stroke=\\"$plymouth_text\\"/" -e "s/stroke-width=\\"[0-9.]*\\"/stroke-width=\\"$plymouth_glyph_stroke\\"/" \\']
+    want = ['sed "s/fill=\\"#000\\"/fill=\\"$plymouth_text\\"/g" "$root/branding/icons/symbolic/grassfield-logo-full.svg" > "$work/mark.svg"',
+            'sed "s/fill=\\"#000\\"/fill=\\"$plymouth_text\\"/g" "$root/branding/icons/symbolic/lock.svg" > "$work/lock.svg"']
     if seds != want:
-        problems.append("build.sh changes the mark beyond its fill colour, or the lock beyond its stroke: %s" % seds)
+        problems.append("build.sh changes the mark beyond its fill colour, or the lock beyond its own: %s" % seds)
     return problems
 
 

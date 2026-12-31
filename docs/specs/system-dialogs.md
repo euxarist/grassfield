@@ -1422,8 +1422,8 @@ owner decision Q-35, `docs/design-system.md` sections 12.9, 12.10 and 13):
 - **Surface.** Highland Mist of the panel class (`Material { mistClass: "panel" }`) at the sheet's radius (`radius.sheet`, the
   window's own corner); the window is clear under it so that the compositor's blur shows through. The compositor draws the
   shadow.
-- **Title.** The sheet's title (the application's, else "Print") at the top of the settings in the window title style (Inter
-  15/600, `window.titleSize`); Fraunces is never used on a sheet (`docs/design-system.md` sections 5 and 12.10).
+- **Title.** The sheet's title (the application's, else "Print") at the top of the settings in the window title style
+  (15/600, `window.titleSize`); a heading role is never used on a sheet (`docs/design-system.md` sections 5 and 12.10).
 - **Grouped rows**, the form of Settings' groups (a caption in the headline style over rows on the group fill, `radius.group`,
   a hairline between rows, the title at the row's leading edge and its control at its trailing edge; `files.printRowHeight`
   and `files.printRowInset` refer to Settings' rows). No right-aligned label form, no label ending in a colon:

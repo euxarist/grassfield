@@ -793,6 +793,28 @@ TestCase {
         verify(full + 2 * m.padding <= width + 1, "the whole row: " + full + " in " + width);
     }
 
+    // The menu is as wide as its widest row, so that row's label is whole at every scale: at 1.25 the room for "Verrouiller l’écran" came
+    // out 0.00000000000003 px under the label, and the Grassfield menu read "Verrouil… l’écran" (2026-12-30).
+    function test_theWidestLabelIsWholeAtAFractionalScale_data() {
+        return [{tag: "1", ratio: 1}, {tag: "1.25", ratio: 1.25}, {tag: "1.5", ratio: 1.5}, {tag: "1.75", ratio: 1.75}];
+    }
+    function test_theWidestLabelIsWholeAtAFractionalScale(data) {
+        const m = createTemporaryObject(namedMenuComponent, testCase, {pixelRatio: data.ratio});
+        for (const text of ["Verrouiller l’écran", "Fermer la session…", "Raccourcis clavier", "Tout sélectionner", "Nouveau dossier", "Lock Screen", "Quit"]) {
+            for (const shortcut of ["Super+Ctrl+Q", "Ctrl+Maj+N", "Ctrl+A", ""]) {
+                m.model = [{id: "a", text: text, shortcut: shortcut}, {id: "b", text: "Aide"}];
+                wait(0);
+                // Every row reads the window's own ratio.
+                const drawn = rowsOf(m).filter(r => r.shownText !== undefined);
+                drawn.forEach(r => r.pixelRatio = data.ratio);
+                m.measure();
+                const row = drawn.filter(r => r.text === text)[0];
+                const label = row.children.filter(c => c.text === text && c.truncated !== undefined)[0];
+                verify(!label.truncated, "\"" + text + "\" beside \"" + shortcut + "\": " + label.width + " for " + label.implicitWidth);
+            }
+        }
+    }
+
     // A row longer than the cap (a label without a name: a recent file, a tray label) still stops the menu at menu.maxWidth and
     // is shortened in its middle (UI audit 2026-11-05 U10).
     function test_aLongLabelStopsTheMenuAtItsCap() {

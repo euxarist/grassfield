@@ -3,7 +3,7 @@ singleton Tokens 1.0 Tokens.qml
 singleton Appearance 1.0 Appearance.qml
 Material 1.0 Material.qml
 MistGrain 1.0 MistGrain.qml
-singleton HeadingFont 1.0 HeadingFont.qml
+singleton TextFace 1.0 TextFace.qml
 Heading 1.0 Heading.qml
 ClockText 1.0 ClockText.qml
 CloseGlyph 1.0 CloseGlyph.qml

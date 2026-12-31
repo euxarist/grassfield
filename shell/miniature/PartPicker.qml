@@ -138,7 +138,7 @@ Item {
             color: Appearance.colors.text
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyBodySize
-            font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+            font.variableAxes: Appearance.axes(Tokens.typographyBodySize)
         }
     }
     readonly property alias hintPlate: plate

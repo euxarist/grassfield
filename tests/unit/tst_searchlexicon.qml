@@ -4,7 +4,7 @@ import Grassfield.Ui
 
 // Search in Grassfield's form (lot 5: cahier des charges section 6.6, R-4.8.1, R-4.8.4, R-4.8.5, R-5.3.2; docs/design-system.md
 // sections 5, 12.8 and 13; ADR-0068, which takes over ADR-0067's "Spotlight in structure and appearance"): its visible words are
-// the lexicon's, its group headers are Inter 13/600 (never Fraunces: it is a list), its field has the search field's corner and
+// the lexicon's, its group headers are 13/600 (never a heading role: it is a list), its field has the search field's corner and
 // its surfaces are Mist. Search needs Quickshell, so its strings and wiring are read as source (as tst_glassclasses does).
 TestCase {
     id: tc
@@ -76,11 +76,11 @@ TestCase {
         verify(builtin.indexOf("do not disturb") >= 0);
     }
 
-    function test_groupHeadersAreInterNeverFraunces() {
+    function test_groupHeadersAreNeverAHeadingRole() {
         const panel = source("shell/search/SearchPanel.qml");
-        // R-5.3.2: Fraunces is never used in Search.
-        verify(panel.indexOf("HeadingFont") < 0 && !/\bHeading \{/.test(panel), "no Fraunces in Search");
-        // The header: the row's `header` role, Inter at the headline size and the title weight (13/600), a heading for a reader.
+        // R-5.3.2: a heading role is never used in Search.
+        verify(!/\bHeading \{/.test(panel), "no heading role in Search");
+        // The header: the row's `header` role, at the headline size and the title weight (13/600), a heading for a reader.
         const at = panel.indexOf("text: row.header");
         verify(at > 0, "the rows draw their group's header");
         const block = panel.slice(panel.lastIndexOf("Text {", at), panel.indexOf("}", at));

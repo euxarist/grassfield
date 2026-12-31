@@ -47,6 +47,14 @@ function devicePixels(v, r) {
     return Math.max(1, Math.round(v * (r > 0 ? r : 1)));
 }
 
+// The symbols are drawn three times, their straight edges on the pixels of 24, 20 and 16 px (branding/glyphs, ADR-0122): the
+// drawing for a symbol of `pixels` device pixels is the largest one that goes into it a whole number of times (32 px is the
+// drawing of 16 twice as large), else the nearest.
+function symbolDrawing(pixels) {
+    const drawings = [24, 20, 16];
+    return drawings.find(d => pixels % d === 0) ?? drawings.reduce((a, b) => Math.abs(b - pixels) < Math.abs(a - pixels) ? b : a);
+}
+
 // A logical position or size on the nearest device pixel edge.
 function snap(v, r) {
     const k = r > 0 ? r : 1;

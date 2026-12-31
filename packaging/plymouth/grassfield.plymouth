@@ -8,8 +8,8 @@ Description=The Grassfield mark on the ground, with Plymouth's own password prom
 ModuleName=two-step
 
 [two-step]
-Font=Inter 13
-TitleFont=Inter 13
+Font=Grassfield Sans 13
+TitleFont=Grassfield Sans 13
 ImageDir=/usr/share/plymouth/themes/grassfield
 DialogHorizontalAlignment=.5
 DialogVerticalAlignment=.62

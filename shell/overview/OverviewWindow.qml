@@ -1074,7 +1074,7 @@ Variants {
 
                         }
 
-                        // The name under the miniature (Inter 13; the current desktop's in the title weight, a second cue besides the
+                        // The name under the miniature (13; the current desktop's in the title weight, a second cue besides the
                         // line). Elided when too long, the full name in a tooltip (R-8.5).
                         Item {
                             id: nameBox

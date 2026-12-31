@@ -1,4 +1,4 @@
-// The export code of Google Authenticator (ADR-0121): the accounts it holds, what is left out, and everything that is no such code.
+// The export code of Google Authenticator (ADR-0125): the accounts it holds, what is left out, and everything that is no such code.
 #include "otpmigration.h"
 
 #include "fakevault.h"

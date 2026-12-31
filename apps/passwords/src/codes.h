@@ -1,4 +1,4 @@
-// The one-time codes of the window (docs/specs/passwords.md section "One-time codes"; ADR-0121): the one that shows and changes by itself, the one that is being
+// The one-time codes of the window (docs/specs/passwords.md section "One-time codes"; ADR-0125): the one that shows and changes by itself, the one that is being
 // added, and the key that is shown to take it elsewhere. A key is read from the Vault after the person's confirmation, one at a time, and let go with what it served.
 #pragma once
 
