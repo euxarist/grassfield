@@ -205,7 +205,9 @@ TEST(Pty, AFolderThatDoesNotAnswerIsNotWaitedFor)
     // The server answers again: so does the question.
     *answers = true;
     bool folder = false;
-    for (int i = 0; i < 200 && !folder; ++i)
+    // (for a time, not a number of turns: while the first question is out each turn is over at once, and 200 of them were
+    // when its thread had not woken up yet)
+    for (took.restart(); !folder && took.elapsed() < 5000; std::this_thread::sleep_for(std::chrono::milliseconds(5)))
         folder = folderAnswers(path, 50, slow);
     EXPECT_TRUE(folder);
 
