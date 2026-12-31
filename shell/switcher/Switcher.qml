@@ -197,12 +197,14 @@ Scope {
         apply(Model.reduce(session, {type: "click", index: index}));
     }
 
-    // Q while running: ask every window of the selected app to close (the Dock's Quit path; never a kill).
+    // Q while running: ask every window of the selected app to close (the Dock's Quit path; never a kill). The question about several
+    // windows needs the keyboard, so the switcher leaves it the place.
     function quitSelected(): void {
         const app = apps[selected];
         if (!active || !app)
             return;
-        app.windows.forEach(t => Compositor.close(t));
+        if (Power.quitApp(app.windows, screenName))
+            cancel();
     }
 
     // H while running: hide the selected app.

@@ -4,15 +4,21 @@ All notable changes of Grassfield Desktop. The version of every package, library
 file at the repository root (`scripts/dev/check-version.sh`, part of `just check`, keeps the consumers equal to it).
 Format: one section per version, newest first.
 
-## 1.0.0-rc21 (release candidate, 2026-12-30)
-
-What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171, Q-173, Q-174, Q-176 and Q-177, and the last corrections of the usage audit and of its security review.
+## Unreleased
 
 - **Grassfield Sans, a typeface drawn for Grassfield**, sets everything: text, titles, the clock, the lock screen, the windows' titles, and the programs that use the system's font. It replaces Inter and
   Fraunces. It has nine weights, an italic, Greek, Cyrillic, Hebrew and Arabic, and a drawing for small text and another for large. The font you chose for Terminal and code does not change; Grassfield
   Mono is there if you want it, in Settings (Q-176, ADR-0121).
 - **Grassfield Glyphs, the symbols drawn with it**, replace the former ones in the menu bar, the apps and the panels. Each has a drawing of its own for each size, so it is sharp when small. The app icons do
   not change (Q-177, ADR-0122).
+- **At 125 %, no menu cuts its longest line** ("Verrouil… l'écran"), and the names in Files' sidebar have even letters. In Help, every topic's name is whole.
+- **Quitting an app that has several windows asks first**: how many will close, and their names, from Super+Q, the app's menu, the Dock's and the switcher. Return quits, Esc cancels, and a window
+  alone closes at once (Q-188, R-7.8, by euxarist).
+
+## 1.0.0-rc21 (release candidate, 2026-12-30)
+
+What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-170, Q-171, Q-173 and Q-174, and the last corrections of the usage audit and of its security review.
+
 - **Closing the lid is yours to choose.** Settings › Battery › When the lid is closed: sleep, or stay on, on battery and on the power adapter apart. The screen locks in every case, unless an external
   display is connected. Until you choose, the computer does what it did, and the page says what that is (Q-170, R-6.14.13).
 - **Phone**, an app to dial a number: with its keys or the keyboard, or a contact by their name, and your phone places the call. The call is in the menu bar, as every other. It shows among the apps
@@ -53,7 +59,6 @@ What the owner asked for the 1.0, exceptions to "no new feature" (Q-163), by Q-1
 - **Ask** sends nothing before the text it shows has been there for a moment: a Return pressed while a file was still being read does nothing. A question about a picture names the model that reads it.
 - **Backups** say when the recovery sheet may not open a place, before that place is removed too, and tell more of the sheets that were changed by hand, so as not to write
   over them.
-- **At 125 %, no menu cuts its longest line** ("Verrouil… l'écran"), and the names in Files' sidebar have even letters. In Help, every topic's name is whole.
 - **Agent Usage no longer holds the menu bar back**: the agents' programs that it asks for their limits run beside the shell, and what they take is not counted as the shell's (by euxarist).
 
 ## 1.0.0-rc20 (release candidate, 2026-12-29)

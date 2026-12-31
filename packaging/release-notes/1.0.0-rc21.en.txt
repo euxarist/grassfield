@@ -1,7 +1,6 @@
 Your Day: events, tasks and weather in short, at the top of the Feed.
 Profiles for work, development, meetings or home change the desktop at once.
 Passwords, a new app, and passkeys for your browsers, kept on this computer.
-Grassfield has its own typeface, Grassfield Sans, and its own symbols.
 Use your phone as a camera or a scanner, and a TV as a wireless display.
 Agenda reads your calendars; widgets let you tick tasks and open a day.
 Phone, a new app: type a number or a name, and your phone calls.

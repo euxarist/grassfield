@@ -9062,6 +9062,13 @@
         <source>Commands are still running in terminals: %1. They will be stopped.</source>
         <translation>Des commandes tournent encore dans des terminaux&#xa0;:&#xa0;%1. Elles seront arrêtées.</translation>
     </message>
+    <message numerus="yes">
+        <source>and %n more</source>
+        <translation>
+            <numerusform>et %n autre</numerusform>
+            <numerusform>et %n autres</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Cancel</source>
         <translation>Annuler</translation>
@@ -28856,6 +28863,21 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Development session: Sleep is disabled here so it cannot suspend your real computer.</source>
         <translation>Session de développement&#xa0;: la mise en veille est désactivée ici pour ne pas toucher à votre vrai ordinateur.</translation>
+    </message>
+    <message>
+        <source>Quit “%1”?</source>
+        <translation>Quitter «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Its %n windows will close.</source>
+        <translation>
+            <numerusform>Sa fenêtre va se fermer.</numerusform>
+            <numerusform>Ses %n fenêtres vont se fermer.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Quit</source>
+        <translation>Quitter</translation>
     </message>
     <message>
         <source>Restart</source>

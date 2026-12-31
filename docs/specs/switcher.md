@@ -7,7 +7,8 @@ keyboard has Command (ADR-0002). The form is Grassfield's own (UI audit of 2026-
 
 - **SW1** SUPER+TAB opens a session on the next app, SUPER+SHIFT+TAB on the least recently used one. Inside a session Tab
   (and its key repeat), Shift+Tab, Right and Left move the selection (wrapping); Q quits the selected app (asks every
-  window to close through the Dock's Quit path, never a kill); H hides it (Compositor.hide, as the Dock); Esc cancels.
+  window to close through the Dock's Quit path, never a kill; an app with several windows asks first, and the switcher closes for
+  the question, menubar.md); H hides it (Compositor.hide, as the Dock); Esc cancels.
 - **SW2** Apps are the Dock's identity (`DockModel.merge` with no pins: app id resolved to a desktop entry, case
   insensitive), one tile per app, **most recently used first**. The first selection is the second app (the previous one)
   when the most recent app is the focused one; with nothing focused (empty desktop, only the shell's surfaces) it is the

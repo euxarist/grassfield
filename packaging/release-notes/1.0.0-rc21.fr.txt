@@ -1,7 +1,6 @@
 Le point du jour : agenda, tâches et météo en bref, en haut du Fil.
 Travail, Développement, Réunion, Personnel : un profil adapte tout le bureau.
 Mots de passe, une nouvelle app, et des clés d’accès pour vos navigateurs.
-Grassfield a sa propre police, Grassfield Sans, et ses propres symboles.
 Le téléphone sert de caméra ou de scanner, la télévision d’écran sans fil.
 Agenda lit vos calendriers ; cochez vos tâches et ouvrez un jour, au bureau.
 Téléphone, une nouvelle app : tapez un numéro ou un nom, le téléphone appelle.

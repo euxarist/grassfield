@@ -41,6 +41,7 @@
 - **Décisions du propriétaire du 30 décembre 2026 (§ 13, Q-170, Q-171 et Q-173)** : ce que fait le capot fermé, au choix de la personne (§ 6.14, R-6.14.13) ; la vitesse de charge en watts (§ 6.14, R-6.14.14) ; une app Téléphone, avec un clavier pour composer un numéro (§ 6.16, R-6.16.11).
 - **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-174)** : ses neuf idées entrent dans la même candidate que le capot, l'app Téléphone et la vitesse de charge. Chaque idée ajoute ses règles ici avec son code.
 - **Décision du propriétaire du 30 décembre 2026 (§ 13, Q-175)** : les codes à usage unique dans l'app Mots de passe, dans la rc22.
+- **Décision du propriétaire du 31 décembre 2026 (§ 13, Q-188)** : quitter une app qui a plusieurs fenêtres le demande d'abord (§ 7, R-7.8), avant la 1.0.
 - **30 décembre 2026** : les clés d'accès dans les navigateurs (§ 6.21, ADR-0117), une des neuf idées de Q-174.
 - **30 décembre 2026** : les mots de passe d'un appareil à l'autre, par un fichier KeePass que la personne choisit (§ 6.20, R-6.20.7, ADR-0120), demandés avec Q-174.
 - **Décisions du propriétaire du 30 décembre 2026 (§ 13, Q-176 et Q-177)** : Grassfield a sa propre police, **Grassfield Sans**, pour tout le système (§ 4.6, § 5.3, ADR-0121), et ses propres symboles, **Grassfield Glyphs** (§ 4.9, ADR-0122). Elles remplacent Fraunces, Inter et les anciens symboles partout où ce document les nommait.
@@ -604,6 +605,7 @@ Décisions Q-131 à Q-139, ADR-0103.
   - la Vue d'ensemble s'ouvre en 300 ms environ : la rangée des bureaux descend, les fenêtres glissent l'une après l'autre (décalage de 70 ms) et la bande des réduites monte ;
   - les menus sont instantanés : dessinés et utilisables dès la première image, ils poussent depuis leur titre (décision Q-54) ;
   - les panneaux et Le Fil entrent par leur bord en 650 ms, avec un léger dépassement.
+- **R-7.8** **Une seule touche ne ferme pas plusieurs fenêtres sans le dire.** Quitter une app qui en a plusieurs le demande d'abord, avec leur nombre et leurs noms, d'où que vienne l'ordre : Super+Q, le menu de l'app, celui du Dock ou le sélecteur d'apps. Retour quitte, Échap annule. Une fenêtre seule se ferme tout de suite (Q-188).
 
 ---
 
@@ -913,6 +915,7 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-175 | 30 déc. | Les codes à usage unique | **Dans l'app Mots de passe, dans la rc22** : elle donne aussi les codes à six chiffres que les sites demandent après le mot de passe. Demande du propriétaire, huitième exception à Q-163. Les règles s'ajoutent au § 6.20 avec le code. |
 | Q-176 | 30 déc. | Une police à Grassfield | **Grassfield Sans, pour tout le système**, à la place d'Inter pour le texte et de Fraunces pour les titres ; Grassfield Mono est installée avec elle (R-4.6.1, § 5.3, ADR-0121). Demande du propriétaire pour la prochaine version candidate, neuvième exception à Q-163. Remplace Q-2 et Q-9, et le nom en Fraunces du kit de marque (Q-106). Licence OFL 1.1, confirmée par le propriétaire le 31 décembre. |
 | Q-177 | 30 déc. | Des symboles à Grassfield | **Grassfield Glyphs, dans toute l'interface**, à la place des anciens symboles (R-4.9.2, ADR-0122). Demande du propriétaire pour la même version, dixième exception à Q-163. Les noms ne changent pas ; les icônes d'app et la capsule non plus. Licence CC-BY-SA-4.0, celle des autres dessins de Grassfield, confirmée avec la précédente. |
+| Q-188 | 31 déc. | Quitter une app qui a plusieurs fenêtres | **Une question d'abord**, et dans la 1.0 : proposée et écrite par euxarist (demande de fusion n° 294), acceptée par le propriétaire si tout est vérifié. Exception à Q-163 (R-7.8, ADR-0098, modification du 30 décembre). Une app qui prévient déjà peut demander une seconde fois : Grassfield ne peut pas le savoir. |
 
 Toutes les questions de direction sont tranchées.
 

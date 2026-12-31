@@ -187,7 +187,8 @@ Singleton {
             Compositor.showAll();
             break;
         case "quit":
-            Compositor.toplevelsFor(appId).forEach(t => Compositor.close(t));
+            if (Power.quitApp(Compositor.toplevelsFor(appId), Popups.screenName))
+                return; // the question took this menu's place
             break;
         case "newWindow":
             if (entry) {
