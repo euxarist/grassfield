@@ -70,8 +70,9 @@ A request goes: browser → `/dev/hidrawN` → kernel → broker → `grassfield
 ### The Vault
 - PK19. One item for each passkey: schema `org.grassfield.Passkey`; attributes `rpId`, `credential`, `user` (base64url); label "site (account)". The secret is one line: the private key (PKCS#8, base64url), a
   point, then in base64url the JSON with the site, the identifiers, the names, the person's own name for it and the date. No other sign is in it: a Vault without a password (Omarchy's own) is a text
-  file, which gnome-keyring refuses whole at the next login when a secret has a line break, and where it reads "\" as an escape. The form before 1.0.0-rc22, two lines, is read still. A secret that
-  does not read so is no passkey.
+  file, which gnome-keyring refuses whole at the next login when a secret has a line break, and where it reads "\" as an escape. A secret that does not read so is no passkey.
+  The form before 1.0.0-rc22, two lines, is read still, and written again in the form of now. In a Vault without a password it leaves a file that does not open: at its start the service puts these
+  passkeys on one line in the files of `~/.local/share/keyrings` that are text, and changes nothing else there. The Vault then opens at the next login.
 - PK20. A sign-in, or a creation whose passkey is here, may ask to unlock the Vault: in its turn (PK17), in an open session (PK16), and never while another call to the Vault may still have its prompt
   on the screen, even one of a request that is over. A list never asks. A call to the Vault is never cancelled: the answer that comes too late is dropped, and a passkey that was saved too late is
   removed. When the Secret Service goes, its prompt goes too, and the next request may ask again.

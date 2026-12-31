@@ -12,7 +12,7 @@ set(CMAKE_AUTOMOC ON)
 find_package(Qt6 REQUIRED COMPONENTS Core DBus)
 
 add_executable(grassfield-secrets-handover src/main.cpp src/handover.cpp src/handover.h src/peer.cpp src/peer.h src/logic.h)
-target_include_directories(grassfield-secrets-handover PRIVATE src ../../ui/i18n)
+target_include_directories(grassfield-secrets-handover PRIVATE src .. ../../ui/i18n)
 target_link_libraries(grassfield-secrets-handover PRIVATE Qt6::Core Qt6::DBus)
 
 # Run by its user unit, never by the user: /usr/lib/grassfield, not bin.

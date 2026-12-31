@@ -6,9 +6,11 @@
 
 #include <gtest/gtest.h>
 
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QTemporaryDir>
 
 #include <algorithm>
 #include <cctype>
@@ -124,6 +126,44 @@ TEST(Vault, LeavesNoCopyOfTheKeyInMemoryThatIsGivenBack)
         EXPECT_EQ(copies(wanted, [&] { back.reset(); }), 0);
     }
 #endif
+}
+
+// The file that a passkey of before 1.0.0-rc22 made unreadable, as gnome-keyring 51.1 wrote it: nothing else in it changes.
+TEST(VaultText, AFormerPasskeyInAFileIsPutOnOneLine)
+{
+    QTemporaryDir folder;
+    const auto write = [&](const char *name, const QByteArray &text) {
+        QFile file(folder.filePath(QLatin1String(name)));
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write(text);
+        file.setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+    };
+    const auto read = [&](const char *name) {
+        QFile file(folder.filePath(QLatin1String(name)));
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+    };
+    const QByteArray now = vault::pack(item()), key = now.first(now.indexOf('.'));
+    const QByteArray former = key + '\n' + QByteArray::fromBase64(now.sliced(key.size() + 1), QByteArray::Base64UrlEncoding);
+    const auto file = [](const QByteArray &first, const QByteArray &second) {
+        return "[keyring]\ndisplay-name=Default keyring\n\n[1]\nitem-type=0\nsecret=" + first + "\nmtime=1\n\n[2]\nsecret=pass\\\\word\n\n[3]\nsecret=" + second + "\nmtime=2\n\n[3:attribute0]\nname=a\n";
+    };
+    write("Default_keyring.keyring", file(former, former));
+    write("other.keyring", file("two\n{\"lines\":1}", "YWJj"));
+    write("login.keyring", "GnomeKeyring\n\r" + former);
+    write("notes.txt", file(former, former));
+    ASSERT_TRUE(QFile::link(folder.filePath(QStringLiteral("notes.txt")), folder.filePath(QStringLiteral("link.keyring"))));
+
+    EXPECT_EQ(vault::mend(folder.path()), 2);
+    EXPECT_EQ(read("Default_keyring.keyring"), file(now, now));
+    EXPECT_EQ(QFile::permissions(folder.filePath(QStringLiteral("Default_keyring.keyring"))) & (QFile::ReadGroup | QFile::ReadOther | QFile::WriteGroup | QFile::WriteOther), QFile::Permissions());
+    EXPECT_EQ(read("other.keyring"), file("two\n{\"lines\":1}", "YWJj")) << "another program's";
+    EXPECT_EQ(read("login.keyring"), "GnomeKeyring\n\r" + former) << "one with a password";
+    EXPECT_EQ(read("notes.txt"), file(former, former));
+    // Once is enough; and what is cut short stays as it is.
+    EXPECT_EQ(vault::mend(folder.path()), 0);
+    write("cut.keyring", "[keyring]\n\n[1]\nsecret=" + former);
+    EXPECT_EQ(vault::mend(folder.path()), 0);
+    EXPECT_EQ(vault::mend(folder.filePath(QStringLiteral("none"))), 0);
 }
 
 TEST(Vault, WhatIsNotOursIsNoPasskey)

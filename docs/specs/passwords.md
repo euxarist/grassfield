@@ -120,8 +120,10 @@ The code of six digits that a site asks for after the password (TOTP, RFC 6238; 
 ## A Vault without a password
 
 Omarchy's own keyring has none, and gnome-keyring keeps such a one as a text file. From one login to the next it changes a password that holds a `\` (an escape in that file) or starts with a space, and a secret with a line break makes it
-refuse the whole file. So with such a Vault a new password, an edit and an import refuse these passwords, and say why (`SecretVault::plain`, `survives`); a line break is refused in every Vault. What the other apps write there has none of
-these signs (`apps/vaulttext.h` for Agenda and Backups; `docs/specs/passkeys.md` PK19). A password that a browser saves, or that comes from the file for the other devices, is not looked at: with a `\` in it, it is wrong after the next login.
+refuse the whole file. So with such a Vault a new password, an edit and an import refuse these passwords, and say why (`SecretVault::plain`, `survives`); a line break is refused in every Vault. What the other programs of
+Grassfield write there has none of these signs: `apps/vaulttext.h` for Agenda, Backups and the password of the file for the other devices, and `docs/specs/passkeys.md` PK19. The two that keep a secret as they got it leave out one that such a
+Vault would change: a share's password stays in the session's memory only (`docs/specs/system-dialogs.md` SC9c), and what comes from KWallet stays there (SC10). A password that a browser saves, or that comes from the file for the other devices,
+is not looked at: with a `\` in it, it is wrong after the next login.
 
 ## Import and export
 

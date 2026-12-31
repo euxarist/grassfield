@@ -132,6 +132,7 @@ Files (the menu of a file, and File), Preview, Terminal and Memos (Edit) have **
 **A command he wrote.** Over a terminal, the model of this computer is told so by a fixed instruction (`LocalModel.js` BRIEF_TERMINAL), and what it says to type stands apart: Copy the Command, Paste the Command.
 - **José never runs it.** It is pasted without its last line break, so Return stays the person's. Copy comes first, so it is the button of Return: pasted by a Return, a second one would run a command nobody read. And
   nothing is pasted, there or elsewhere, before the answer has been there for `panel.alertArmMs`; the wait starts again when the first button changes, as the voice ends.
+- Paste is dimmed when the window it would go to has closed since the answer, or when there is none.
 - Over a terminal, only one line without any control character can be pasted, a command as well as a whole answer: a terminal runs each line it is given. The rest can be copied.
   The window that counts is the one the panel is open over when Paste is pressed, not the one the question was asked over: an answer of several lines is then copied, and the panel says why it was not pasted.
 - What does not show (marks of direction, empty signs) is taken out of an answer: what is read is what is pasted. What is left of such signs, for a script or an emoji needs some, keeps a line from being pasted in a terminal (`Jose.oneLine`). The reasoning a model writes into its answer is left out of it before anything is made of it

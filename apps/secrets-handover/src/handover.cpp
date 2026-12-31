@@ -2,6 +2,7 @@
 
 #include "logic.h"
 #include "peer.h"
+#include "vaulttext.h"
 
 #include <QCoreApplication>
 #include <QDBusArgument>
@@ -261,6 +262,7 @@ QString Handover::move()
     const QDBusObjectPath writeSession = openSession(keychain);
     bool failed = readSession.path() == kNoObject || writeSession.path() == kNoObject;
     bool refused = false;
+    const bool text = grassfield::apps::vaultIsText();
     for (const Candidate &candidate : toMove) {
         if (failed || refused)
             break;
@@ -275,8 +277,10 @@ QString Handover::move()
             break;
         }
         auto secret = unwrap<SecretValue>(read.arguments().constFirst());
-        if (secret.value.isEmpty()) {
-            // Nothing to hand over, and a copy made now would never be replaced later: left in KWallet.
+        if (secret.value.isEmpty() || (text && !grassfield::apps::keptByText(secret.value))) {
+            // Nothing to hand over, or what a keychain without a password would give back changed at the next login (its text file would even be refused whole for a
+            // line break); and a copy made now would never be replaced later: left in KWallet.
+            secret.value.fill('\0');
             ++m_skipped;
             continue;
         }

@@ -1,6 +1,7 @@
 #include "sync.h"
 
 #include "kdbxentries.h"
+#include "vaulttext.h"
 
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -483,7 +484,7 @@ void Sync::keep(const QString &path, const QByteArray &password, Done done)
         // A Vault that does not hold the file's password is not the one that the pairs are of: it was made again, and its items are others.
         const bool known = result == Result::Ok && !contents.items.isEmpty();
         // The label is what a program that shows keyrings says; "" would be refused.
-        m_vault->add(QStringLiteral("Grassfield Passwords: the file shared between devices"), filePasswordAttributes(), *held, [this, path, known, done](Result result) {
+        m_vault->add(QStringLiteral("Grassfield Passwords: the file shared between devices"), filePasswordAttributes(), grassfield::apps::toVault(*held), [this, path, known, done](Result result) {
             if (result != Result::Ok) {
                 done(result == Result::Locked ? Problem::VaultLocked : Problem::Vault);
                 return;
@@ -728,7 +729,9 @@ void Sync::unseal(const std::shared_ptr<Run> &run)
             return;
         }
         m_vault->secret(contents.items.constFirst().id, [this, run](Result result, QByteArray secret) {
-            run->password = QByteArray(secret.constData(), secret.size());
+            QByteArray text = grassfield::apps::fromVault(secret);
+            run->password = QByteArray(text.constData(), text.size());
+            wipe(text);
             wipe(secret);
             if (over(run))
                 return;

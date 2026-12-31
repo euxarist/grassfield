@@ -104,9 +104,10 @@ bool write(const QString &destination, const QString &name, const Secret &secret
     }
     GError *error = nullptr;
     // (in JSON a quote or a "\\" of a password is escaped)
-    QByteArray packed = apps::toVault(pack(secret));
+    QByteArray given = pack(secret), packed = apps::toVault(given);
     const bool ok = secret_password_store_sync(schema(), SECRET_COLLECTION_DEFAULT, QStringLiteral("Grassfield Backups: %1").arg(name).toUtf8().constData(),
                                                packed.constData(), nullptr, &error, "destination", destination.toUtf8().constData(), nullptr);
+    given.fill('\0');
     packed.fill('\0');
     report("save the key", error);
     return ok && !error;

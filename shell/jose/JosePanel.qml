@@ -303,6 +303,8 @@ FocusScope {
                     text: entry === null ? "" : Jose.copied && entry.id === Jose.copiedBy ? qsTr("Copied") : entry.text
                     // What Return presses while nothing is typed.
                     primary: index === 0 && !Jose.waiting && field.text.trim() === ""
+                    // Where it would go may have closed since the answer.
+                    enabled: Clipboard.pasteReady || entry === null || (entry.id !== "paste" && entry.id !== "pasteCommand")
                     onClicked: if (entry !== null)
                         Jose.run(entry.id)
                 }

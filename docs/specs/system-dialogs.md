@@ -827,14 +827,16 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   calls answered meanwhile). A call that may hold one of gnome-keyring's unlock prompts is never cancelled while that
   Secret Service runs (gnome-keyring 51.1 aborts when an unlock prompt waiting behind another is dismissed); a store holds
   one of 8 places for at most 120 s; the stores and searches sent to a Secret Service that leaves the bus end at once
-  (ADR-0035 9-50).
+  (ADR-0035 9-50). A password that a keyring without a password would change (`apps/vaulttext.h`, `docs/specs/passwords.md`)
+  is not stored: it stays in the session's cache, as when the store fails.
 - SC10 the Secret Service handover (ADR-0035 D-12, owner decision Q17-b, step 2c; `grassfield-secrets-handover`, a user unit
   the session starts before the shell). Nothing for the user to do. At the session's start a ksecretd left over from an
   earlier session that still holds `org.freedesktop.secrets` is made to quit, so apps opened from the Dock find the keychain;
   the shell waits for that at most 10 s. Once per user, everything KWallet holds is copied into the keychain: the passwords
   that libsecret clients (Chromium, git helpers) saved while it held that name, and KWallet's own entries, which QtKeychain
   apps now look up in the keychain (ADR-0035 decision 2c-10); never over an item the keychain already holds (of two items
-  with the same attributes, the most recently changed; never an empty value). KWallet keeps its copies. A user whose own
+  with the same attributes, the most recently changed; never an empty value, nor, when the keychain has no password, one
+  that its text file would change: `apps/vaulttext.h`, `docs/specs/passwords.md`). KWallet keeps its copies. A user whose own
   `kwalletrc` gives the Secret Service back to KWallet is left alone. KWallet asks for its password only when something must
   move and the wallet is locked (its own dialog, K2), the keychain only when it is locked or does not exist yet, and the
   handover asks at most once, ever (decision 2c-9). The notices name the Vault (design-system section 13; the UI audit of
@@ -1133,7 +1135,7 @@ Rules (fail closed: no answer is ever invented):
 - A-SC9 (L0) the handover against fakes on a private bus (`tests/integration/secrets_handover.sh`): the items move once and
   an item the keychain holds is kept; KWallet's own entries (stored as kwalletd 6.29 stores them) move too, and so does an
   older entry KWallet lists only once open; nothing is final from a locked listing that lists nothing; an empty value is
-  not copied; a refused or unanswered question creates nothing, ends the handover for good with its notice, and the next
+  not copied, nor one with a line break into a keychain without a password; a refused or unanswered question creates nothing, ends the handover for good with its notice, and the next
   login asks nothing; a missing default keychain is created; a leftover ksecretd quits, or gets SIGTERM, before readiness;
   a holder that is another program, or a Secret Service that is not gnome-keyring, is left alone and nothing is read or
   written; both notices in English and French; of two items with the same attributes only the newest moves; the user's own

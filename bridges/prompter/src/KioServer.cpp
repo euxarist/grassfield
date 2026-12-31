@@ -2,6 +2,7 @@
 
 #include "Log.h"
 #include "Text.h"
+#include "vaulttext.h"
 
 #include <gio/gunixfdlist.h>
 #include <libsecret/secret.h>
@@ -1069,6 +1070,11 @@ namespace gf::prompter {
         if (key.isEmpty() || info.password.empty())
             return false;
         const QString scheme = flatten(info.parsed.scheme(), 16);
+        // A keyring without a password is a text file: it would give this one back changed at the next login, or be refused whole for a line break.
+        if (!grassfield::apps::keptByText(QByteArrayView(info.password.data(), static_cast<qsizetype>(info.password.size()))) && grassfield::apps::vaultIsText()) {
+            log(QStringLiteral("a password (%1) is not remembered: a keyring without a password would change it").arg(scheme));
+            return false;
+        }
         if (m_storesInFlight >= kStoresInFlight || m_stores.size() >= kStoresAlive) {
             log(QStringLiteral("a password (%1) to remember was dropped: %2 stores hold a place, %3 are alive (at most %4 and %5)")
                     .arg(scheme)

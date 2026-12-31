@@ -298,6 +298,14 @@ WALLET=yes KWALLET="--locked --old-entry" KEYCHAIN="" LEFTOVER=none run oldentry
 desc="7 an entry of an older KWallet, listed only once the wallet is open, moves too [$(created oldentry)]"
 check bash -c '[[ $1 == "kwallet-chromium-key kwallet-legacy kwallet-old-entry" ]] && grep -qx "grassfield-secrets-handover: moved moved=3 kept=1 skipped=0" "$2/out"' _ "$(created oldentry)" "$tmp/oldentry"
 
+mkdir -p "$tmp/textkeychain/data/keyrings"; printf '[keyring]\ndisplay-name=Login\n' >"$tmp/textkeychain/data/keyrings/login.keyring"
+WALLET=yes KWALLET="--locked --only-legacy --two-lines" KEYCHAIN="" LEFTOVER=none run textkeychain
+desc="7 a keychain without a password is a text file: what it would change stays in KWallet, and is counted [$(cat "$tmp/textkeychain/out")]"
+check bash -c '[[ $1 == kwallet-legacy ]] && grep -qx "grassfield-secrets-handover: moved moved=1 kept=0 skipped=1" "$2/out"' _ "$(created textkeychain)" "$tmp/textkeychain"
+WALLET=yes KWALLET="--locked --only-legacy --two-lines" KEYCHAIN="" LEFTOVER=none run lockedkeychain
+desc="7 ... one with a password takes it [$(cat "$tmp/lockedkeychain/out")]"
+check grep -qx "grassfield-secrets-handover: moved moved=2 kept=0 skipped=0" "$tmp/lockedkeychain/out"
+
 # 8 --------------------------------------------------------------------------------------------------------------------
 WALLET=yes KWALLET="--empty-value" KEYCHAIN="" LEFTOVER=none run emptyvalue
 desc="8 an item whose value is empty is never copied (a bad copy would never be replaced) [$(created emptyvalue); $(cat "$tmp/emptyvalue/out")]"

@@ -4,8 +4,11 @@
 #include "vaulttext.h"
 
 #include <QCoreApplication>
+#include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QHash>
+#include <QTemporaryDir>
 
 #include <gtest/gtest.h>
 
@@ -197,6 +200,34 @@ TEST(VaultText, NothingInItIsReadAsAnythingElse)
         EXPECT_EQ(toVault(secret), secret);
         EXPECT_EQ(fromVault(secret), secret);
     }
+}
+
+TEST(VaultText, ItsFilesSayWhetherTheVaultHasAPassword)
+{
+    using namespace grassfield::apps;
+    QTemporaryDir folder;
+    const QByteArray before = qgetenv("XDG_DATA_HOME");
+    qputenv("XDG_DATA_HOME", QFile::encodeName(folder.path()));
+    ASSERT_TRUE(QDir(folder.path()).mkdir(s("keyrings")));
+    const auto write = [&](const char *name, const QByteArray &text) {
+        QFile file(folder.filePath(s("keyrings/") + QLatin1String(name)));
+        ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+        file.write(text);
+    };
+    EXPECT_FALSE(vaultIsText()) << "none yet";
+    write("login.keyring", "# a word\n\n[keyring]\n");
+    EXPECT_TRUE(vaultIsText());
+    write("default", "\n");
+    EXPECT_TRUE(vaultIsText());
+    write("default", "Default_keyring\n");
+    EXPECT_FALSE(vaultIsText()) << "its file is not there";
+    write("Default_keyring.keyring", QByteArray("GnomeKeyring\n\r\0\n", 16));
+    EXPECT_FALSE(vaultIsText());
+    write("Default_keyring.keyring", "[keyring]\ndisplay-name=a\n");
+    EXPECT_TRUE(vaultIsText());
+    write("default", "../keyrings/login");
+    EXPECT_FALSE(vaultIsText());
+    before.isNull() ? qunsetenv("XDG_DATA_HOME") : qputenv("XDG_DATA_HOME", before);
 }
 
 TEST_F(RealVault, OneWithAPasswordIsNoTextFile)

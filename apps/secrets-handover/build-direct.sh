@@ -38,7 +38,7 @@ gen=$(mktemp -d)
 trap 'rm -rf "$gen"' EXIT
 "$moc" "$here/src/handover.h" -o "$gen/moc_handover.cpp"
 # shellcheck disable=SC2046
-g++ "${cxxflags[@]}" -I"$here/src" -I"$root/ui/i18n" $(pkg-config --cflags Qt6Core Qt6DBus) \
+g++ "${cxxflags[@]}" -I"$here/src" -I"$here/.." -I"$root/ui/i18n" $(pkg-config --cflags Qt6Core Qt6DBus) \
   "$here/src/main.cpp" "$here/src/handover.cpp" "$here/src/peer.cpp" "$gen/moc_handover.cpp" \
   $(pkg-config --libs Qt6Core Qt6DBus) -o "$out/grassfield-secrets-handover$suffix"
 echo "built $out/grassfield-secrets-handover$suffix"

@@ -99,6 +99,16 @@ ShellRoot {
             root.check("what goes along is said: " + root.visibleText("joseWhere"), root.visibleText("joseWhere") === "On this computer, with llama3.2:3b. 2 earlier questions and their answers go with this one");
             root.check("a new conversation can start", root.named("joseNew", null).visible);
         }},
+        {name: "paste", set: () => {
+            Clipboard.watchTarget("0xabc");
+            Jose.last = root.exchange({actions: [{id: "copy", text: "Copy"}, {id: "paste", text: "Paste"}]});
+        }, look: () => {
+            root.check("Paste has a window to go to", root.named("joseButton1", null).enabled);
+            Clipboard.pasteTargetClosed = true;
+            root.check("which closed: Paste waits, Copy does not", !root.named("joseButton1", null).enabled && root.named("joseButton0", null).enabled);
+            Clipboard.watchTarget("");
+            Jose.last = Jose.past[0];
+        }},
         {name: "given", set: () => {
             Jose.given = {kind: "given", text: root.long, name: "Selected text", words: 252, start: "A lake is a large body of still water with land around it. Rain, rivers and…"};
         }, look: () => {

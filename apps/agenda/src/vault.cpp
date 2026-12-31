@@ -90,9 +90,10 @@ bool write(const QString &account, const QString &name, const QString &secret)
         return writeTestFile(o);
     }
     GError *error = nullptr;
-    QByteArray bytes = apps::toVault(secret.toUtf8());
+    QByteArray given = secret.toUtf8(), bytes = apps::toVault(given);
     const bool ok = secret_password_store_sync(schema(), SECRET_COLLECTION_DEFAULT, QStringLiteral("Grassfield Agenda: %1").arg(name).toUtf8().constData(),
                                                bytes.constData(), nullptr, &error, "account", account.toUtf8().constData(), nullptr);
+    given.fill('\0');
     bytes.fill('\0');
     return !failed("save the account", error) && ok;
 }
