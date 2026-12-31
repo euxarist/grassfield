@@ -833,14 +833,16 @@ TEST_F(CodesTest, AnImportBringsTheCodesToo)
                "Plain,https://plain.example,zoe,z-Secret-5,\n"
                "Steam,https://steam.example,zoe,z-Secret-6,steam://GEZDGNBVGY3TQOJQ\n"
                "Bank,,zoe,,GEZDGNBVGY3TQOJQ\n" // an account that stands alone
-               "Forge,,ana@example.org,,GEZDGNBVGY3TQOJQ\n"); // one that is there
+               "Forge,,ana@example.org,,GEZDGNBVGY3TQOJQ\n" // one that is there
+               "Phone,androidapp://com.example.phone,zoe,z-Secret-7,GEZDGNBVGY3TQOJQ\n"); // a password without a website, and a code
     file.close();
     QList<QList<int>> planned, imported;
     QObject::connect(app.get(), &PasswordsApp::planned, [&](int added, int changed, int skipped, int codes) { planned.append({added, changed, skipped, codes}); });
     QObject::connect(app.get(), &PasswordsApp::imported, [&](int added, int changed, int left, int codes) { imported.append({added, changed, left, codes}); });
     app->readFile(QUrl::fromLocalFile(file.fileName()));
     answer(Answer::Granted);
-    EXPECT_EQ(planned, (QList<QList<int>>{{3, 0, 2, 3}}));
+    EXPECT_EQ(planned, (QList<QList<int>>{{3, 0, 2, 4}}));
+    EXPECT_EQ(app->passwordsLeft(), 1);
     QStringList rows;
     for (int i = 0; i < app->plan()->count(); ++i) {
         const QVariantMap row = app->plan()->at(i);
@@ -848,7 +850,7 @@ TEST_F(CodesTest, AnImportBringsTheCodesToo)
         for (const QVariant &value : row)
             EXPECT_FALSE(value.toString().contains(s("GEZD")) || value.toString().contains(s("secret=")));
     }
-    EXPECT_EQ(rows, (QStringList{s("https://new.example added added"), s("https://plain.example added "), s("https://steam.example added other"), s("https://shop.example same added"), s("Bank none added"),
+    EXPECT_EQ(rows, (QStringList{s("https://new.example added added"), s("https://plain.example added "), s("https://steam.example added other"), s("https://shop.example same added"), s("Bank none added"), s("Phone left added"),
                                  s("https://mail.example same there"), s("Forge none there")}));
     vault.log.clear();
     // One that is added in the window, or by another program, meanwhile: it stays.
@@ -856,13 +858,16 @@ TEST_F(CodesTest, AnImportBringsTheCodesToo)
     app->applyPlan();
     settle();
     settle();
-    EXPECT_EQ(imported, (QList<QList<int>>{{3, 0, 1, 2}}));
+    EXPECT_EQ(imported, (QList<QList<int>>{{3, 0, 1, 3}}));
+    EXPECT_EQ(app->passwordsLeft(), 1) << "the question about the Trash says it again";
     EXPECT_EQ(at(codeAttributes({}, s("https://new.example"), s("zoe"))), "otpauth://totp/new.example:zoe?secret=GEZDGNBVGY3TQOJQ&issuer=new.example");
     EXPECT_EQ(at(codeAttributes({}, s("https://shop.example"), s("ana"))), "otpauth://totp/shop.example:ana?secret=GEZDGNBVGY3TQOJQ&issuer=shop.example");
     EXPECT_EQ(at(codeAttributes(s("Bank"), s("zoe"))), "otpauth://totp/?secret=JBSWY3DPEHPK3PXPJBSWY3DP");
     EXPECT_EQ(at(codeAttributes({}, s("https://mail.example"), s("ana"))), kKept);
     EXPECT_EQ(vault.log.filter(s("set ")).size(), 0);
-    EXPECT_EQ(codes->count(), 5);
+    EXPECT_EQ(codes->count(), 6);
+    app->dropPlan();
+    EXPECT_EQ(app->passwordsLeft(), 0);
     EXPECT_EQ(confirmation.asked, 1);
 }
 

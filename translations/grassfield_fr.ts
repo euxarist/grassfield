@@ -21518,6 +21518,17 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         </translation>
     </message>
     <message>
+        <source>1 password of the file is not kept.</source>
+        <translation>1 mot de passe du fichier n’est pas gardé.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n passwords of the file are not kept.</source>
+        <translation>
+            <numerusform>%n mot de passe du fichier n’est pas gardé.</numerusform>
+            <numerusform>%n mots de passe du fichier ne sont pas gardés.</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>Import</source>
         <translation>Importer</translation>
     </message>
@@ -21550,8 +21561,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Déjà présent</translation>
     </message>
     <message>
+        <source>Password left out</source>
+        <translation>Mot de passe laissé de côté</translation>
+    </message>
+    <message>
         <source>Twice in the file</source>
         <translation>En double dans le fichier</translation>
+    </message>
+    <message>
+        <source>Left out: another line has this account</source>
+        <translation>Laissé de côté&#xa0;: une autre ligne a ce compte</translation>
+    </message>
+    <message>
+        <source>Left out: another key has this name</source>
+        <translation>Laissée de côté&#xa0;: une autre clé porte ce nom</translation>
     </message>
     <message>
         <source>User name cannot be kept</source>
@@ -25012,6 +25035,17 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Move to Trash</source>
         <translation>Mettre à la corbeille</translation>
+    </message>
+    <message>
+        <source>1 password of the file was not kept: look for it in the file before you delete it.</source>
+        <translation>1 mot de passe du fichier n’a pas été gardé&#xa0;: cherchez-le dans le fichier avant de le supprimer.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n passwords of the file were not kept: look for them in the file before you delete it.</source>
+        <translation>
+            <numerusform>%n mot de passe du fichier n’a pas été gardé&#xa0;: cherchez-le dans le fichier avant de le supprimer.</numerusform>
+            <numerusform>%n mots de passe du fichier n’ont pas été gardés&#xa0;: cherchez-les dans le fichier avant de le supprimer.</numerusform>
+        </translation>
     </message>
     <message>
         <source>Keep the File</source>

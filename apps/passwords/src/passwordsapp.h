@@ -55,8 +55,10 @@ class PasswordsApp : public AppearanceSettings
     Q_PROPERTY(bool onlyFlagged READ onlyFlagged WRITE setOnlyFlagged NOTIFY changed)
     // What the person is to know of a plan: the export code of another app is one of several.
     Q_PROPERTY(QString planNote READ planNote NOTIFY changed)
-    // What an import would do: rows {key, site, user, what, code}. `what`: "added", "changed", "none" (the line only has a code), or why it is skipped (csv.h, or
-    // "same"). `code`: "added", "there" (the account has one, which stays), "other" (one that cannot be kept), or "".
+    // How many passwords of the file the import leaves out: said before it, and again before the file goes to the Trash.
+    Q_PROPERTY(int passwordsLeft READ passwordsLeft NOTIFY changed)
+    // What an import would do: rows {key, site, user, what, code}. `what`: "added", "changed", "none" (the line only has a code), "left" (it has a password too, without
+    // a website), or why it is skipped (csv.h, or "same"). `code`: "added", "there" (the account has one, which stays), "other" (one that cannot be kept), or "".
     Q_PROPERTY(messages::RowModel *plan READ plan CONSTANT)
     // The window has the keyboard (Main.qml): a password shows only then.
     Q_PROPERTY(bool front READ front WRITE setFront NOTIFY changed)
@@ -105,6 +107,7 @@ public:
     void setOnlyFlagged(bool only);
     RowModel *plan() { return &m_planRows; }
     QString planNote() const { return m_planNote; }
+    int passwordsLeft() const { return m_passwordsLeft; }
     bool front() const { return m_front; }
     void setFront(bool front);
     Passkeys *passkeys() { return &m_passkeys; }
@@ -234,6 +237,7 @@ private:
     RowModel m_planRows;
     QString m_planNote;
     bool m_planOfCodes = false;
+    int m_passwordsLeft = 0;
     Passkeys m_passkeys;
     Devices m_devices;
     Codes m_codes;

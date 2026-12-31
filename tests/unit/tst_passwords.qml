@@ -71,6 +71,7 @@ TestCase {
             signal imported(int added, int changed, int left, int codes)
             signal codesKept(int codes, bool fromFile)
             property string planNote: ""
+            property int passwordsLeft: 0
             signal lockedAway
             function note(what: string): void {
                 fake.asked.push(what);
@@ -476,6 +477,28 @@ TestCase {
         verify(done.shown);
         testCase.press(done, "Move to Trash");
         compare(testCase.backend.asked, ["dropPlan", "applyPlan", "trashFile"]);
+    }
+
+    // A password that goes nowhere: its line says so, the plan counts it, and so does the question about the Trash.
+    function test_an_import_says_what_it_leaves(): void {
+        put(testCase.backend.plan, [{key: "a", site: "Phone", user: "x", what: "left", code: "added"}, {key: "b", site: "Bank", user: "y", what: "otherKey", code: ""}, {key: "c", site: "https://c.example", user: "z", what: "otherLine", code: ""}]);
+        testCase.backend.passwordsLeft = 2;
+        testCase.backend.planned(0, 0, 2, 1);
+        const sheet = testCase.opened("importSheet");
+        compare([0, 1, 2].map(i => findChild(findChild(sheet, "planRows").itemAtIndex(i), "what").text), ["Password left out, code added", "Left out: another key has this name", "Left out: another line has this account"]);
+        compare(sheet.message, "1 one-time code added. 2 left out. 2 passwords of the file are not kept.");
+        testCase.backend.passwordsLeft = 1;
+        verify(sheet.message.endsWith("1 password of the file is not kept."), sheet.message);
+        testCase.press(sheet, "Import");
+        testCase.backend.imported(0, 0, 0, 1);
+        const done = testCase.opened("doneSheet");
+        verify(done.message.includes("1 password of the file was not kept"), done.message);
+        testCase.press(done, "Keep the File");
+        tryCompare(done, "shown", false);
+        testCase.backend.passwordsLeft = 0;
+        testCase.backend.imported(0, 0, 0, 1);
+        verify(!testCase.opened("doneSheet").message.includes("not kept"));
+        testCase.press(done, "Keep the File");
     }
 
     function test_what_an_import_left_alone(): void {

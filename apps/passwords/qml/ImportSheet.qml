@@ -18,7 +18,8 @@ Sheet {
         : qsTr("Nothing to Import")
     message: [root.added > 0 ? qsTr("%n added.", "", root.added) : "", root.changed > 0 ? qsTr("%n changed: the file’s password takes the place of the Vault’s.", "", root.changed) : "",
         root.codes === 0 ? "" : root.codes === 1 ? qsTr("1 one-time code added.") : qsTr("%n one-time codes added.", "", root.codes),
-        root.skipped > 0 ? qsTr("%n left out.", "", root.skipped) : "", root.backend.planNote].filter(text => text !== "").join(" ")
+        root.skipped > 0 ? qsTr("%n left out.", "", root.skipped) : "",
+        root.backend.passwordsLeft === 1 ? qsTr("1 password of the file is not kept.") : root.backend.passwordsLeft > 1 ? qsTr("%n passwords of the file are not kept.", "", root.backend.passwordsLeft) : "", root.backend.planNote].filter(text => text !== "").join(" ")
     panelWidth: Tokens.passwordsPlanWidth
     confirmText: root.count + root.codes > 0 ? qsTr("Import") : qsTr("Continue")
     confirmEnabled: !root.backend.working
@@ -47,8 +48,14 @@ Sheet {
             return qsTr("Password changed");
         case "same":
             return qsTr("Already there");
+        case "left":
+            return qsTr("Password left out");
         case "twice":
             return qsTr("Twice in the file");
+        case "otherLine":
+            return qsTr("Left out: another line has this account");
+        case "otherKey":
+            return qsTr("Left out: another key has this name");
         case "user":
             return qsTr("User name cannot be kept");
         case "many":

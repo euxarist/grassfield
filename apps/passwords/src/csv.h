@@ -29,6 +29,8 @@ struct Login
     bool otherCode = false;
     // What the site calls itself, for a code that stands alone.
     QString issuer = {};
+    // The line has a password too, that has no website and is not kept.
+    bool passwordLeft = false;
 };
 
 struct CsvLogins
@@ -37,10 +39,12 @@ struct CsvLogins
     QString error;
     QList<Login> logins;
     // Why the other lines are not kept: "site" (no website's address), "many" (past kMaxAddresses), "password" (none, or one that cannot be kept), "code" (no password, and a
-    // code that cannot be kept), "user", "twice" (the first of the file is kept). {the address as the file gives it, bounded; the user; the reason}
+    // code that cannot be kept), "user"; or the file has these names before, and the first is kept: "twice" (it has all this line has), "otherLine", "otherKey".
+    // {the address as the file gives it, bounded; the user; the reason; it has a password, that is not kept}
     struct Skipped
     {
         QString site, user, why;
+        bool password = false;
     };
     QList<Skipped> skipped;
 };

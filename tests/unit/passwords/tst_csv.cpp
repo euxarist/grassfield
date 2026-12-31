@@ -20,7 +20,7 @@ QStringList read(const QByteArray &bytes)
         return {QStringLiteral("error ") + file.error};
     QStringList out;
     for (const Login &login : file.logins)
-        out.append(login.site + QLatin1Char('|') + login.user + QLatin1Char('|') + login.password);
+        out.append(login.site + QLatin1Char('|') + login.user + QLatin1Char('|') + login.password + (login.passwordLeft ? QStringLiteral("|left") : QString()));
     for (const CsvLogins::Skipped &one : file.skipped)
         out.append(QLatin1Char('-') + one.why + QLatin1Char('|') + one.site + QLatin1Char('|') + one.user);
     return out;
@@ -79,8 +79,45 @@ TEST(Csv, WhatIsNotKeptIsSaid)
 {
     EXPECT_EQ(read("url,username,password\nandroid://x@com.app/,ana,p\nhttps://a.example,ana,\nhttps://a.example,\"a\nb\",p\nhttps://a.example,ana,p\nhttps://A.example/,ana,q\nhttps://a.example,bob,\"p\tq\"\n"
                    "sanaga://sync,,phrase\nhttps://api.anthropic.com,,key\nhttps://b.example\n"),
-              (QStringList{s("https://a.example|ana|p"), s("-site|android://x@com.app/|ana"), s("-password|https://a.example|ana"), s("-user|https://a.example|a b"), s("-twice|https://a.example|ana"),
+              (QStringList{s("https://a.example|ana|p"), s("-site|android://x@com.app/|ana"), s("-password|https://a.example|ana"), s("-user|https://a.example|a b"), s("-otherLine|https://a.example|ana"),
                            s("-password|https://a.example|bob"), s("-site|sanaga://sync|"), s("-site|https://api.anthropic.com|"), s("-password|https://b.example|")}));
+}
+
+// A password that goes nowhere is said, whatever else its line has; and how many there are, before the file goes to the Trash.
+TEST(Csv, APasswordThatIsLeftOutIsCounted)
+{
+    const auto left = [](const QByteArray &bytes) {
+        const CsvLogins file = readCsv(bytes);
+        return std::count_if(file.logins.cbegin(), file.logins.cend(), [](const Login &login) { return login.passwordLeft; })
+            + std::count_if(file.skipped.cbegin(), file.skipped.cend(), [](const CsvLogins::Skipped &one) { return one.password; });
+    };
+    const QByteArray bitwarden = "folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp\n";
+    const QByteArray apps = bitwarden + ",,login,Bank,,,0,androidapp://com.example.bank,ana,p,GEZDGNBVGY3TQOJQ\n"
+                                        ",,login,Box,,,0,,ana,p,GEZDGNBVGY3TQOJQ\n"
+                                        ",,login,Key,,,0,,ana,,GEZDGNBVGY3TQOJQ\n";
+    EXPECT_EQ(read(apps), (QStringList{s("|ana||left"), s("|ana||left"), s("|ana|")}));
+    EXPECT_EQ(left(apps), 2);
+    // Again, with the same key and with another one: the password is said, or counted.
+    const QByteArray again = apps + ",,login,Bank,,,0,androidapp://com.example.bank,ana,q,GEZDGNBVGY3TQOJQ\n,,login,Bank,,,0,,ana,q,JBSWY3DPEHPK3PXP\n,,login,Bank,,,0,,ana,,GEZDGNBVGY3TQOJQ\n";
+    EXPECT_EQ(read(again).mid(3), (QStringList{s("-site|Bank|ana"), s("-otherKey|Bank|ana"), s("-twice|Bank|ana")}));
+    EXPECT_EQ(left(again), 4);
+    // Each other reason; not the lines that have none, nor one that is the same as before.
+    EXPECT_EQ(left("name,url,username,password,totp\nA,android://x,ana,p,\nB,https://a.example,\"a\nb\",p,\nC,https://a.example,ana,\"p\tq\",\nD,https://a.example,ana,,\nE,,ana,,\n"), 3);
+    EXPECT_EQ(left("name,url,username,password,totp\nA,https://a.example,ana,\"p\tq\",GEZDGNBVGY3TQOJQ\n"), 1);
+    EXPECT_EQ(left("name,url,username,password,totp\n,,,p,GEZDGNBVGY3TQOJQ\n"), 1);
+    EXPECT_EQ(left("url,username,password\nhttps://a.example,ana,p\nhttps://A.example/,ana,p\nhttps://a.example,ana,q\n"), 1);
+    EXPECT_EQ(left(bitwarden + ",,login,Many,,,0,\"" + QByteArray("https://a.example,").repeated(kMaxAddresses + 1) + "\",ana,p,\n"), 1);
+}
+
+// Two lines for one login: the first is kept, and what the other one has more is not called the same.
+TEST(Csv, TwiceIsTheSameTwice)
+{
+    const QByteArray header("url,username,password,totp\nhttps://a.example,ana,p,GEZDGNBVGY3TQOJQ\n");
+    for (const auto &[line, why] : QList<std::pair<QByteArray, QString>>{{"p,gezd gnbv gy3t qojq", s("twice")}, {"p,", s("twice")}, {",GEZDGNBVGY3TQOJQ", s("twice")}, {"p,JBSWY3DPEHPK3PXP", s("otherKey")}, {"q,GEZDGNBVGY3TQOJQ", s("otherLine")}, {"q,JBSWY3DPEHPK3PXP", s("otherLine")}})
+        EXPECT_EQ(read(header + "https://a.example,ana," + line + "\n"), (QStringList{s("https://a.example|ana|p"), s("-") + why + s("|https://a.example|ana")})) << line.constData();
+    // The first has no key, or no password.
+    EXPECT_EQ(read("url,username,password,totp\nhttps://a.example,ana,p,\nhttps://a.example,ana,p,GEZDGNBVGY3TQOJQ\n").last(), s("-otherLine|https://a.example|ana"));
+    EXPECT_EQ(read("url,username,password,totp\nhttps://a.example,ana,,GEZDGNBVGY3TQOJQ\nhttps://a.example,ana,p,\n").last(), s("-otherLine|https://a.example|ana"));
 }
 
 TEST(Csv, HostileFiles)

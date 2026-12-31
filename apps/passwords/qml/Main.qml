@@ -652,6 +652,8 @@ Window {
             + (doneSheet.codes === 0 ? "" : qsTr("One-time codes added: %1.").arg(doneSheet.codes) + " ")
             + (doneSheet.untouched === 0 ? "" : (doneSheet.untouched === 1 ? qsTr("1 password was changed in the Vault meanwhile and stays as it is there.")
                 : qsTr("%n passwords were changed in the Vault meanwhile and stay as they are there.", "", doneSheet.untouched)) + " ")
+            + (root.backend.passwordsLeft === 0 ? "" : (root.backend.passwordsLeft === 1 ? qsTr("1 password of the file was not kept: look for it in the file before you delete it.")
+                : qsTr("%n passwords of the file were not kept: look for them in the file before you delete it.", "", root.backend.passwordsLeft)) + " ")
             + qsTr("The file still holds your passwords in clear: anyone who opens it can read them. Empty the Trash afterwards.")
         confirmText: qsTr("Move to Trash")
         cancelText: qsTr("Keep the File")

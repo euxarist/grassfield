@@ -922,6 +922,8 @@ void PasswordsApp::compare(const std::shared_ptr<CsvLogins> &file)
         }
     }
     const auto same = std::make_shared<QSet<int>>();
+    m_passwordsLeft = int(std::count_if(file->logins.cbegin(), file->logins.cend(), [](const Login &login) { return login.passwordLeft; })
+                          + std::count_if(file->skipped.cbegin(), file->skipped.cend(), [](const CsvLogins::Skipped &line) { return line.password; }));
     setWorking(true);
     this->read(
         at.keys(),
@@ -956,7 +958,7 @@ void PasswordsApp::compare(const std::shared_ptr<CsvLogins> &file)
                 const bool there = !login.code.isEmpty() && codeAt(login) != nullptr, code = !login.code.isEmpty() && !there;
                 const QString id = ids.value(i);
                 const bool password = !login.password.isEmpty() && !same->contains(i);
-                const QString what = login.password.isEmpty() ? QStringLiteral("none") : !password ? QStringLiteral("same") : id.isEmpty() ? QStringLiteral("added") : QStringLiteral("changed");
+                const QString what = login.passwordLeft ? QStringLiteral("left") : login.password.isEmpty() ? QStringLiteral("none") : !password ? QStringLiteral("same") : id.isEmpty() ? QStringLiteral("added") : QStringLiteral("changed");
                 QVariantMap line = row(login.site.isEmpty() ? login.issuer : login.site, login.user, what, i);
                 line.insert(QStringLiteral("code"), code ? QStringLiteral("added") : there ? QStringLiteral("there") : login.otherCode ? QStringLiteral("other") : QString());
                 (!password ? (code ? coded : skipped) : id.isEmpty() ? added : altered).append(line);
@@ -1132,6 +1134,7 @@ void PasswordsApp::dropPlan()
 {
     wipePlan();
     m_planOfCodes = false;
+    m_passwordsLeft = 0;
     m_file.clear();
 }
 
