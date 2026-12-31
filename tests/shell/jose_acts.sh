@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What José does in Grassfield's own apps (ADR-0113 D-8; docs/specs/say.md section 6), end to end: the real list of actions and the real services, offscreen,
+# What José does in Grassfield's own apps (ADR-0123 D-8; docs/specs/say.md section 6), end to end: the real list of actions and the real services, offscreen,
 # in a session that is not a dev one, with stand-ins for Memos and for the file manager. A folder opens, the words of a memo reach Memos on its
 # standard input and no other way, one after the other, and come back in a notice when Memos fails; a picture of the screen only opens the capture's
 # toolbar. No bus and no compositor. Prints PASS/FAIL, exits non-zero on failure.

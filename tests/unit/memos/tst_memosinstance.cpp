@@ -1,4 +1,4 @@
-// `grassfield-memos --new` (apps/memos/src/memosinstance.h; docs/specs/memos.md, ADR-0113 D-8): the text of a new memo is cleaned, given to the
+// `grassfield-memos --new` (apps/memos/src/memosinstance.h; docs/specs/memos.md, ADR-0123 D-8): the text of a new memo is cleaned, given to the
 // Memos that runs or to the one that is started, and to nobody else, on a private session bus (dbus-daemon --session). No test touches the
 // session's own bus.
 #include "memosinstance.h"

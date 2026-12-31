@@ -1,6 +1,6 @@
 .pragma library
 
-// An answer as it is read aloud (ADR-0113 D-10; docs/specs/jose.md section 8). Pure: Aloud.qml gives the lines to the voice, one after the other.
+// An answer as it is read aloud (ADR-0123 D-10; docs/specs/jose.md section 8). Pure: Aloud.qml gives the lines to the voice, one after the other.
 
 // Longer than this, a sentence is cut where it breathes: what is being said when the person asks for silence is short.
 const MAX_LINE = 400;

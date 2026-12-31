@@ -5,7 +5,7 @@ import Quickshell
 import Quickshell.Io
 import "Aloud.js" as Logic
 
-// An answer read aloud (ADR-0113 D-10; docs/specs/jose.md section 8), by `spd-say` of speech-dispatcher: the voices of the person, on this computer. It says the text it is
+// An answer read aloud (ADR-0123 D-10; docs/specs/jose.md section 8), by `spd-say` of speech-dispatcher: the voices of the person, on this computer. It says the text it is
 // given and nothing else; the text goes on its standard input, since the arguments of a process are read by every other one. Never in a dev session, whose voice would be the
 // owner's: GRASSFIELD_VOICE names the stand-in of a test there.
 Scope {

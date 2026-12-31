@@ -4,7 +4,7 @@ import "../../shell/jose/Jose.js" as Jose
 import "../../shell/search/Ask.js" as Ask
 import "../../shell/search/Details.js" as Details
 
-// Jose.js (ADR-0113 D-3, D-6; docs/specs/jose.md): what goes along with a new question, how a given text is put, what the bar says.
+// Jose.js (ADR-0123 D-3, D-6; docs/specs/jose.md): what goes along with a new question, how a given text is put, what the bar says.
 TestCase {
     name: "Jose"
 

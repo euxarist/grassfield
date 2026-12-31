@@ -20,7 +20,7 @@ const ACTIONS = {
     place: {values: Minimized.tilePlaces, window: true},
     arrange: {values: Minimized.arrangeLayouts, window: true},
     minimize: {values: ["on"], window: true},
-    // In Grassfield's own apps (ADR-0113 D-8). None of them deletes or sends, and none can be put back: a window opened, a memo is there.
+    // In Grassfield's own apps (ADR-0123 D-8). None of them deletes or sends, and none can be put back: a window opened, a memo is there.
     folder: {values: ["home", "desktop", "documents", "downloads", "pictures", "music", "videos", "trash"]},
     memo: {text: 300}, // a new memo with these words, the person's own
     capture: {values: ["screen", "window", "area", "record", "color", "ruler", "draw"]} // the tool opens: the person takes the picture

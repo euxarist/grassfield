@@ -7,7 +7,7 @@ import Quickshell.Io
 import Grassfield.Ui
 import "Affairs.js" as Logic
 
-// What the person let José look through (ADR-0113 D-11, docs/specs/jose.md section 9): their memos, the messages of their phones, their notifications. Read once, when they ask for it,
+// What the person let José look through (ADR-0123 D-11, docs/specs/jose.md section 9): their memos, the messages of their phones, their notifications. Read once, when they ask for it,
 // on this computer. Nothing is indexed, written or kept here: the items go to Jose.qml, which drops them with the panel.
 Scope {
     id: root

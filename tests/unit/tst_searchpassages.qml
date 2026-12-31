@@ -241,7 +241,7 @@ TestCase {
         }
     }
 
-    // The person's own affairs (ADR-0113 D-11): only what holds a word of the question goes, with who and when, and a short whole never goes whole.
+    // The person's own affairs (ADR-0123 D-11): only what holds a word of the question goes, with who and when, and a short whole never goes whole.
     function test_own() {
         const items = [{from: "Messages", head: "With Ana, Sunday", text: "Ana, 14:05: the plumber comes on Tuesday"}, {from: "Memo", head: "Saturday", text: "Shoes 42\nLocker 218"}, {from: "Notification", head: "Bank, Friday, 09:12", text: "Your card was paid 12 €"}];
         const f = Passages.openOwn(items);

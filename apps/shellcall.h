@@ -45,7 +45,7 @@ inline void openEmojiPanel()
     askShell(QStringLiteral("emoji"), QStringLiteral("toggle"));
 }
 
-// Ask José… (ADR-0113 D-7, docs/specs/jose.md section 7): José's panel opens over the app's window, with a file or with a text the person
+// Ask José… (ADR-0123 D-7, docs/specs/jose.md section 7): José's panel opens over the app's window, with a file or with a text the person
 // selected. The app learns nothing from it, and nothing is put to a model before the person asks.
 
 // Whether José can read a file, by the end of its name: the same list as shell/search/Passages.js NAMES (tests/shell/jose_apps.sh).

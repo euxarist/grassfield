@@ -7,7 +7,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// What the closed list does in Grassfield's own apps (Steps.js `folder`, `memo`; ADR-0113 D-8, docs/specs/say.md section 6). Nothing here deletes or sends.
+// What the closed list does in Grassfield's own apps (Steps.js `folder`, `memo`; ADR-0123 D-8, docs/specs/say.md section 6). Nothing here deletes or sends.
 Singleton {
     id: root
 

@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import "../../shell/jose/Aloud.js" as Aloud
 
-// Aloud.js (ADR-0113 D-10, docs/specs/jose.md section 8): what of an answer is said, and in which lines.
+// Aloud.js (ADR-0123 D-10, docs/specs/jose.md section 8): what of an answer is said, and in which lines.
 TestCase {
     name: "JoseAloud"
 

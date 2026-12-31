@@ -5,7 +5,7 @@ import "Ask.js" as Ask
 import "Details.js" as Details
 import "Models.js" as Logic
 
-// One question at a time, put to a model or to a service (Models.qml; ADR-0113 D-2). Whoever asks has one of these: a new question, `drop` and the end of its owner
+// One question at a time, put to a model or to a service (Models.qml; ADR-0123 D-2). Whoever asks has one of these: a new question, `drop` and the end of its owner
 // each end the one that goes on, and nothing it still sends is read.
 Scope {
     id: root

@@ -27,7 +27,7 @@ function passed(model) {
     return PASSED.indexOf(model) >= 0;
 }
 
-// The three lists below are open by the owner's decision (Q-183) and not by a measure: what each scored is in docs/specs/say.md. What makes that bearable is that the person reads the
+// The three lists below are open by the owner's decision (Q-187) and not by a measure: what each scored is in docs/specs/say.md. What makes that bearable is that the person reads the
 // list, or the command, and runs it. An empty list closes its part again, and nothing else changes.
 
 // The services, by their names in AskService.js. Neither was measured (scripts/dev/say-score.sh claude, codex).
@@ -44,7 +44,7 @@ function menusOffered(model) {
     return MENUS_OFFERED.indexOf(model) >= 0;
 }
 
-// Those that get the longer request, with the actions in Grassfield's own apps (section 6, ADR-0113 D-8): the model got 95 and 96 of 100, then 32 of 40.
+// Those that get the longer request, with the actions in Grassfield's own apps (section 6, ADR-0123 D-8): the model got 95 and 96 of 100, then 32 of 40.
 const APPS_OFFERED = PASSED.concat(SERVICES_OFFERED);
 
 function appsOffered(model) {

@@ -40,7 +40,7 @@ Scope {
     property var choose: command => ""
 
     readonly property string levelId: "say"
-    // Only with a model that passed (docs/specs/say.md section 3), or a service the owner opened (Q-183).
+    // Only with a model that passed (docs/specs/say.md section 3), or a service the owner opened (Q-187).
     readonly property bool offered: root.service !== "" ? Logic.serviceOffered(root.service) : Logic.passed(root.model)
     // What "louder" adds: two presses of the volume key.
     readonly property int louder: 10

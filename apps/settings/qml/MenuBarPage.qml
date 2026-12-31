@@ -214,7 +214,7 @@ SettingsPage {
             symbol: "capture-selection"
         }
 
-        // The system's AI by his name (Q-177); his key and Search open the same panel without it.
+        // The system's AI by his name (Q-181); his key and Search open the same panel without it.
         ControlRow {
             key: "menubar.showJose"
             title: qsTr("José", "the name of the system's AI")

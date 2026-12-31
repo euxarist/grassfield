@@ -593,14 +593,14 @@ TestCase {
         compare(ask({}, {response: "x", done: true}), undefined);
     }
 
-    // The fixed instruction goes with a question of the person's, and with nothing else (Q-181).
+    // The fixed instruction goes with a question of the person's, and with nothing else (Q-185).
     function test_askBrief() {
         const plain = JSON.parse(LocalModel.askBody({model: "m", text: "t"}, 0));
         verify(!("system" in plain));
         compare(JSON.parse(LocalModel.askBody({model: "m", text: "t", brief: true}, 0)).system, LocalModel.BRIEF);
     }
 
-    // What was said before goes with the question, in its order, to the other path (ADR-0113 D-3).
+    // What was said before goes with the question, in its order, to the other path (ADR-0123 D-3).
     function test_askFollows() {
         const d = detector();
         detectNow(d);

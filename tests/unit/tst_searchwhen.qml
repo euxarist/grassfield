@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import "../../shell/search/When.js" as When
 
-// When.js (ADR-0113 D-9, docs/specs/keep.md section 4): when a kept command runs by itself.
+// When.js (ADR-0123 D-9, docs/specs/keep.md section 4): when a kept command runs by itself.
 TestCase {
     name: "SearchWhen"
 

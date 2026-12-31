@@ -6,7 +6,7 @@ import Quickshell
 import Grassfield.Ui
 import "When.js" as When
 
-// The kept commands that run by themselves (ADR-0113 D-9, docs/specs/keep.md section 4): at a time of their days, or when a display comes or goes. No model, no list that
+// The kept commands that run by themselves (ADR-0123 D-9, docs/specs/keep.md section 4): at a time of their days, or when a display comes or goes. No model, no list that
 // asks for the person, nothing while the session is locked, and a time that passed meanwhile stays passed. A notice says what ran; a click on it puts it back.
 //
 // shell.qml has it from the first desktop to the end of the session, whether Search is there or not. No timer of its own: the minute the menu bar's clock already waits for

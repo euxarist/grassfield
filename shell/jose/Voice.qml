@@ -6,7 +6,7 @@ import Quickshell
 import Quickshell.Io
 import Grassfield.Ui
 
-// The voice (ADR-0113 D-5; docs/specs/jose.md section 6): while the key is held, the dictation tool of the person's listens and writes in the field. Grassfield hears nothing: it
+// The voice (ADR-0123 D-5; docs/specs/jose.md section 6): while the key is held, the dictation tool of the person's listens and writes in the field. Grassfield hears nothing: it
 // starts and stops that tool. Only with Dictation turned on in Settings > Keyboard, never while locked, never in a dev session (the owner's tool would write into the owner's
 // session), where GRASSFIELD_DICTATION names the stand-in of a test.
 Scope {

@@ -335,11 +335,11 @@ visual tests open it over the fixtures' IPC `search detail`.
   `search.maxHeightFraction` of the screen; under the panel on a narrow display, at most the room there. Past that the text scrolls. Highland Mist of the overlay class, one more blur region.
 - **Tests:** `tests/unit/tst_searchdetails.qml`, `tests/unit/tst_detailpane.qml`, `tests/shell/search_details`.
 
-### 3.8 Ask (A2, built; ADR-0094 D-3, ADR-0113)
+### 3.8 Ask (A2, built; ADR-0094 D-3, ADR-0123)
 Search offers to put what was typed to a model, and José's panel asks it and shows the answer (`docs/specs/jose.md`). `Ask.js` (pure: the question a query makes, how an
 answer is read), `LocalModel.js` (pure: the request, the answer's lines, its ends), `LocalModel.qml` (the listener's identity, the
 processes), `Models.qml` (the one place that knows the models and the services), `Asking.qml` (one question at a time), `Search.qml` (`mkAsk`, `toJose`).
-- **The row.** Group "Ask José" (José is the name of the system's AI, Q-175; the id stays `ask`), always the last one (Say stands just before it, `docs/specs/say.md`), when Ollama is found and the query has at least 2 characters. Its title is the text that
+- **The row.** Group "Ask José" (José is the name of the system's AI, Q-179; the id stays `ask`), always the last one (Say stands just before it, `docs/specs/say.md`), when Ollama is found and the query has at least 2 characters. Its title is the text that
   will be sent, word for word; its subtitle is where it goes: "On this computer, with llama3.2:3b". A chip hides it: a chip narrows to
   results. When Ollama is found a moment after Search opened, the row joins and the selection does not move.
 - **It is never chosen for the person.** The first result is selected as before; when Ask is the only row, none is. Return right after
@@ -353,7 +353,7 @@ processes), `Models.qml` (the one place that knows the models and the services),
   answer, anything else. Ollama's own error text is not shown nor written in the journal.
 - **It ends** with Stop, New Conversation and the lock; closing Search or folding the panel does not end it. The connection closes, which makes Ollama stop. Nothing is
   written to the disk. What Search itself asks (a file, a text command, a picture, Explain) still ends with its view.
-- **What is sent:** the model's name, the text, `think: false`, and one fixed instruction, `LocalModel.js` `BRIEF`: answer briefly, in the language of the question, in plain text (Q-181, ADR-0113 D-12; measured on
+- **What is sent:** the model's name, the text, `think: false`, and one fixed instruction, `LocalModel.js` `BRIEF`: answer briefly, in the language of the question, in plain text (Q-185, ADR-0123 D-12; measured on
   "C'est quoi un lac ?": 42 tokens in 8 s with it, 332 in a minute without). Say's request is another one, with its closed list. No date, language, name, file, window or clipboard is added.
   A question that follows another goes with the ones before it (`docs/specs/jose.md` section 5). Every request says `options.num_batch: 128`, a number of Ollama's own and nothing of the person's: it keeps more of what it has read from
   one request to the next, and reads a long text faster on a processor (2,278 tokens in 25.9 s, 31.3 s before; audit IA-06).
@@ -654,7 +654,7 @@ looked for in the log and in the shell's folders).
 | A1 | Spike + detection: loopback only, `/api/version` and `/api/tags`, cached 60 s, cloud/remote models excluded (method established in the spike from Ollama's API docs), absent → nothing shown. | — | Unit with a fake responder (XHR mocked): a non-loopback URL is impossible to configure; remote models dropped; timeouts. Spike notes in the spec. Opus review with A2. |
 | A2 | **Built** (section 3.8). Ask row + streaming answer into the detail pane (NDJSON, over `curl`: ADR-0067 D-4 amended), Stop, Copy, Paste. | A1, P11 | Unit: stream parser (partial lines, errors); the request body contains exactly the typed text; aborted on close and on lock. **Moved here from A1 (ADR-0067 D-4):** the proxy test (`http_proxy`, `https_proxy`, `all_proxy` set to a fake proxy that must see nothing while a loopback responder is reached). **The listener check is re-run right before each POST** (the 60 s detection cache is a time-of-check window). L1 with a fake local server (sandbox-local). |
 | A3 | **Built** (section 3.8). Answer actions and the fallback row. | A2, P14 | Unit. |
-| A4 | **Built** in José's panel (ADR-0113 D-3, `docs/specs/jose.md` section 5). Conversation (follow-ups), memory only. | A2 | Unit: context window cap, New Conversation clears. |
+| A4 | **Built** in José's panel (ADR-0123 D-3, `docs/specs/jose.md` section 5). Conversation (follow-ups), memory only. | A2 | Unit: context window cap, New Conversation clears. |
 | A5 | Keep conversations (7 days, 0600 store, Clear). | A4, E4 | Unit: retention pruning, modes, clear. |
 | A6 | **Built** (`docs/specs/text-commands.md`). Built-in AI commands (Summarize, Improve Writing, Translate to…, Explain) on `{clipboard}` or an argument, with the "text to send" chip shown before sending. | A2, T1 | Unit: prompts built from templates; nothing sent until Return on the chip view. Opus review. |
 | A7 | User-defined AI commands (name, prompt, placeholders) in `commands.json`. | A6 | Unit: placeholders resolved only at run; export excludes nothing secret (no history). |

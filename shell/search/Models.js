@@ -1,10 +1,10 @@
 .pragma library
 
-// Which destination a text may go to (ADR-0113 D-2). The one table of the shell: Models.qml reads it for Search, for José and for the apps. Pure, and tested
+// Which destination a text may go to (ADR-0123 D-2). The one table of the shell: Models.qml reads it for Search, for José and for the apps. Pure, and tested
 // (tests/unit/tst_models.qml).
 
-// What a text can be. `service`: Claude or Codex may get it, once the person turned them on. `shown`: only after it was shown whole, with Send (Q-179). `direct`: only
-// when Ollama itself listens: a program of the person's that holds its port may pass the text on to another computer (Q-180).
+// What a text can be. `service`: Claude or Codex may get it, once the person turned them on. `shown`: only after it was shown whole, with Send (Q-183). `direct`: only
+// when Ollama itself listens: a program of the person's that holds its port may pass the text on to another computer (Q-184).
 const KINDS = {
     // Typed or dictated, and what was said before it in the same conversation.
     typed: {service: true, shown: false, direct: false},

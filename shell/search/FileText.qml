@@ -6,7 +6,7 @@ import Quickshell
 import Quickshell.Io
 import "Passages.js" as Passages
 
-// The text of one file that a question is about (ADR-0094 D-13, ADR-0113 D-7; docs/specs/text-commands.md section 7), for Search (FileAbout.qml) and for José. It is read on this
+// The text of one file that a question is about (ADR-0094 D-13, ADR-0123 D-7; docs/specs/text-commands.md section 7), for Search (FileAbout.qml) and for José. It is read on this
 // computer by a confined process (apps/portal/src/documenttext.h), never by the shell, once, when the person chooses the file. Nothing is written or kept.
 Scope {
     id: root

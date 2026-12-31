@@ -1,6 +1,6 @@
 # A question to a service on the internet
 
-ADR-0094 D-2, D-3 and D-8 (slices 8.1 and 8.2), ADR-0113 D-2 and D-3. José sends a question to a service the person chose, through the agent they
+ADR-0094 D-2, D-3 and D-8 (slices 8.1 and 8.2), ADR-0123 D-2 and D-3. José sends a question to a service the person chose, through the agent they
 already have and are signed in to, and shows the answer in his panel (`docs/specs/jose.md`). What may go to a service is the table of its section 3, and nothing else
 of Grassfield is sent by this path. **Dedicated review R12 required.** Whether the terms of each service allow it is an open question of the legal
 review (`docs/legal/d1c-review-packet.md`); the owner decided on 2026-12-26 not to hold the merge back for its answer (Q-140, D-8). If the
@@ -18,10 +18,10 @@ processes), `Models.qml` (which service is there, the words of an end), `Asking.
   the person: Return right after typing sends nothing.
 - **A text that the row does not show whole is not sent by it**, a long one or one of several lines: choosing the row puts it in José's field, and nothing leaves before a Return there, which answers once the place has been written under it for a moment
   (`panel.alertArmMs`): a second quick Return sends nothing. The row shows a line break as a space (`Search.qml`, `whole`).
-- **A text the person gave** (selected, or read in a file they named) is shown whole in the panel first, with "Send to Anthropic" (or OpenAI) under it, and nothing leaves before that button (Q-179).
+- **A text the person gave** (selected, or read in a file they named) is shown whole in the panel first, with "Send to Anthropic" (or OpenAI) under it, and nothing leaves before that button (Q-183).
 - **What was said before goes along** when it went to the same service, and the panel says how many questions (`docs/specs/jose.md` section 5). What was asked on this computer never does.
 - **Never**: a picture, the menus, the diagnosis, a message, a notification or a memo. The text commands of Search and its file rows go to a model of this computer or nowhere.
-- **Actions (Say)**: a service can choose among them (Q-183), though neither was measured (`docs/specs/say.md` section 3). It gets the closed list and the sentence; Grassfield checks the answer and the person runs it.
+- **Actions (Say)**: a service can choose among them (Q-187), though neither was measured (`docs/specs/say.md` section 3). It gets the closed list and the sentence; Grassfield checks the answer and the person runs it.
 - **The answer** comes as it is written (Claude Code) or whole (Codex, which gives nothing before the end), with Stop, then Copy, Paste and Try Again, as in section 3.8. Under a whole answer: "A model can be wrong.". Try Again goes to the same service.
   When José answers from another place by then (another company, one instead of this computer, another program that holds Ollama's port) and the answer did not say so, one press sends nothing: the question is back in the field, over where it goes now. A text the person gave is shown whole again, with Send.
 - **A refusal is said, and nothing goes elsewhere**: signed out, set up for another server, a version that cannot be limited, the account refused,

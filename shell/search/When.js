@@ -2,7 +2,7 @@
 .import "Steps.js" as Steps
 .import "../notifications/CountdownsLogic.js" as Hours
 
-// When a kept command runs by itself (ADR-0113 D-9, docs/specs/keep.md section 4). Pure: no clock, no display; ByItself.qml keeps the time and runs. A command has one
+// When a kept command runs by itself (ADR-0123 D-9, docs/specs/keep.md section 4). Pure: no clock, no display; ByItself.qml keeps the time and runs. A command has one
 // trigger or none:
 //   {at: "08:30", days: [1, 2, 3, 4, 5]}   a time of the day and its days (0 is Sunday), each once, in order;
 //   {display: "connected" | "removed"}     a display that comes, or goes.

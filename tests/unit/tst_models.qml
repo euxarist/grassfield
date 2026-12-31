@@ -2,12 +2,12 @@ import QtQuick
 import QtTest
 import "../../shell/search/Models.js" as Models
 
-// Models.js (ADR-0113 D-2; docs/specs/jose.md): the one table of what may go where, for Search, José and the apps.
+// Models.js (ADR-0123 D-2; docs/specs/jose.md): the one table of what may go where, for Search, José and the apps.
 TestCase {
     name: "Models"
 
     function test_allows_data() {
-        // `here`: Ollama itself; `held`: a program of the person's holds its port (Q-180); `service`: Claude or Codex, turned on.
+        // `here`: Ollama itself; `held`: a program of the person's holds its port (Q-184); `service`: Claude or Codex, turned on.
         return [
             {tag: "typed", here: true, held: true, service: true},
             {tag: "given", here: true, held: true, service: true},
@@ -45,7 +45,7 @@ TestCase {
         // On this computer nothing has to be read before.
         compare(Models.shownFirst("typed", "", "", false), false);
         compare(Models.shownFirst("given", "", "", false), false);
-        // To a service: what was typed goes when all of it stands beside its destination; a given text is read whole, always (Q-179).
+        // To a service: what was typed goes when all of it stands beside its destination; a given text is read whole, always (Q-183).
         compare(Models.shownFirst("typed", "claude", "", true), false);
         compare(Models.shownFirst("typed", "claude", "", false), true);
         compare(Models.shownFirst("given", "claude", "", true), true);

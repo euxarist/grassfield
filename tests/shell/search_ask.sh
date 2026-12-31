@@ -2,7 +2,7 @@
 # Ask end to end (ADR-0094, docs/specs/command-palette.md A2): the real Search, its LocalModel and the real curl, offscreen, against
 # a stand-in for Ollama (search_ask.d/ollama.py) on the only port the shell knows, 11434. Then what the servers saw is read:
 #   1 the probe's own checks (the row, José's answer as it comes, a question that follows another, Stop, folding, a lock, errors: search_ask.d/probe.qml);
-#   2 each question reached Ollama as the model's name, the text, what was said before in that conversation, the fixed instruction (ADR-0113 D-12) and that it answers without reasoning first, and nothing else;
+#   2 each question reached Ollama as the model's name, the text, what was said before in that conversation, the fixed instruction (ADR-0123 D-12) and that it answers without reasoning first, and nothing else;
 #   3 a proxy named by http_proxy, https_proxy, all_proxy and ~/.curlrc saw nothing;
 #   4 a redirect was not followed: the place it named saw nothing;
 #   5 Stop, a new conversation and a lock each closed the connection, which is what makes Ollama stop; folding José's panel did not;

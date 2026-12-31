@@ -1190,7 +1190,7 @@
         },
         "showJose": {
           "type": "boolean",
-          "description": "Show José's name in the menu bar: a click opens his panel, and while it is folded the name says that an answer is awaited or ready (Q-177, ADR-0113). His key and Search work without it. Default true.",
+          "description": "Show José's name in the menu bar: a click opens his panel, and while it is folded the name says that an answer is awaited or ready (Q-181, ADR-0123). His key and Search work without it. Default true.",
           "default": true
         },
         "showWorldClock": {
@@ -1905,7 +1905,7 @@
     "jose": {
       "type": "object",
       "additionalProperties": false,
-      "description": "José, the system's AI (ADR-0113, docs/specs/jose.md).",
+      "description": "José, the system's AI (ADR-0123, docs/specs/jose.md).",
       "properties": {
         "readAloud": {
           "type": "boolean",
@@ -1915,7 +1915,7 @@
         "looksIn": {
           "type": "object",
           "additionalProperties": false,
-          "description": "What José may look through when the person asks him to, for a model of this computer only (ADR-0113 D-11, docs/specs/jose.md section 9).",
+          "description": "What José may look through when the person asks him to, for a model of this computer only (ADR-0123 D-11, docs/specs/jose.md section 9).",
           "properties": {
             "memos": {
               "type": "boolean",

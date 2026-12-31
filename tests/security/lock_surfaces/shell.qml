@@ -256,7 +256,7 @@ ShellRoot {
         // ADR-0045 OC-3: Ctrl+Super+Space (IPC emoji toggle) asks Hyprland nothing and opens nothing.
         Emoji.toggle();
         check("locked: Emoji.toggle stays closed and places nothing", !Popups.active && !Emoji.placing);
-        // ADR-0113 D-5: Super+Shift+Space (IPC jose press, toggle) reads no selected text, opens no microphone and shows nothing.
+        // ADR-0123 D-5: Super+Shift+Space (IPC jose press, toggle) reads no selected text, opens no microphone and shows nothing.
         Jose.press();
         Jose.toggle();
         Jose.askSelected();

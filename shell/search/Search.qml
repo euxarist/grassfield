@@ -1138,7 +1138,7 @@ Scope {
 
     // ---- activation ----------------------------------------------------------------------
 
-    // The Ask and Say rows open José with their text (ADR-0113 D-1; shell.qml wires it: he is another feature). `to`: the service it goes to, "" for the model of this
+    // The Ask and Say rows open José with their text (ADR-0123 D-1; shell.qml wires it: he is another feature). `to`: the service it goes to, "" for the model of this
     // computer; `act`: the actions of the sentence are wanted. `by`: the way the row said; `whole`: it showed all of the text.
     signal jose(text: string, to: string, act: bool, by: string, whole: bool)
 
@@ -1784,7 +1784,7 @@ Scope {
 
     // ---- Ask (ADR-0094) --------------------------------------------------------------------
 
-    // The models are Models.qml's, for all of the shell (ADR-0113 D-2). The Ask rows follow them: found a moment after Search opened, one joins the results.
+    // The models are Models.qml's, for all of the shell (ADR-0123 D-2). The Ask rows follow them: found a moment after Search opened, one joins the results.
     readonly property LocalModel localModel: Models.local
     readonly property var askServices: Models.services
     readonly property bool askable: Models.any

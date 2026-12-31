@@ -1,6 +1,6 @@
 # José
 
-José is the system's AI (Q-175): a name, not a character. This page is what the person sees of him and how the shell asks a model. The decisions are in ADR-0113, the rules in the
+José is the system's AI (Q-179): a name, not a character. This page is what the person sees of him and how the shell asks a model. The decisions are in ADR-0123, the rules in the
 cahier des charges § 6.15, the order of work in `docs/release/jose-plan.md`. What he can do is in `docs/specs/say.md`, what a service gets in `docs/specs/ask-services.md`.
 
 **Needs the dedicated security review (R12)** before it is merged: the path to a model, the earlier questions, the text that goes with one.
@@ -47,20 +47,20 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 | Kind | This computer | Claude, Codex | Shown whole first |
 |---|---|---|---|
 | `typed` | yes | when turned on | when the place that sends it does not show it whole |
-| `given`: selected, or read in a file the person named | yes | when turned on | always, for a service (Q-179) |
+| `given`: selected, or read in a file the person named | yes | when turned on | always, for a service (Q-183) |
 | `picture`, `measures` | yes | never | as `typed` |
 | `menus`: the labels of the menus of the app in front | only when Ollama itself listens | never | — |
-| `own`: messages, notifications, memos | only when Ollama itself listens | never (Q-180) | — |
+| `own`: messages, notifications, memos | only when Ollama itself listens | never (Q-184) | — |
 
 - **Ollama itself**: when another program holds its port (`LocalModel.by`: ssh, a container), the place reads "Through ssh, with …", what the row does not show whole is shown first, and what is the person's own goes
   nowhere.
 - **A kind nobody named goes nowhere.** A new use of a model starts by a line in this table.
-- **A service turned off** in Settings > Search is gone from the panel, from Search and from every list at once; the rest does not depend on it (Q-174).
+- **A service turned off** in Settings > Search is gone from the panel, from Search and from every list at once; the rest does not depend on it (Q-178).
 - The way is read again right before the text leaves. When it is not the one that was said, nothing is sent, and the panel says where it would go now.
-- No API key is kept by Grassfield (Q-182).
+- No API key is kept by Grassfield (Q-186).
 
 ## 4. A question, or something to do
-- One field. A sentence that asks for actions (`Say.asked`), with a model or a service that is offered them (`docs/specs/say.md`, Q-183), shows **Show Actions** first, then **Ask**; with a service,
+- One field. A sentence that asks for actions (`Say.asked`), with a model or a service that is offered them (`docs/specs/say.md`, Q-187), shows **Show Actions** first, then **Ask**; with a service,
   Ask comes first unless the sentence has a word of an action. So does a sentence that came from the row Ask José of Search. Any other shows Ask alone. José never
   chooses in silence.
 - The list is shown, with "Nothing has changed yet.", then Run, Undo All and Keep…, as `docs/specs/say.md` section 4 says. Run answers once the list has been there for `panel.alertArmMs`.
@@ -70,17 +70,17 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 **From Search.** Its rows "Ask José" and "Tell José" are the same as before (`docs/specs/command-palette.md` section 3.8). Choosing one opens the panel with the sentence. It is asked at once when the row showed all of it and
 where it goes; otherwise it waits in the field, for a Return.
 
-## 5. A question that follows another (ADR-0113 D-3)
+## 5. A question that follows another (ADR-0123 D-3)
 - The conversation is **in memory only**. New Conversation erases it, and so does the end of the session. Nothing is on the disk and no word of it is in the journal.
 - The earlier questions and their answers go with the new one, and the panel says so under the field. **Only those that went to the same destination go**: a conversation held on this computer does not leave it
   because the next question is for Claude.
 - At most 6 of them and 24,000 characters, the oldest left out first, never half of one. Only whole answers. The panel shows the last 20.
-- The model of this computer gets them as a conversation (`POST /api/chat`), with the fixed instruction to answer briefly (Q-181). A service gets them in the one text of its question, each under a line that says whose it is
+- The model of this computer gets them as a conversation (`POST /api/chat`), with the fixed instruction to answer briefly (Q-185). A service gets them in the one text of its question, each under a line that says whose it is
   (`Jose.asText`): `grassfield-ask` keeps its rules, one process and one question.
 - When the whole needs more room than Ollama gives by itself, the room is asked for (8,192 to 32,768 tokens).
 
-## 6. His key, the voice, the selected text (ADR-0113 D-5, D-6)
-**The key** is Super+Shift+Space (Q-178), in the keys of `docs/specs/shortcuts.md`: the person can give another or turn it off. The panel is there as it goes down.
+## 6. His key, the voice, the selected text (ADR-0123 D-5, D-6)
+**The key** is Super+Shift+Space (Q-182), in the keys of `docs/specs/shortcuts.md`: the person can give another or turn it off. The panel is there as it goes down.
 - **A tap** opens the panel, or folds it.
 - **Held** for `jose.holdMs`, it opens the microphone of the person's dictation tool; let go of any of its keys, the tool writes in the field. Nothing is sent before Return, and the Return a tool types at the
   end of its text is not the person's.
@@ -100,12 +100,12 @@ tool has `jose.voiceWriteMs` to write. No wake word: it would need a microphone 
   `shell/services/protected-classes.txt`, as for the clipboard's history; when that list cannot be read, no selection is. With a menu or a panel open, the app is the one that was in front before it. A password selected there, then José opened over another app, is not seen for what it is.
 - A text longer than what a model is given (`TextCommands.MAX_TEXT`) is not read either, and the panel says so.
 - Beside a text, Ask comes first and Return asks: a sentence such as "make it shorter" is about the text, not about the windows. Show Actions stays the second button.
-- A service gets it only after the panel showed it whole, with Send (Q-179).
+- A service gets it only after the panel showed it whole, with Send (Q-183).
 
 **Where the selection cannot be read.** It comes from the primary selection of Wayland (`wl-paste --primary`): an app that does not offer one gives nothing, and the panel opens empty. No app was tried on a real
 Hyprland session yet (**not verified**: Files, Preview, Terminal, Memos, Firefox, Chromium, an Electron app, LibreOffice). The list of those that give nothing goes here once it is measured.
 
-## 7. From an app: Ask José… (ADR-0113 D-7)
+## 7. From an app: Ask José… (ADR-0123 D-7)
 Files (the menu of a file, and File), Preview, Terminal and Memos (Edit) have **Ask José…**. The panel opens over the app's window; nothing is asked before Return, and the app learns nothing back.
 
 | App | What José gets |
@@ -124,7 +124,7 @@ Files (the menu of a file, and File), Preview, Terminal and Memos (Edit) have **
   - The answer stands over the passages it cites. A file stays beside the field for the next question until it is taken away; an earlier question goes on without its passages and without their numbers.
 - **What can be done with a text, without a word to type**: Summarize, Improve, Translate to…, Explain, on a selected text or a short file, with the requests that were measured (`docs/specs/text-commands.md`). From a terminal,
   Explain comes first. Nothing said before goes with one of them.
-- **A memo or a message is the person's own** (Q-180): a text taken while Memos or Messages is in front has the kind `own` and goes only to a model of this computer. When there is none, or when another program holds
+- **A memo or a message is the person's own** (Q-184): a text taken while Memos or Messages is in front has the kind `own` and goes only to a model of this computer. When there is none, or when another program holds
   Ollama's port, it goes nowhere and the panel says why. Limit: a text selected in a memo and taken over another app is a selected text like any other; a service still gets it only once it was shown whole.
 
 **A command he wrote.** Over a terminal, the model of this computer is told so by a fixed instruction (`LocalModel.js` BRIEF_TERMINAL), and what it says to type stands apart: Paste the Command, Copy the Command.
@@ -137,7 +137,7 @@ Files (the menu of a file, and File), Preview, Terminal and Memos (Edit) have **
 
 Measured with `qwen3.5:4b` on 2026-12-30, five questions, by hand: 4 of the 5 were commands; 3 of them stood apart, one came without its marks and can only be copied with its sentence.
 
-## 8. An answer read aloud (ADR-0113 D-10; `shell/jose/Aloud.qml`, `Aloud.js`)
+## 8. An answer read aloud (ADR-0123 D-10; `shell/jose/Aloud.qml`, `Aloud.js`)
 Off as shipped: Settings > Search > José, **Read Answers Aloud** (`jose.readAloud`). It is offered once `spd-say` is there; without it the row gives the line that installs speech-dispatcher and a voice, two optional packages.
 
 - **The voices of this computer**, those the person set for speech-dispatcher, in the language of the answer: French or English when its words say so, that of a translation, else the session's. Nothing is sent anywhere.
@@ -152,14 +152,14 @@ Off as shipped: Settings > Search > José, **Read Answers Aloud** (`jose.readAlo
 Verified on 2026-12-30 with speech-dispatcher 0.12.1 and espeak-ng 1.52 over a silent PipeWire output: a French and an English voice, one sentence after the other, silence 40 ms after it is asked. **Not verified**: how it sounds, on a real
 computer.
 
-## 9. The person's own affairs: Look Through My Things (ADR-0113 D-11; `shell/jose/Affairs.qml`, `Affairs.js`, `affairs.py`)
+## 9. The person's own affairs: Look Through My Things (ADR-0123 D-11; `shell/jose/Affairs.qml`, `Affairs.js`, `affairs.py`)
 Off as shipped, one switch each in Settings > Search > José: memos (`jose.looksIn.memos`), messages (`jose.looksIn.messages`), notifications (`jose.looksIn.notifications`). With one of them on and a model of this computer, the panel has the
 button **Look Through My Things**. There is no calendar: Grassfield has no app for one.
 
 - **Only when the button is pressed.** They are read once. Nothing is indexed ahead, nothing is written, and what was read goes when the panel folds, when it is taken away, or when a switch is turned off.
 - **By words.** The passages that hold the words of the question, or words close to them, show while the person types, newest first between two that are worth the same. Only these go with the question. When none has them, the panel says so and nothing
   can be asked: neither the whole nor the newest is ever sent in their place.
-- **To a model of this computer alone** (kind `own`, Q-180): with a service chosen, the panel changes to the model of this computer and says it; with none, there is no button. The answer stands over the passages it cites.
+- **To a model of this computer alone** (kind `own`, Q-184): with a service chosen, the panel changes to the model of this computer and says it; with none, there is no button. The answer stands over the passages it cites.
 
 | What | Read from | How much |
 |---|---|---|

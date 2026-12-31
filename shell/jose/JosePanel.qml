@@ -6,7 +6,7 @@ import QtQuick
 import QtQuick.Window
 import Grassfield.Ui
 
-// José's panel (ADR-0113 D-1; docs/specs/jose.md), under his name in the menu bar: who answers, what was said, the text that goes with the question, the field. It draws
+// José's panel (ADR-0123 D-1; docs/specs/jose.md), under his name in the menu bar: who answers, what was said, the text that goes with the question, the field. It draws
 // Jose.qml and decides nothing, so closing it folds it: an answer goes on without it. It grows downwards; past its tallest it scrolls, and the question that was just asked
 // is at the top.
 FocusScope {

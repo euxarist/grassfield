@@ -35,7 +35,7 @@ nothing that the closed list of `docs/specs/command-palette.md` section 3.9 does
 - **Renamed, it keeps its keys**, and the lists of shortcuts show its new name. **Deleted, its keys are free** once Search closes, until when the command can come back. A command taken out of `commands.json` by
   hand leaves its line in `shortcuts.lua`: its key says that it can't run now, and Settings › Keyboard Shortcuts… › Change… turns it off.
 
-## 4. A command that runs by itself (ADR-0113 D-9; `shell/search/When.js`, `ByItself.qml`)
+## 4. A command that runs by itself (ADR-0123 D-9; `shell/search/When.js`, `ByItself.qml`)
 A kept command can have **one** trigger: a time with its days, or a display that is connected or disconnected. It runs the same list, without a model.
 
 - **To set it**: Tab on the command, **Run by Itself…**. The field asks for the time in the person's own words, English or French ("weekdays at 8:30", "le lundi et le jeudi à 18 h", "quand un écran est

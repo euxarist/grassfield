@@ -419,9 +419,9 @@ TestCase {
             verify(Say.APP_INSTRUCTIONS.toLowerCase().indexOf("\n" + s.say.toLowerCase() + " ->") < 0, s.say);
     }
 
-    // A service gets the same instructions as one text, and its answer is read as any other (ADR-0113 D-8).
+    // A service gets the same instructions as one text, and its answer is read as any other (ADR-0123 D-8).
     function test_aService(): void {
-        verify(Say.serviceOffered("claude") && Say.serviceOffered("codex"), "open by the owner's decision (Q-183)");
+        verify(Say.serviceOffered("claude") && Say.serviceOffered("codex"), "open by the owner's decision (Q-187)");
         verify(!Say.serviceOffered("") && !Say.passed("claude"), "which is not a measure");
         const text = Say.serviceText("dark mode");
         verify(text.startsWith(Say.INSTRUCTIONS));

@@ -596,7 +596,7 @@ Scope {
     readonly property string searchLocalModelModel: read("search.localModel.model")
     readonly property bool searchAskServicesClaude: read("search.askServices.claude")
     readonly property bool searchAskServicesCodex: read("search.askServices.codex")
-    // José (ADR-0113): what is read aloud.
+    // José (ADR-0123): what is read aloud.
     readonly property bool joseReadAloud: read("jose.readAloud")
     // What he may look through when he is asked to (docs/specs/jose.md section 9).
     readonly property bool joseLooksInMemos: read("jose.looksIn.memos")

@@ -1,6 +1,6 @@
-# ADR-0113: José, one place and one path
+# ADR-0123: José, one place and one path
 
-Status: Accepted (Q-174 to Q-183) · Date: 2026-12-30, D-8 amended on 2026-12-31 · Decider: owner (the place, the key, what may leave); the lead, by delegation, for the way ·
+Status: Accepted (Q-178 to Q-187) · Date: 2026-12-30, D-8 amended on 2026-12-31 · Decider: owner (the place, the key, what may leave); the lead, by delegation, for the way ·
 Amends: ADR-0094 (D-1, D-3, D-9, D-13, "Out of the 1.0") · Related: ADR-0067, ADR-0045 (OC-5), ADR-0052, ADR-0097 ·
 **Needs the dedicated security review (R12)** for D-2, D-3, D-5, D-6, D-8 and D-9 before it is merged
 
@@ -8,7 +8,7 @@ Amends: ADR-0094 (D-1, D-3, D-9, D-13, "Out of the 1.0") · Related: ADR-0067, A
 
 Ask and Say live in the detail view of Search. Closing Search ends the answer, no question can follow another, and a spoken request has nowhere to show what was
 understood. Three parts of Search ask a model each in its own way, and nothing outside Search can ask at all. The owner wants the system's AI, José, present in every part of
-Grassfield before the 1.0 (Q-176), in the menu bar (Q-177).
+Grassfield before the 1.0 (Q-180), in the menu bar (Q-181).
 
 ## Decision
 
@@ -23,21 +23,21 @@ of `docs/release/jose-plan.md` section 2 by themselves: another menu opens, and 
 
 ### D-2. One path to a model
 `shell/search/Models.qml` is the only place that knows the models and the services. Search, José and the apps ask it which destinations a text may take, and put the question
-through it. A service that is turned off there is gone everywhere, and nothing else depends on it (Q-174).
+through it. A service that is turned off there is gone everywhere, and nothing else depends on it (Q-178).
 
 What may go where is one table in `Models.js`, read by that one place and tested:
 
 | What the text is | This computer | Claude, Codex |
 |---|---|---|
 | Typed or dictated | yes | when turned on |
-| Selected, or read in a file the person named | yes | when turned on, after it was shown whole (Q-179) |
+| Selected, or read in a file the person named | yes | when turned on, after it was shown whole (Q-183) |
 | A picture, the measures of the diagnosis | yes | never |
-| The labels of an app's menus | yes, **and only through Ollama itself** (amended with Q-183) | never |
-| Messages, notifications, memos | yes, **and only through Ollama itself** | never (Q-180) |
+| The labels of an app's menus | yes, **and only through Ollama itself** (amended with Q-187) | never |
+| Messages, notifications, memos | yes, **and only through Ollama itself** | never (Q-184) |
 
 "Only through Ollama itself": when another program holds Ollama's port (`LocalModel.by`: ssh, a container), the text may leave this computer. The person's own affairs then go nowhere.
 
-No API key is kept by Grassfield (Q-182).
+No API key is kept by Grassfield (Q-186).
 
 ### D-3. A question that follows another
 - The turns are kept **in memory**, never on the disk. New Conversation erases them, and so does the end of the session. The lock folds the panel and stops the answer that is being written; what was
@@ -53,7 +53,7 @@ The panel has one field. A sentence that asks for actions (`Say.asked`) shows tw
 nothing runs before the list is shown (Q-81).
 
 ### D-5. The key, and the voice
-- **Super+Shift+Space** (Q-178), beside the one of Search. A tap opens the panel, or folds it. Held for `jose.holdMs`, it starts the dictation tool chosen in Omarchy; let go, it stops it. The words land in the
+- **Super+Shift+Space** (Q-182), beside the one of Search. A tap opens the panel, or folds it. Held for `jose.holdMs`, it starts the dictation tool chosen in Omarchy; let go, it stops it. The words land in the
   field, and **nothing is sent before Return**.
 - Grassfield starts and stops a tool the person installed and hears nothing itself. Without a tool, holding does nothing more than a tap. No wake word: it would need a microphone always open.
 - `omarchy-dictation start|stop` when Omarchy names a tool, else `voxtype record start|stop`. Never in a dev session.
@@ -73,7 +73,7 @@ José never runs a command in a terminal. A command he wrote is pasted without i
 New actions join the closed list with a measure of their own: 95 sentences in 100, for each model, in `tests/fixtures/say/`. Until a model passes, they are not offered (`Say.js`, as for the menus).
 The same measure opens "Tell José" to Claude and to Codex: `scripts/dev/say-score.sh` scores them on the owner's machine.
 
-**Amended on 2026-12-31 (Q-183).** The owner turned on, without the measure, the actions in the apps (95 and 96 of 100, then 32 of 40), a command of the menus (67 of 100; ADR-0094 D-14) and "Tell José" with Claude and
+**Amended on 2026-12-31 (Q-187).** The owner turned on, without the measure, the actions in the apps (95 and 96 of 100, then 32 of 40), a command of the menus (67 of 100; ADR-0094 D-14) and "Tell José" with Claude and
 Codex (never measured). What holds them is unchanged: the closed list, the answer checked whole, the list read by the person before Run. Two things came with it:
 - the menus go to Ollama itself or nowhere: with another program on its port, José looks in none, for the labels can name documents and the person saw only their sentence;
 - with a service, Return in the panel asks for the answer first, unless the sentence has a word of an action: what people ask a service is mostly questions and texts.
@@ -93,11 +93,11 @@ and the lock stop it. It never reads a text that José did not write.
 Notifications, messages and memos are looked through **on demand**, by words, on this computer. The passages found are shown, and only they go to the model. Nothing is indexed ahead and nothing is kept.
 Off as shipped, one switch for each. The calendar waits for an app that Grassfield does not have.
 
-### D-12. A short answer (Q-181)
+### D-12. A short answer (Q-185)
 The model of this computer now receives a fixed instruction to answer briefly, as the services already do. The promise of ADR-0067 D-4 becomes: the typed text and a fixed instruction.
 
 ## Consequences
 - `shell/jose/` is new. No service, no daemon, no new dependency; speech-dispatcher is optional.
 - ADR-0094's "Out of the 1.0" loses messages, conversations and AI in Files and Memos. It keeps the permanent listening and the continuous reading of the screen.
-- A slice that misses its measure or R12 is left out, and the 1.0 does not wait for it (Q-82). Q-183 lifts the measure for the three parts of D-8, not R12.
+- A slice that misses its measure or R12 is left out, and the 1.0 does not wait for it (Q-82). Q-187 lifts the measure for the three parts of D-8, not R12.
 - `PRIVACY.md` changes with D-3, D-6, D-9 and D-11.

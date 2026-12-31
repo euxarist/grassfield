@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# José's answers read aloud, end to end (ADR-0113 D-10, docs/specs/jose.md section 8): the real Jose, his panel, LocalModel and the real curl, offscreen, against stand-ins for the
+# José's answers read aloud, end to end (ADR-0123 D-10, docs/specs/jose.md section 8): the real Jose, his panel, LocalModel and the real curl, offscreen, against stand-ins for the
 # voice (jose_aloud.d/voice, asked as spd-say is) and Ollama (search_ask.d/ollama.py). Then what the voice was asked is read. No sound is made. Prints PASS/FAIL, exits non-zero on failure.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)

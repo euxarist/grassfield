@@ -2,7 +2,7 @@ import QtQuick
 import QtTest
 import "../../shell/jose/Affairs.js" as Affairs
 
-// Affairs.js (ADR-0113 D-11, docs/specs/jose.md section 9): what José reads of the person's memos, messages and notifications.
+// Affairs.js (ADR-0123 D-11, docs/specs/jose.md section 9): what José reads of the person's memos, messages and notifications.
 TestCase {
     name: "JoseAffairs"
 

@@ -39,9 +39,9 @@ const LOADED_MS = 270000;
 // How many tokens the model reads at a time. Ollama reads 512, and a model of a recurrent kind (Qwen 3.5) then reads again up to that many tokens it has just
 // read: the end of Say's instructions, before each sentence (IA-06). The same number for every request: another one would load the model again.
 const BATCH = 128;
-// What goes with a question that the person typed (Q-181, ADR-0113 D-12): the same as the services get (grassfield-ask, INSTRUCTIONS).
+// What goes with a question that the person typed (Q-185, ADR-0123 D-12): the same as the services get (grassfield-ask, INSTRUCTIONS).
 const BRIEF = "Answer directly and briefly, in the language of the question, in plain text without formatting. You have no tools and cannot see or change anything on the computer.";
-// The same to someone who asks from a terminal (ADR-0113 D-7): a command stands apart from what is said of it, so that it can be pasted alone.
+// The same to someone who asks from a terminal (ADR-0123 D-7): a command stands apart from what is said of it, so that it can be pasted alone.
 const BRIEF_TERMINAL = "Answer directly and briefly, in the language of the question. You have no tools and cannot see or change anything on the computer. The person is at a terminal of Linux: when they ask for a command, "
     + "write the command alone in a ``` block, on one line, then one short sentence that says what it does. Otherwise use no formatting.";
 
@@ -268,7 +268,7 @@ function askCommand(base, path) {
 // The whole of what is sent: the model's name and the text, with BRIEF beside it when it is a question of the person's (`brief`; `terminal`: asked over a terminal), nothing else added. A text longer than the model can read is an error, and
 // an answer longer than its room stops there: Ollama would cut the start of the text without a word (`truncate`, `shift`). `quick`: a model that reasons first is told not to (one
 // that never does takes the option too). `room`: how many tokens the text and its answer need, when that is more than a question's. `picture`: one, in base64.
-// `turns`: [{asked, answered}], what was said before in the same conversation (ADR-0113 D-3), oldest first; the text then goes to the second of PATHS.
+// `turns`: [{asked, answered}], what was said before in the same conversation (ADR-0123 D-3), oldest first; the text then goes to the second of PATHS.
 function askBody(r, room) {
     const rest = Object.assign({stream: true, truncate: false, shift: false}, r.quick === true ? {think: false} : {}, {options: _options(room)});
     if (!follows(r))

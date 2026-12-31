@@ -6,9 +6,9 @@ import Grassfield.Ui
 import "AskService.js" as Services
 import "Models.js" as Logic
 
-// The models José answers with, and the only place that knows them (ADR-0113 D-2): the one of this computer and the services the person turned on. Search, José and
+// The models José answers with, and the only place that knows them (ADR-0123 D-2): the one of this computer and the services the person turned on. Search, José and
 // the apps ask here which of them a text may go to, and in which words to say it; Asking.qml puts the text. What is turned off here is gone everywhere, and
-// nothing else depends on it (Q-174). At rest nothing runs: `look` is asked when a surface opens.
+// nothing else depends on it (Q-178). At rest nothing runs: `look` is asked when a surface opens.
 Singleton {
     id: root
 

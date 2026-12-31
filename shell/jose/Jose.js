@@ -3,7 +3,7 @@
 .import "../search/Details.js" as Details
 .import "../search/TextCommands.js" as Texts
 
-// What José keeps of a conversation, and what goes with a question (ADR-0113 D-3, D-6; docs/specs/jose.md). Pure, unit-tested (tests/unit/tst_jose.qml).
+// What José keeps of a conversation, and what goes with a question (ADR-0123 D-3, D-6; docs/specs/jose.md). Pure, unit-tested (tests/unit/tst_jose.qml).
 
 // The most that goes with a new question: the oldest is left out first, never half of one.
 const MAX_TURNS = 6;
@@ -16,7 +16,7 @@ const START_CHARS = 80;
 const ANSWER_TOKENS = 1000;
 const ROOMS = [4096, 8192, 16384, 32768];
 
-// The apps whose texts are the person's own affairs: they go to no service (Q-180, ADR-0113 D-2).
+// The apps whose texts are the person's own affairs: they go to no service (Q-184, ADR-0123 D-2).
 const OWN_APPS = ["org.grassfield.Memos", "org.grassfield.Messages"];
 
 // An exchange: {asked (as it was typed), given ({name, words, text, passages (Passages.choose, for a file)}, null for none), act (its actions were asked, not an answer), alone (a text

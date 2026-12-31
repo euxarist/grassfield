@@ -19,7 +19,7 @@ import "../search/Passages.js" as Passages
 import "../search/TextCommands.js" as Texts
 import "../services/ClipboardLogic.js" as ClipboardLogic
 
-// José, the system's AI (Q-175, ADR-0113; docs/specs/jose.md): a question, a request and their answers, whether his panel is open or folded in the menu bar. JosePanel.qml
+// José, the system's AI (Q-179, ADR-0123; docs/specs/jose.md): a question, a request and their answers, whether his panel is open or folded in the menu bar. JosePanel.qml
 // draws this, the menu bar says its `phase`. Everything is in memory: New Conversation and the end of the session erase it, and the lock stops the answer that is being
 // written. Nothing runs at rest: the models are looked for when the panel opens.
 Singleton {
@@ -177,7 +177,7 @@ Singleton {
 
     // The window the panel opened over: Paste goes there and nowhere else, and "this window" is that one.
     property string front: ""
-    // It is a terminal: a command can be pasted there, never run (ADR-0113 D-7).
+    // It is a terminal: a command can be pasted there, never run (ADR-0123 D-7).
     readonly property bool terminal: root.front !== "" && ClipboardLogic.isTerminalClass(root.frontAppId)
     property string frontAppId: ""
     function opened(): void {
@@ -205,7 +205,7 @@ Singleton {
         root.readSelected(root.appBehind(), false);
     }
 
-    // Ask José… in the menu of an app (ADR-0113 D-7): about what is selected there, or about the file it shows. The panel opens; nothing is asked and nothing is answered to the app.
+    // Ask José… in the menu of an app (ADR-0123 D-7): about what is selected there, or about the file it shows. The panel opens; nothing is asked and nothing is answered to the app.
     function askSelected(): void {
         if (!SessionState.refuses("jose selected"))
             root.readSelected(root.appBehind(), true);
@@ -260,7 +260,7 @@ Singleton {
         }
     }
 
-    // ---- the person's own affairs (ADR-0113 D-11): their memos, messages and notifications, those they let him look through. A model of this computer only, and only the passages
+    // ---- the person's own affairs (ADR-0123 D-11): their memos, messages and notifications, those they let him look through. A model of this computer only, and only the passages
     // that hold the words of the question, which the panel shows before anything is asked --------------------------------------------------------------------------------------
 
     readonly property alias places: affairs.places
@@ -459,7 +459,7 @@ Singleton {
         if (!root.ofFile)
             root.given = null;
         root.offered = null;
-        // A text that is not the person's own typing is read whole before a company gets it (Q-179).
+        // A text that is not the person's own typing is read whole before a company gets it (Q-183).
         if (ModelsJs.shownFirst(e.kind, e.to, e.by, e.given === null)) {
             root.begin(Object.assign(e, root.review(e)));
             return;

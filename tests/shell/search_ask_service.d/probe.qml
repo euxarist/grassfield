@@ -126,7 +126,7 @@ ShellRoot {
         check("it is not chosen for the person", search.selected === -1 && root.none);
         search.activateSelected(false);
         check("Return right after typing sends nothing", root.last === null && search.open);
-        check("and one that shows the actions (Q-183): " + JSON.stringify(root.says), root.says.length === 1 && root.says[0].key === "say:claude" && root.says[0].subtitle === "Sent to Anthropic, with Claude. Shows the actions");
+        check("and one that shows the actions (Q-187): " + JSON.stringify(root.says), root.says.length === 1 && root.says[0].key === "say:claude" && root.says[0].subtitle === "Sent to Anthropic, with Claude. Shows the actions");
         search.setQuery("summarize some words");
         check("no text command without a model of this computer: " + search.items.map(i => i.key), search.items.every(i => i.kind !== "text"));
         check("José names the one there is", Jose.choices.map(c => c.id + " " + c.name).join() === "claude Claude");
@@ -163,7 +163,7 @@ ShellRoot {
         Jose.clear();
     }
 
-    // A text the person gave is read whole, with Send, whatever its length (Q-179).
+    // A text the person gave is read whole, with Send, whatever its length (Q-183).
     function given(): void {
         Jose.clear();
         Jose.given = {kind: "given", text: "Some selected words", name: "Selected text", words: 3, start: "Some selected words"};

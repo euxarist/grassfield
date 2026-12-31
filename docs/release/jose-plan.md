@@ -1,6 +1,6 @@
 # Le plan de José
 
-**Le plan en vigueur du lot 14.** José est l'IA du système (Q-175), et le propriétaire veut tout ce plan **avant la 1.0** (Q-176, 30 décembre 2026). Ce document dit ce que
+**Le plan en vigueur du lot 14.** José est l'IA du système (Q-179), et le propriétaire veut tout ce plan **avant la 1.0** (Q-180, 30 décembre 2026). Ce document dit ce que
 José fait déjà, ce que José devient, et dans quel ordre. Les règles restent celles du cahier § 6.15 et de l'ADR-0094. Chaque étape qui envoie ou lit quelque chose
 de nouveau commence par un ADR et finit par une relecture de sécurité (R12). Les points du § 5 sont décidés.
 
@@ -10,11 +10,11 @@ de nouveau commence par un ADR et finit par une relecture de sécurité (R12). L
 |---|---|
 | Q-81 | Le modèle propose, seule la personne lance. |
 | Q-82 | Une partie qui rate son seuil ou sa relecture de sécurité ne sort pas. |
-| Q-174 | José peut s'appuyer sur les abonnements Claude et Codex de la personne. On prépare sans attendre les deux sociétés ; un refus désactive le service. |
-| Q-175 | L'IA du système s'appelle José : un nom, pas un personnage. |
-| Q-176 | Tout ce plan passe avant la 1.0. Q-82 vaut toujours : une étape qui rate est laissée de côté, la 1.0 ne l'attend pas. |
-| Q-177 | José vit dans la barre de menus, et son panneau s'ouvre dessous. |
-| Q-183 | Trois parties sont allumées sans avoir atteint 95 sur 100 (31 décembre) : Dire avec Claude ou Codex, agir dans les apps, les menus des autres apps. La relecture R12 reste due. |
+| Q-178 | José peut s'appuyer sur les abonnements Claude et Codex de la personne. On prépare sans attendre les deux sociétés ; un refus désactive le service. |
+| Q-179 | L'IA du système s'appelle José : un nom, pas un personnage. |
+| Q-180 | Tout ce plan passe avant la 1.0. Q-82 vaut toujours : une étape qui rate est laissée de côté, la 1.0 ne l'attend pas. |
+| Q-181 | José vit dans la barre de menus, et son panneau s'ouvre dessous. |
+| Q-187 | Trois parties sont allumées sans avoir atteint 95 sur 100 (31 décembre) : Dire avec Claude ou Codex, agir dans les apps, les menus des autres apps. La relecture R12 reste due. |
 
 **Ce qui ne change pas** : pas d'écoute permanente, donc pas de mot d'appel ; pas de lecture continue de l'écran ; la destination est écrite et le texte visible avant
 l'envoi ; jamais de suppression, d'envoi de message, de changement de réseau ni d'extinction ; rien ne tourne au repos (P1).
@@ -22,7 +22,7 @@ l'envoi ; jamais de suppression, d'envoi de message, de changement de réseau ni
 ## 2. L'interface de José
 
 Avant ce lot, tout se passait dans la Recherche. La fermer arrêtait la réponse, il n'y avait pas de question de suite, et la voix n'avait nulle part où montrer ce qu'elle avait compris.
-José reçoit donc un endroit à lui (Q-177), dessiné dans le canevas « José, le panneau » :
+José reçoit donc un endroit à lui (Q-181), dessiné dans le canevas « José, le panneau » :
 
 - **Son nom dans la barre de menus**, à droite, avec les éléments d'état. Un mot, pas une icône. Un clic ouvre le panneau, un autre le ferme. Réglages permet de
   l'enlever de la barre ; la touche marche toujours.
@@ -31,7 +31,7 @@ José reçoit donc un endroit à lui (Q-177), dessiné dans le canevas « José,
   l'état, sans première personne : « Écoute », « En attente d'une réponse… », « Rien n'a encore changé ».
 - **Ce qu'il montre** : la question, la réponse ou la liste d'actions, qui répond et où part le texte, puis les boutons (Copier, Coller, Exécuter, Tout annuler).
 - **On peut travailler pendant qu'il répond.** Le panneau se réduit dans la barre : la ligne avance sous le nom, puis on lit « José : réponse prête ».
-- **Une touche.** Un appui ouvre le panneau pour écrire ; la maintenir ouvre le micro, la relâcher le ferme. Rien ne part avant Entrée. C'est Super+Maj+Espace (Q-178).
+- **Une touche.** Un appui ouvre le panneau pour écrire ; la maintenir ouvre le micro, la relâcher le ferme. Rien ne part avant Entrée. C'est Super+Maj+Espace (Q-182).
 - **La Recherche reste.** Ses lignes « Demander à José » et « Dire à José » ouvrent ce panneau au lieu de la vue de détail.
 
 | Cas | Ce qui se passe |
@@ -47,7 +47,7 @@ panneau réduit aurait gardé une place à l'écran.
 
 Ni visage, ni orbe, ni dégradé, ni étincelle. Mouvement réduit, contraste renforcé, clavier seul et lecteur d'écran sont dessinés en même temps.
 
-**Ce que cela modifie** : l'ADR-0094 D-1 (« no chat application »), D-9 (une ligne dans la Recherche) et A4 (la question de suite). L'ADR-0113 le dit. Le cahier § 6.15 dit déjà où vit José.
+**Ce que cela modifie** : l'ADR-0094 D-1 (« no chat application »), D-9 (une ligne dans la Recherche) et A4 (la question de suite). L'ADR-0123 le dit. Le cahier § 6.15 dit déjà où vit José.
 
 ## 3. Ce que José sait faire, et jusqu'où aller
 
@@ -60,8 +60,8 @@ elle dit **quoi**, jamais **comment** : la forme et les limites sont celles de G
 | Continuer la conversation | Oui, en mémoire, dans son panneau | Rien de plus avant la 1.0 | Garder l'historique : au choix, 7 jours, sur l'ordinateur |
 | Partir d'un texte sélectionné | Non, il faut le copier | Une touche, dans toutes les apps | Montré en entier avant l'envoi |
 | Comprendre l'écran | Une zone que la personne dessine | La fenêtre active, à la demande | Une image à la fois, montrée avant |
-| Agir sur le système | Apparence, son, Calme, Éclairage nocturne, médias, fenêtres, ouvrir une app | Claude et Codex pour Dire (Q-183) | Liste montrée avant, Tout annuler |
-| Agir dans les apps | Non | Les commandes des apps Grassfield d'abord ; puis les menus des autres, avec le modèle de l'ordinateur (67 sur 100 ; Q-183) | Rien qui supprime ou envoie |
+| Agir sur le système | Apparence, son, Calme, Éclairage nocturne, médias, fenêtres, ouvrir une app | Claude et Codex pour Dire (Q-187) | Liste montrée avant, Tout annuler |
+| Agir dans les apps | Non | Les commandes des apps Grassfield d'abord ; puis les menus des autres, avec le modèle de l'ordinateur (67 sur 100 ; Q-187) | Rien qui supprime ou envoie |
 | Trouver un fichier et l'interroger | Oui, par contenu, date et type | Depuis Fichiers et la Visionneuse | Seuls les passages montrés partent |
 | Parler | La dictée, avec Voxtype | Maintenir une touche et parler ; la dictée d'Omarchy 4.6 | La voix ne quitte pas l'ordinateur avec un outil local |
 | Répondre à voix haute | Non | Une voix locale, éteinte d'origine | Une dépendance à choisir, donc un ADR |
@@ -78,11 +78,11 @@ Une étape à la fois, sauf celles qui ne se touchent pas. **D'abord**, corriger
 | # | Étape | Finie quand | État |
 |---|---|---|---|
 | 1 | Demander répond tout de suite, et le bon modèle est pris (IA-01, IA-03, IA-04) | les essais jouent un modèle qui raisonne | fait ; reste la relecture R12 |
-| 2 | José a son nom (Q-175) | la Recherche, Réglages et la page de confidentialité le disent | fait ; restent les captures |
+| 2 | José a son nom (Q-179) | la Recherche, Réglages et la page de confidentialité le disent | fait ; restent les captures |
 | 3 | La dictée d'Omarchy 4.6 (IA-02) | une phrase dictée arrive dans la Recherche sur un Omarchy neuf | corrigé ; reste l'essai avec un micro, sur la machine du propriétaire |
-| 4 | Claude et Codex mesurés pour « Dire à José » | 100 phrases par service, avec le temps de réponse, sur la machine du propriétaire | l'outil est prêt (`scripts/dev/say-score.sh claude` ou `codex`) ; reste à le lancer sur la machine du propriétaire. Allumés sans attendre la mesure (Q-183) |
-| 5 | Le compte Codex choisi (IA-05), puis IA-06, IA-08, IA-09, IA-10 | chaque constat a son essai | fait, IA-07 compris (Q-181) ; IA-05 n'est pas essayé avec un vrai compte |
-| 6 | La maquette du panneau : écrire, parler, attendre, répondre, proposer des actions, échouer | le propriétaire l'accepte, en clair et en sombre, à 1366 × 768 | place choisie (Q-177), et les huit états dessinés sous la barre ; restent le contraste renforcé et le mouvement réduit |
+| 4 | Claude et Codex mesurés pour « Dire à José » | 100 phrases par service, avec le temps de réponse, sur la machine du propriétaire | l'outil est prêt (`scripts/dev/say-score.sh claude` ou `codex`) ; reste à le lancer sur la machine du propriétaire. Allumés sans attendre la mesure (Q-187) |
+| 5 | Le compte Codex choisi (IA-05), puis IA-06, IA-08, IA-09, IA-10 | chaque constat a son essai | fait, IA-07 compris (Q-185) ; IA-05 n'est pas essayé avec un vrai compte |
+| 6 | La maquette du panneau : écrire, parler, attendre, répondre, proposer des actions, échouer | le propriétaire l'accepte, en clair et en sombre, à 1366 × 768 | place choisie (Q-181), et les huit états dessinés sous la barre ; restent le contraste renforcé et le mouvement réduit |
 
 **Ensuite**, construire :
 
@@ -95,7 +95,7 @@ Une étape à la fois, sauf celles qui ne se touchent pas. **D'abord**, corriger
 | 8d | **La question de suite**, en mémoire seulement | un bouton l'efface, et la fin de la session aussi ; les questions d'avant partent avec la nouvelle, et c'est écrit | construit et essayé |
 | 9 | **Le texte sélectionné et la touche pour parler** | la liste des apps essayées est écrite, avec celles où cela ne marche pas | construit et essayé contre des outils factices (`docs/specs/jose.md` § 6) ; la liste des apps reste à faire sur une vraie session, et la relecture R12 |
 | 10 | **Fichiers, la Visionneuse, le Terminal** : interroger, résumer, expliquer une erreur, écrire une commande sans la lancer | aucune commande n'est lancée sans la personne | construit et essayé contre des outils factices, Mémos compris (`docs/specs/jose.md` § 7) ; reste à le voir dans les vraies apps, et la relecture R12 |
-| 11 | **Agir dans les apps Grassfield**, puis dans les menus des autres | 95 phrases sur 100, pour chaque modèle | construit et essayé (ouvrir un dossier, écrire un mémo, préparer une capture ; `docs/specs/say.md` § 6), et **allumé par le propriétaire** (Q-183) : Qwen 3.5 4B passe de justesse deux séries de 100 (95 et 96), puis tombe à 32 sur 40 avec des phrases neuves, plus indirectes. Les menus des autres apps aussi (67 sur 100). Reste la relecture R12 |
+| 11 | **Agir dans les apps Grassfield**, puis dans les menus des autres | 95 phrases sur 100, pour chaque modèle | construit et essayé (ouvrir un dossier, écrire un mémo, préparer une capture ; `docs/specs/say.md` § 6), et **allumé par le propriétaire** (Q-187) : Qwen 3.5 4B passe de justesse deux séries de 100 (95 et 96), puis tombe à 32 sur 40 avec des phrases neuves, plus indirectes. Les menus des autres apps aussi (67 sur 100). Reste la relecture R12 |
 | 12 | **Les déclencheurs** | une automatisation se lit, se corrige et s'arrête | construit et essayé avec des heures données (`docs/specs/keep.md` § 4) ; reste une vraie mise en veille et un vrai écran |
 | 13 | **La réponse à voix haute** | une voix française et une anglaise, locales | construit et essayé avec les vraies voix, sans haut-parleur (`docs/specs/jose.md` § 8) ; reste à l'écouter sur une vraie machine |
 | 14 | **Les affaires de la personne** : Messages, Mémos, Le Fil, puis l'agenda | rien ne quitte l'ordinateur ; relecture de sécurité dédiée | construit et essayé contre un téléphone factice (`docs/specs/jose.md` § 9), éteint au départ. L'agenda attend une app. Restent un vrai téléphone et la relecture R12 |
@@ -107,13 +107,13 @@ Une étape à la fois, sauf celles qui ne se touchent pas. **D'abord**, corriger
 
 | N° | Décision |
 |---|---|
-| Q-178 | La touche de José est Super+Maj+Espace. |
-| Q-179 | Textes et documents peuvent aller à Claude et à Codex, après avoir été montrés en entier. |
-| Q-180 | Messages, notifications et mémos ne vont qu'à un modèle de l'ordinateur. |
-| Q-181 | Le modèle de l'ordinateur reçoit la consigne « réponds brièvement » (IA-07). |
-| Q-182 | Aucune clé d'API dans Grassfield tant qu'Anthropic n'a pas répondu. |
+| Q-182 | La touche de José est Super+Maj+Espace. |
+| Q-183 | Textes et documents peuvent aller à Claude et à Codex, après avoir été montrés en entier. |
+| Q-184 | Messages, notifications et mémos ne vont qu'à un modèle de l'ordinateur. |
+| Q-185 | Le modèle de l'ordinateur reçoit la consigne « réponds brièvement » (IA-07). |
+| Q-186 | Aucune clé d'API dans Grassfield tant qu'Anthropic n'a pas répondu. |
 
-Le détail technique est dans l'ADR-0113.
+Le détail technique est dans l'ADR-0123.
 
 ## 6. Ce qui n'est pas vérifié
 

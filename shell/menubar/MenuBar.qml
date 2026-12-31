@@ -2514,7 +2514,7 @@ Scope {
                             }
                         }
 
-                        // José, the system's AI, by his name (Q-175, Q-177; docs/specs/jose.md): a word, not a symbol. Folded, the horizon line under it goes on while an answer is
+                        // José, the system's AI, by his name (Q-179, Q-181; docs/specs/jose.md): a word, not a symbol. Folded, the horizon line under it goes on while an answer is
                         // awaited and is whole once it is there, with the words "answer ready". Nothing moves at rest.
                         BarButton {
                             id: joseButton

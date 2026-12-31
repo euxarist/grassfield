@@ -39,7 +39,7 @@ scripts/dev/say-score.sh MODEL      # a name of `ollama list`
 ```
 
 **Claude and Codex have the same measure**: `scripts/dev/say-score.sh claude` or `codex`, on the computer of a person who is signed in, sends the 100 sentences through `grassfield-ask` with the closed list written in the
-text, since a service cannot be held to a form. Its answer may stand in a code fence (`Say.unfenced`) and is checked as any other. **Neither has been measured, and both are offered** by the owner's decision (Q-183,
+text, since a service cannot be held to a form. Its answer may stand in a code fence (`Say.unfenced`) and is checked as any other. **Neither has been measured, and both are offered** by the owner's decision (Q-187,
 `Say.SERVICES_OFFERED`). They get the same request as one text, and nothing of this computer goes with it. The measure is still to be run.
 
 The tool sends the sentences to the Ollama of this computer with the very request and the very checks of José, prints each sentence as
@@ -70,10 +70,10 @@ Ollama 0.40.25 in a container, 4 processor cores and no graphics card; files of 
   alone is long, and a graphics card should bring it down. The two others were not measured again with `num_batch`: neither had passed.
 
 ## 4. What the person sees (`shell/search/Say.qml`, `shell/jose/`)
-- **In Search, the row.** Group "Tell José" (Q-175; the id stays `say`), just before Ask, with a model that passed (`Say.PASSED`, by its name in Ollama's library; without a choice of the
+- **In Search, the row.** Group "Tell José" (Q-179; the id stays `say`), just before Ask, with a model that passed (`Say.PASSED`, by its name in Ollama's library; without a choice of the
   person's, one that passed is the model Search uses) and while Settings >
   Search shows System Commands. The query has two words or more, does not end with a question mark, and is not already a text command or the
-  diagnosis. Without such a model, a row for each service that is on and signed in (Q-183). Its title is the sentence, word for word; its subtitle says where it goes and that it shows the actions. Like Ask, it is never
+  diagnosis. Without such a model, a row for each service that is on and signed in (Q-187). Its title is the sentence, word for word; its subtitle says where it goes and that it shows the actions. Like Ask, it is never
   chosen for the person: ↓ then Return, or a click. It opens José's panel with the sentence (`docs/specs/jose.md`).
 - **In José's panel**, a sentence that would have this row shows Show Actions first, then Ask. With a service it is the other way round when the sentence has no word of an action (`Say.likely`): "explain the tides" is
   a question, and Show Actions stays beside Ask.
@@ -96,7 +96,7 @@ Tests: `tests/unit/tst_searchsay.qml`; `tests/shell/search_say.sh` (the real Sea
 Undo All, Keep, what is refused, and what was sent); `tests/unit/tst_settingssearch.qml`.
 
 ## 5. A command of the menus (ADR-0094 D-14)
-**On by the owner's decision (Q-183), below the threshold**: the model of this computer that passed section 3 got 67 of 100 here (`Say.MENUS_OFFERED`). About one sentence in eight showed another command than the one meant, so the
+**On by the owner's decision (Q-187), below the threshold**: the model of this computer that passed section 3 got 67 of 100 here (`Say.MENUS_OFFERED`). About one sentence in eight showed another command than the one meant, so the
 person reads it before Run. An empty list closes this part again.
 
 "Hide the line numbers" is nothing of the closed list, but it is in the menus of the text editor in front. When the model answers that the closed list cannot do
@@ -144,7 +144,7 @@ requests, as Search does. The threshold is the one of section 3: 95.
 Tests: `tests/unit/tst_searchsay.qml` (whole bodies, every refused answer); `tests/shell/search_say_menu.sh` (the real Search, curl and `MenuBridge` against stand-ins for
 Ollama and for the bridge: what each was told, what is refused, the lock, and the labels looked for in the log and in the shell's folders).
 
-## 6. In Grassfield's apps (ADR-0113 D-8)
+## 6. In Grassfield's apps (ADR-0123 D-8)
 Three more actions of the closed list. **None deletes, sends or changes anything that is there, and none can be undone**: each line says so before Return.
 
 | Action | Value | What it does |
@@ -185,7 +185,7 @@ SAY_APPS=1 scripts/dev/say-score.sh MODEL
 | section 3 (100) | the same | 96 | 3 |
 | `apps-more.json` (40) | the same, on sentences written after that last change, more indirect | **32** | 3 |
 
-It passes the two sets of 100 at the limit, and falls to 32 of 40 on new sentences: **the pass was not solid**. The three are on all the same, by the owner's decision (Q-183), for this model, Claude and Codex, which were not measured. What it missed there:
+It passes the two sets of 100 at the limit, and falls to 32 of 40 on new sentences: **the pass was not solid**. The three are on all the same, by the owner's decision (Q-187), for this model, Claude and Codex, which were not measured. What it missed there:
 - three things said without their name ("stuff I grabbed off the web", "mon dossier utilisateur", "warmer colours"). For the first two, the rule that a folder must be named (`FOLDER_WORDS`) may be what refused: it should refuse only a folder that has
   another name;
 - "snap the window I'm in", read as a place for the window; "sound off", read as a volume; "le navigateur", whose app is found in no list; "the spreadsheet", taken for an app (nothing would have run).

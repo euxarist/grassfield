@@ -198,7 +198,7 @@ SettingsPage {
         root.copied = true;
     }
 
-    // The answers read aloud (ADR-0113 D-10, docs/specs/jose.md section 8): `spd-say` of speech-dispatcher, and a voice for it.
+    // The answers read aloud (ADR-0123 D-10, docs/specs/jose.md section 8): `spd-say` of speech-dispatcher, and a voice for it.
     readonly property bool aloudOn: root.store.value("jose.readAloud") === true
     readonly property string voiceLine: "grassland install speech-dispatcher espeak-ng"
     property bool voice: false
@@ -359,7 +359,7 @@ SettingsPage {
             }
         }
 
-        // Say (ADR-0094 D-10): with a model that passed its measure (docs/specs/say.md section 3), or with a service that is on (Q-183).
+        // Say (ADR-0094 D-10): with a model that passed its measure (docs/specs/say.md section 3), or with a service that is on (Q-187).
         SettingsRow {
             visible: root.askOn && root.model !== null && root.found.sayWith !== "" || root.servicesOn !== ""
             title: qsTr("Say what you want done")
@@ -394,7 +394,7 @@ SettingsPage {
             }
         }
 
-        // His search through the person's own affairs (ADR-0113 D-11; docs/specs/jose.md section 9): a model of this computer alone.
+        // His search through the person's own affairs (ADR-0123 D-11; docs/specs/jose.md section 9): a model of this computer alone.
         ThingsRow {
             place: "affairs"
             key: "jose.looksIn.memos"

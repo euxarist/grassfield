@@ -1,7 +1,7 @@
 .pragma library
 .import "../notifications/Sanitizer.js" as Sanitizer
 
-// The person's memos, messages and notifications as José looks through them (ADR-0113 D-11, docs/specs/jose.md section 9): items for Passages.openOwn, the newest first. Pure,
+// The person's memos, messages and notifications as José looks through them (ADR-0123 D-11, docs/specs/jose.md section 9): items for Passages.openOwn, the newest first. Pure,
 // unit-tested (tests/unit/tst_joseaffairs.qml); Affairs.qml reads them. `words`: {memo, messages, notification, withWhom ("%1, %2"), me}; `day` and `clock`: a time as the person reads it.
 
 // The answer of affairs.py, null when it is none.

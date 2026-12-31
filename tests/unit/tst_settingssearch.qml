@@ -123,14 +123,14 @@ TestCase {
         t.store.set("search.localModel.enabled", false);
         verify(!row(t, "Say what you want done").visible);
         t.store.set("search.askServices.claude", true);
-        verify(row(t, "Say what you want done").visible, "a service that is on does it too (Q-183)");
+        verify(row(t, "Say what you want done").visible, "a service that is on does it too (Q-187)");
         verify(row(t, "Say what you want done").subtitle.indexOf("nothing runs before") > 0);
         const old = make([twoModels]);
         tryVerify(() => row(old, "Model").visible);
         verify(!row(old, "Say what you want done").visible, "a shell that does not say it");
     }
 
-    // The answers read aloud (ADR-0113 D-10): off as shipped, offered once there is a voice; without one, the line that installs it.
+    // The answers read aloud (ADR-0123 D-10): off as shipped, offered once there is a voice; without one, the line that installs it.
     function test_readAloud() {
         const t = make([twoModels]);
         const aloud = () => row(t, "Read Answers Aloud");
@@ -158,7 +158,7 @@ TestCase {
         verify(aloud().visible, "a service does");
     }
 
-    // What José may look through (ADR-0113 D-11): nothing as shipped, one switch each, and no row without a model of this computer.
+    // What José may look through (ADR-0123 D-11): nothing as shipped, one switch each, and no row without a model of this computer.
     function test_looksIn_data() {
         return [{tag: "memos", title: "Look Through My Memos"}, {tag: "messages", title: "Look Through My Messages"}, {tag: "notifications", title: "Look Through My Notifications"}];
     }

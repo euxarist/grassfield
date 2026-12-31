@@ -1,5 +1,5 @@
 #!/usr/bin/python3 -I
-"""The person's own memos and messages, for José to look through (shell/jose/Affairs.qml; ADR-0113 D-11, docs/specs/jose.md section 9).
+"""The person's own memos and messages, for José to look through (shell/jose/Affairs.qml; ADR-0123 D-11, docs/specs/jose.md section 9).
 
   affairs.py [--memos] [PHONE...]
 

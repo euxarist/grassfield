@@ -7,7 +7,7 @@ import "BuiltinCommands.js" as Builtin
 import "../apps/Model.js" as Model // layering-exception: GF-087
 
 // The closed list in words (Steps.js), and the names a sentence can hold: the apps and the pages of Settings. Search's rows, the commands the person keeps and José
-// all say a step the same way (ADR-0113 D-2). Nothing here acts.
+// all say a step the same way (ADR-0123 D-2). Nothing here acts.
 Singleton {
     id: root
 
