@@ -97,6 +97,8 @@ session and the login; the lock, the password prompts and the bridges; the exten
 | The login screen's watcher does not look at the load of the computer: four questions of more than 8 s in a row end a login screen that is only slow | Left: greetd starts it again |
 | Super+Shift+Q logs out without the question while the shell is starting, and the notices name that key even when the person changed it | Left, with the owner's question on that key (ADR-0124) |
 | Closing the windows has no limit of its own time when the compositor hardly answers | Left |
+| A clear of the clipboard asked while no helper ran is recorded as done when there was no record yet and the store could not be read at that start (second read, older than the audit) | Left: it takes both at once |
+| The two hours of a screen saver cookie start again each time the menu bridge does (second read) | Left: it takes a crash every two hours |
 
 **Found while correcting, and corrected with them.**
 

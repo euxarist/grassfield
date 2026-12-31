@@ -413,10 +413,13 @@ def notify_blocked(action, open_apps, unknown=False, work=None):
             break
         # The time is up. Files is still at work, and the notice said that this goes on by itself when it has finished: it is shown
         # again, with what Files does now, for as long as that lasts. Windows left open alone stop here, as a dismissed notice does.
-        if work is not None:
-            work = files_work()
         if work is None:
             return ""
+        work = files_work()
+        if work is None:
+            # It ended as the time did, before the notice could see it twice: the promise holds all the same.
+            known, current = settle(time.monotonic())
+            return "gone" if known and not current and files_work() is None else ""
         body = body_with(work)
     if answer is None:
         if not notify_plain(title, body):
