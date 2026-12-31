@@ -28,12 +28,14 @@ A person who takes it up wants to stop using the other app. So it must take the 
 ## Decision
 
 1. **The key is an item of its own**, of the schema `org.grassfield.OneTimeCode`, without `application=sanaga`: Sanaga neither lists it nor fills it, and the synchronisation, which asks for the logins, never sees it. Its secret is an `otpauth://totp/` address
-   in one form, which any other app reads. It has the `profile`, `site` and `user` of its login, or the `issuer` and `account` of an account whose password is not here. It holds neither the key nor its form in an attribute.
+   in one form, the one that other apps read and write. It has the `profile`, `site` and `user` of its login, or the `issuer` and `account` of an account whose password is not here. It holds neither the key nor its form in an attribute.
 2. **TOTP only**: SHA-1, SHA-256 or SHA-512, six to eight digits, 10 to 300 seconds. The calculation is Qt's (`QMessageAuthenticationCode`): no dependency is added. What counts its uses (HOTP), and any other kind of address, is refused
    with a sentence that says why: a counter that is not the same in two places locks the person out.
-3. **Three ways in**: the key, with spaces, small letters or without its padding; the address; a picture of the QR code, chosen or pasted. The picture is decoded in the app, within Preview's bounds, and zbarimg gets grey points on its standard input. The key is
-   never in an argument, in the environment, in the journal or in a file. **The export code of Google Authenticator** (`otpauth-migration://`) is read too, by a small parser with its own bounds, because it is what people have when they come from it.
-   The current code is shown before anything is kept, to be compared with the other app's or typed on the site. The several accounts of an export code are shown by their names, as an import is.
+3. **Three ways in**: the key, with spaces, small letters or without its padding; the address; a picture of the QR code, chosen or pasted. The picture is decoded in the app, within Preview's bounds and by the decoders of five formats; zbarimg gets grey points on its
+   standard input, and is asked for the text on its output and nothing else. The app puts the key in no argument, no environment variable, no journal and no file. What it came from still holds it, and the window says so: it offers the Trash for a file, and
+   where a picture is pasted it says that it stays in the clipboard and in its history. **The export code of Google Authenticator** (`otpauth-migration://`) is read too, by a small parser with its own bounds, because it is what people have when they come from it.
+   The current code of one account is shown before anything is kept, to be compared with the other app's or typed on the site. The several accounts of an export code are shown by their names, as an import is, without their codes. A key is kept once the address that
+   would hold it was read back and makes the same codes.
 4. **A code is seen like a password** (R-6.20.2): the same confirmation, 30 s at most, only while the window has the keyboard and the session is open, black in the captures, copied for a minute outside the clipboard's history. While it shows it changes by itself; how
    long it lasts is a ring and a number of seconds, and a screen reader is told once how often it changes.
 5. **A way out.** "Show the Setup Key" gives the key of one account, as a QR code (qrencode, on its standard input, as for the phone as a camera) and as text. It asks each time, with a polkit action of its own, `org.grassfield.passwords.setup-key` (`auth_self`):
@@ -58,7 +60,8 @@ A person who takes it up wants to stop using the other app. So it must take the 
 | A picture | PNG, JPEG, WebP, BMP or GIF, 32 MiB, 16384 points a side; one code of this kind in it | A photograph or a capture. Two codes: which one was meant is not to be guessed |
 | Without zbar | A sentence says that it is missing and that the key can be typed | It is an optional package for Grassfield, which Omarchy installs |
 | The picture that was used | The window offers the Trash | It still holds the key, like the CSV file of an import |
-| A CSV line with a code and no website | An account that stands alone, under its own name | Those of an authenticator are such lines |
+| A CSV line with a code and no website | An account that stands alone, under its own name. A password on that line is left out: the line says it, the plan counts it, and so does the question about the Trash | Those of an authenticator are such lines. A password without a website is given to no site |
+| Two keys of one name in a file or an export code | The first is kept, and the line of the other one says that another key has this name | An item is found by its names. "Twice" is for the same key only |
 | An order when a login is deleted | The login, then its code | If the second fails, the code is in the list by itself, and the window says so |
 | An order for another user name | Both are there under the new name before either goes under the old one | An error or a lock leaves a code too many, never one too few |
 | The clock of the computer | Not checked | The system keeps it. The sheet says to look at it when the site refuses the code |

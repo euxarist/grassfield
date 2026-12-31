@@ -276,9 +276,9 @@ with one difference: the page segmentation mode.
   (`apps/recognition.h`);
 - plain text output for the clipboard (Preview reads TSV word boxes);
 - lowest CPU priority, one OpenMP thread;
-- zbarimg with QR only.
+- zbarimg with QR only, asked for the text on its output and nothing else.
 
-The helper's argv equals Preview's in every field except `--psm` and the output format; the slice C3 test holds that.
+The helper's argv equals Preview's in every field except `--psm`, the output format and the form of the picture (`ppm:`, grim's); the slice C3 test holds that.
 Recognised text goes to the clipboard. QR data goes through `wl-copy --sensitive`, so clipboard history never records it
 (ADR-0034 PV-1), and it never appears in the result file, a notice or the journal.
 

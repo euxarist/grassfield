@@ -202,8 +202,8 @@ single instance.
     - The backend (`src/previewapp.cpp`, `apps/recognition.h` `recognitionCommand`): three allowlisted commands, each
       program looked up on the PATH at use time, an argument vector (never a shell): `tesseract --list-langs`;
       `tesseract stdin stdout --oem 1 --psm 3 --dpi 300 -l <langs> tsv` (Omarchy's `omarchy-capture-text` options, a whole
-      page's segmentation instead of its one block); `zbarimg -q -Sdisable -Sqrcode.enable -` (Omarchy's
-      `omarchy-capture-qr`: QR codes only, the other symbologies false-positive on screen content). `<langs>` is one to
+      page's segmentation instead of its one block); `zbarimg -q --nodbus -Sdisable -Sqrcode.enable pgm:-` (Omarchy's
+      `omarchy-capture-qr`: QR codes only, the other symbologies false-positive on screen content; asked for the text on its output and nothing else). `<langs>` is one to
       four `[A-Za-z0-9_]` names joined by `+`. The image is the file of the list (an absolute path to a regular file,
       not under /proc, /sys or /dev, an image by type), decoded by Qt in a worker thread with the viewer's caps, EXIF
       orientation applied, decoded at 4096 px per side where the format scales while decoding (JPEG) and scaled down to it

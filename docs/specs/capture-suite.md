@@ -110,7 +110,7 @@ Omarchy ships, for reference only (Grassfield names no Omarchy command, SC5):
 - The `omarchy-capture-*` scripts:
   - region picking over a frozen screen (hyprpicker),
   - text (tesseract `--psm 6`, the result copied),
-  - QR (zbarimg QR only, `wl-copy --sensitive`),
+  - QR (zbarimg QR only, asked for the text on its output and nothing else; `wl-copy --sensitive`),
   - recording with desktop audio, microphone and an mpv webcam overlay, `-w portal` opt-in, and a wf-recorder fallback.
 
 ### 1.4 Compositor capabilities (headers, Hyprland 0.56)
