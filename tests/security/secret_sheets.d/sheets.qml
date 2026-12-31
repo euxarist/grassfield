@@ -139,6 +139,8 @@ Item {
             compare(rig.secret.sheet.takesKeys, true);
             compare(named("secretTitle").text, "Vault asks for a password");
             compare(named("secretCallerIntro").text, "Another program sent this message through Vault. It is not verified:");
+            // Upright: an italic draws several Cyrillic letters as Latin ones, in a line that names the program (security review of 2026-12-31).
+            verify(!named("secretCallerIntro").font.italic);
             compare(named("secretCaller_title").text, "Authentication required", "the caller's title, in the caller's block");
             compare(named("secretCaller_message").text, "Unlock the login keyring");
             compare(named("secretGlyph").name, "key");

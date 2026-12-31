@@ -2,6 +2,7 @@
 """The shipped font files are Grassfield Sans and Grassfield Mono as recorded in branding/type (ADR-0113).
 
   python3 -I tests/ci/type_files.py             check ui/Grassfield/Ui/fonts, exit 1 on any problem
+  python3 -I tests/ci/type_files.py --selftest  check that a file changed in each of the ways below is refused
   python3 -I tests/ci/type_files.py --record    write branding/type/fonts.sha256 for the files as they are (after a build)
 
 Read with the standard library alone, from the tables of each file:
@@ -9,6 +10,8 @@ Read with the standard library alone, from the tables of each file:
   is changed in the sources, never in the file (that a file comes from the sources, only a build tells: branding/type/README.md);
 - its family, style and version, one version for all; the weights of its half of the family (a file up to 699 and one from
   700, since Qt draws a false bold over a variable file asked for 700 or more) and the optical sizes 9 to 72;
+- nothing but the tables that such a file needs, one after the other to its end: no program for the glyphs (hinting) but the fixed
+  `prep` that sets the dropout, no composite glyph, no bitmap, colour or SVG table;
 - the overlap flags: its letters are strokes that cover one another, and a renderer that is not told draws the covered edges twice;
 - its copyright and licence (OFL-1.1, no reserved name), free embedding, the same copyright as OFL.txt;
 - what it must draw: French and English for the Latin files, every digit and Latin letter at one width for the Mono, the
@@ -34,6 +37,9 @@ FAMILIES = {
     "GrassfieldSansArabic": ("Grassfield Sans Arabic", False, 900, (13, 72), ARABIC),
     "GrassfieldMono": ("Grassfield Mono", True, 800, None, LATIN - {0x202F}),
 }
+
+TABLES = set("head hhea maxp OS/2 hmtx cmap prep loca glyf name post gasp GDEF GPOS GSUB HVAR MVAR STAT fvar gvar avar".split())
+PREP = bytes.fromhex("b801ff85b0048d")  # scan conversion always on, with dropout control: what fonttools writes for a file without hinting
 
 
 def tables(data):
@@ -96,30 +102,61 @@ def widths(t):
     return lambda glyph: v[min(glyph, count - 1)]
 
 
-def unflagged(t):
-    """how many drawn glyphs do not say that their parts may overlap"""
+def layout(data):
+    """what the file holds beside its known tables: a table of another kind, bytes that belong to none"""
+    count, out = struct.unpack(">H", data[4:6])[0], []
+    entries = sorted((offset, length, tag.decode("latin-1")) for tag, _, offset, length in (struct.unpack(">4sIII", data[12 + 16 * i:28 + 16 * i]) for i in range(count)))
+    odd = {tag for *_, tag in entries} - TABLES
+    if odd:
+        out.append(f"tables that it does not need: {' '.join(sorted(odd))}")
+    at = 12 + 16 * count
+    for offset, length, tag in entries:
+        if offset != at or offset + length > len(data):
+            out.append(f"the table {tag} is not after the one before it")
+            break
+        at = offset + length
+        if any(data[at:at + -at % 4]):
+            out.append(f"bytes hidden after the table {tag}")
+        at += -at % 4
+    else:
+        if at != len(data):
+            out.append(f"{len(data) - at} bytes after its last table")
+    return out
+
+
+def glyphs(t):
+    """each drawn glyph: its number of contours and, past its outline's end points, where its instructions start"""
     glyf, count = t["glyf"], struct.unpack(">H", t["maxp"][4:6])[0]
     if struct.unpack(">h", t["head"][50:52])[0]:
         at = struct.unpack(f">{count + 1}I", t["loca"][:4 * count + 4])
     else:
         at = [2 * v for v in struct.unpack(f">{count + 1}H", t["loca"][:2 * count + 2])]
-    out = 0
     for start, end in zip(at, at[1:]):
-        if start == end:
-            continue
-        contours = struct.unpack(">h", glyf[start:start + 2])[0]
+        if start != end:
+            contours = struct.unpack(">h", glyf[start:start + 2])[0]
+            yield contours, start + 10 + 2 * max(contours, 0)
+
+
+def outlines(t):
+    """what is wrong with the glyphs: composites, instructions, parts that may overlap and do not say so"""
+    glyf, composites, programs, bare = t["glyf"], 0, 0, 0
+    for contours, code in glyphs(t):
         if contours < 0:
-            out += not struct.unpack(">H", glyf[start + 10:start + 12])[0] & 0x0400  # OVERLAP_COMPOUND, on the first part
+            composites += 1
         elif contours:
-            code = start + 10 + 2 * contours
-            out += not glyf[code + 2 + struct.unpack(">H", glyf[code:code + 2])[0]] & 0x40  # OVERLAP_SIMPLE, on the first point
-    return out
+            size = struct.unpack(">H", glyf[code:code + 2])[0]
+            programs += size > 0
+            bare += not size and not glyf[code + 2] & 0x40  # OVERLAP_SIMPLE, on the first point
+    return [f"{n} glyphs {what}" for n, what in ((composites, "made of others"), (programs, "with instructions"), (bare, "without the overlap flag")) if n]
 
 
 def problems(file, data, version):
     base, _, style = file.removesuffix(".ttf").partition("-")
     family, _, most, sizes, needs = FAMILIES[base]
     bold = style.startswith("Bold")
+    odd = layout(data)
+    if odd:
+        return [f"{file}: {what}" for what in odd]
     t = tables(data)
     n, a, c = names(t["name"]), axes(t["fvar"]), characters(t["cmap"])
     out = []
@@ -135,8 +172,8 @@ def problems(file, data, version):
     check(struct.unpack(">H", t["OS/2"][8:10])[0] == 0, "restricts its embedding")
     check(a.get("wght") == ((700, 700, most) if bold else (100, 400, 699)), f"weights {a.get('wght')}")
     check((a["opsz"][0], a["opsz"][2]) == sizes if sizes and "opsz" in a else a.get("opsz") == sizes, f"optical sizes {a.get('opsz')}")
-    bare = unflagged(t)
-    check(not bare, f"{bare} glyphs without the overlap flag")
+    check(t["prep"] == PREP, f"a program of its own (prep, {len(t['prep'])} bytes)")
+    out.extend(f"{file}: {what}" for what in outlines(t))
     missing = sorted(needs - set(c))
     check(not missing, f"does not draw {' '.join(f'U+{m:04X}' for m in missing[:12])}")
     if base == "GrassfieldMono" and not missing:
@@ -145,7 +182,43 @@ def problems(file, data, version):
     return out
 
 
+def selftest():
+    """a shipped file, changed in memory in each way that layout() and outlines() are for"""
+    file = "GrassfieldSans-Regular.ttf"
+    good = (FONTS / file).read_bytes()
+    version = names(tables(good)["name"]).get(5)
+    count = struct.unpack(">H", good[4:6])[0]
+    where = {good[12 + 16 * i:16 + 16 * i].decode("latin-1"): (12 + 16 * i, *struct.unpack(">II", good[20 + 16 * i:28 + 16 * i])) for i in range(count)}
+
+    def put(at, new):
+        return good[:at] + new + good[at + len(new):]
+
+    glyf = where["glyf"][1]
+    contours, code = next(g for g in glyphs(tables(good)) if g[0] > 0)
+    padded = next(offset + length for _, offset, length in where.values() if length % 4)
+    cases = {
+        "bytes after its last table": good + b"hidden..",
+        "a table that no reader asks for": put(where["gasp"][0], b"Zzzz"),
+        "a colour table": put(where["gasp"][0], b"COLR"),
+        "a program for the glyphs": put(where["gasp"][0], b"fpgm"),
+        "another prep": put(where["prep"][1], b"\xb0"),
+        "a byte between two tables": put(padded, b"\x01"),
+        "a glyph with instructions": put(glyf + code, b"\x00\x01"),
+        "a glyph made of others": put(glyf + code - 10 - 2 * contours, b"\xff\xff"),
+        "a glyph without the overlap flag": put(glyf + code + 2, bytes([good[glyf + code + 2] & ~0x40])),
+        "a table that runs past the end": put(where["prep"][0] + 12, struct.pack(">I", len(good))),
+    }
+    bad = [f"the shipped file: {p}" for p in problems(file, good, version)] + [f"not refused: {what}" for what, data in cases.items() if not problems(file, data, version)]
+    for line in bad:
+        print("FAIL: type_files selftest:", line)
+    if not bad:
+        print(f"PASS: type_files selftest ({len(cases)} changed files)")
+    return 1 if bad else 0
+
+
 def main():
+    if "--selftest" in sys.argv[1:]:
+        return selftest()
     want = [f"{b}-{s}.ttf" for b, (_, italic, *_) in FAMILIES.items() for s in ("Regular", "Bold", *(("Italic", "BoldItalic") if italic else ()))]
     data = {f: (FONTS / f).read_bytes() for f in want if (FONTS / f).is_file()}
     record = "".join(f"{hashlib.sha256(data[f]).hexdigest()}  {f}\n" for f in sorted(data))

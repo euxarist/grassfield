@@ -537,8 +537,10 @@ if want logic; then
   python3 -I tests/ci/icon_glyphs.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/icon_glyphs.py "$rc" PASS
-  # Grassfield Sans and Grassfield Mono as branding/type built them (ADR-0113): the names, the licence, the weights, the letters.
+  # Grassfield Sans and Grassfield Mono as branding/type records them (ADR-0113): the names, the licence, the weights, the letters, and
+  # nothing hidden in the files; first, files changed on purpose.
   rc=0
+  python3 -I tests/ci/type_files.py --selftest || rc=1
   python3 -I tests/ci/type_files.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/type_files.py "$rc" PASS
