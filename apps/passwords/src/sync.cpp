@@ -136,6 +136,7 @@ struct Sync::Run
     qint64 newest = 0;
     bool ahead = false; // something in it has a date that is still to come: nothing says how old it is
     QList<Copy> brought; // the copies whose changes are in `file`
+    QHash<QString, qint64> deleted; // what the file says was deleted, as it was read
     QHash<QString, int> tried; // the others that were looked at, and how many times that counts for (0: once)
     bool absorbed = false;
     bool wrote = false;
@@ -766,6 +767,7 @@ void Sync::open(const std::shared_ptr<Run> &run)
             run->problem = problemOf(error);
             if (!run->file)
                 return;
+            run->deleted = kdbx::gone(*run->file);
             // First the copies that another program made because two devices wrote at once: together they are what the devices know, and only that is
             // compared with the Vault. The others go on with the next run once the time is up.
             QElapsedTimer clock;
@@ -1070,7 +1072,8 @@ void Sync::settled(const std::shared_ptr<Run> &run, const QList<Entry> &all)
         known.insert(pair.uuid);
         known.insert(itemOf(pair));
     }
-    const QHash<QString, qint64> goneThere = kdbx::gone(*run->file);
+    // (what this run was to delete there is not deleted when the file could not be written)
+    const QHash<QString, qint64> goneThere = run->wrote ? kdbx::gone(*run->file) : run->deleted;
     QSet<QString> tookAway; // by an earlier run, which did not say so
     for (const Pair &pair : std::as_const(m_state.begun)) {
         if (pair.uuid.isEmpty())

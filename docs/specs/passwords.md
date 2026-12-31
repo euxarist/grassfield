@@ -181,6 +181,7 @@ login of its own. The Vault does not hold the file's password when the file is j
 | Missing from the file without a trace of a deletion (an older copy was put back) | It is added again |
 | Deleted there up to a version that is not the last one (dated before it, or the recycle bin has an earlier version), or put back since, or the whole file is older than one that was seen | It stays: added again, or taken out of the bin |
 | Deleted here, then saved again with the same site, user name and profile | The same login: the later date wins |
+| Deleted here while the file cannot be written | It stays deleted here, and is deleted there once the file can be written; a question that was answered in between is asked again |
 | Deleted on both sides, and there again in the file (an older copy was put back) | It comes back: delete it again |
 | Gone from the Vault: more than five at once; or, however few, when none of what both had is left, when a login is older than it was, or when two or more of those that are missing were made after the last change known of what is left | Nothing is deleted. The window says how many and asks: bring them back, or delete them on the other side too. The question waits for its answer, whatever is saved meanwhile |
 | Gone from the file: more than five at once, and more than half of what both had (what is on neither side any more is not counted) | The same question |

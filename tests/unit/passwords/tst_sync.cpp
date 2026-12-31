@@ -792,6 +792,47 @@ TEST_F(SyncTest, DeleteIsForWhatWasAskedAbout)
     EXPECT_EQ(one->logins(), two->logins());
 }
 
+// The file cannot be written: what was deleted here does not come back, and goes there, after its question if it had one, once the file can be written.
+TEST_F(SyncTest, ADeletionWaitsForAFileThatCanBeWritten)
+{
+    for (const int gone : {1, 6}) {
+        SCOPED_TRACE(gone);
+        const bool asked = gone > 1;
+        const QByteArray name = "w" + QByteArray::number(gone);
+        file = dir.filePath(s("cloud/") + QString::fromLatin1(name));
+        const auto one = device(name.constData());
+        QStringList items;
+        for (int i = 0; i < 7; ++i)
+            items.append(one->login(("https://s" + QByteArray::number(i) + ".example").constData(), "ana", "x"));
+        ASSERT_EQ(one->create(file), Problem::None);
+        for (const QString &item : std::as_const(items).first(gone))
+            one->vault.kept.remove(item);
+        // (nothing is written there without the version from before, whose place is taken)
+        const QString before = dir.filePath(s("state-") + QString::fromLatin1(name) + s("/previous.kdbx"));
+        QFile::remove(before);
+        ASSERT_TRUE(QDir().mkpath(before + s("/taken")));
+        if (asked) {
+            EXPECT_EQ(one->go().problem, Problem::GoneFromVault);
+            EXPECT_EQ(one->go(SyncPlan::Gone::Delete).problem, Problem::CannotWrite);
+        } else {
+            EXPECT_EQ(one->go().problem, Problem::CannotWrite);
+        }
+        const Sync::Report next = one->go();
+        EXPECT_EQ(next.problem, asked ? Problem::GoneFromVault : Problem::CannotWrite);
+        EXPECT_EQ(next.gone, asked ? gone : 0);
+        EXPECT_EQ(next.received, 0);
+        EXPECT_EQ(one->logins().size(), 7 - gone);
+
+        ASSERT_TRUE(QDir(before).removeRecursively());
+        EXPECT_EQ(one->go(asked ? SyncPlan::Gone::Delete : SyncPlan::Gone::Ask).removed, gone);
+        const Sync::Report last = one->go();
+        EXPECT_EQ(last.problem, Problem::None);
+        EXPECT_EQ(last.received, 0);
+        EXPECT_EQ(one->logins().size(), 7 - gone);
+        elsewhere(file, [&](kdbx::File &in) { EXPECT_EQ(passwordsOf(in).size(), 7 - gone); });
+    }
+}
+
 // The Vault, or the file, is another one by the time that the person says "Delete": the logins that the question named go, those that are there again stay, and
 // what else is missing by then is asked about.
 TEST_F(SyncTest, TheAnswerIsForThoseThatTheQuestionNamed)
