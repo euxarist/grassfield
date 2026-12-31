@@ -10,7 +10,8 @@ reads its result with the standard library alone:
   them), at 24 px in the directory and at 20 and 16 px in its 20/ and 16/ (the icon theme's directory has one size);
 - a file is a filled outline on the 24 grid: black closed paths and nothing else, no stroke, inside the box, so GTK, Qt and the
   shell's shader recolour it alike; a second path, faint, is the rest of a scale (Wi-Fi's missing arcs);
-- a file is what build.py wrote (branding/glyphs/glyphs.sha256): a drawing is changed in the sources, never in the file;
+- a file is the recorded one (branding/glyphs/glyphs.sha256): a drawing is changed in the sources, never in the file (build.py --check
+  tells whether it comes from them);
 - a bold symbol has its regular twin under the same name;
 - the window's symbols are the capsule's, lines of 1.75 with round ends (R-4.1), the same file at the three sizes;
 - a symbol of TURNED is another one turned about the centre of the grid: the chevron is drawn once.

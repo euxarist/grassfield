@@ -14,11 +14,11 @@ this folder holds what draws them.
 | `source/finish.py` | the last step: two files per style, the names, the copyright and the licence |
 | `source/ufo.py` | the same letters as UFO files, for a type designer's editor |
 | `build.sh`, `requirements.txt` | the build |
-| `fonts.sha256` | the files that the build gave, checked by `tests/ci/type_files.py` |
+| `fonts.sha256` | the record of the shipped files, checked by `tests/ci/type_files.py` |
 
 ## Changing a letter
 
-1. `python3 -m venv DIR && DIR/bin/pip install -r branding/type/requirements.txt`
+1. `python3 -m venv DIR && DIR/bin/pip install --require-hashes -r branding/type/requirements.txt`
 2. Change the drawing, then `PYTHON=DIR/bin/python branding/type/build.sh OUT` (four cores, some fifteen minutes; the result is the
    same, byte for byte, on every run).
 3. Copy the `.ttf` of `OUT` to `ui/Grassfield/Ui/fonts/`, then `python3 -I tests/ci/type_files.py --record`.
@@ -26,8 +26,11 @@ this folder holds what draws them.
 
 ## What is checked, and what is not
 
-`tests/ci/type_files.py`, in `just check-literals`: the files are the ones the build gave, their names, version, weights, optical sizes, copyright and licence, and the characters they must
+`tests/ci/type_files.py`, in the logic layer of `just test`: the files are the recorded ones, their names, version, weights, optical sizes, copyright and licence, and the characters they must
 have. `source/kerning.py` measures how far its classes are from the drawn values. The interface's own tests hold the widths, the line heights and the clock's fixed digits.
+
+The record says that a file did not change without its line in `fonts.sha256`. It does not say that the file comes from these sources: whoever changes one can change the other. So a pull
+request that changes a font file is built again by its reader (`build.sh`), who compares the hashes.
 
 No program judges a drawing. No type designer outside the project and no native reader of Hebrew, Arabic, Greek or Cyrillic has reviewed the letters yet.
 

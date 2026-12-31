@@ -87,8 +87,8 @@ def check_plymouth(conf_text, build_text, ground):
     if marks != ["grassfield-logo-full.svg"]:
         problems.append("build.sh reads the mark from %s, expected grassfield-logo-full.svg once" % marks)
     seds = re.findall(r"\bsed\b[^\n]*", build)
-    want = ['sed "s/fill=\\"#000\\"/fill=\\"$plymouth_text\\"/" "$root/branding/icons/symbolic/grassfield-logo-full.svg" > "$work/mark.svg"',
-            'sed "s/fill=\\"#000\\"/fill=\\"$plymouth_text\\"/" "$root/branding/icons/symbolic/lock.svg" > "$work/lock.svg"']
+    want = ['sed "s/fill=\\"#000\\"/fill=\\"$plymouth_text\\"/g" "$root/branding/icons/symbolic/grassfield-logo-full.svg" > "$work/mark.svg"',
+            'sed "s/fill=\\"#000\\"/fill=\\"$plymouth_text\\"/g" "$root/branding/icons/symbolic/lock.svg" > "$work/lock.svg"']
     if seds != want:
         problems.append("build.sh changes the mark beyond its fill colour, or the lock beyond its own: %s" % seds)
     return problems

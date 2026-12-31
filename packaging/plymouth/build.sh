@@ -38,7 +38,7 @@ render() { # <width> <height> <svg> <png>
 half() { awk -v v="$1" 'BEGIN { printf "%g", v / 2 }'; }
 
 # The mark, in the lock face's text colour on transparent, boot.markSize.
-sed "s/fill=\"#000\"/fill=\"$plymouth_text\"/" "$root/branding/icons/symbolic/grassfield-logo-full.svg" > "$work/mark.svg"
+sed "s/fill=\"#000\"/fill=\"$plymouth_text\"/g" "$root/branding/icons/symbolic/grassfield-logo-full.svg" > "$work/mark.svg"
 grep -q "fill=\"$plymouth_text\"" "$work/mark.svg" || { echo "plymouth: the mark's fill was not found" >&2; exit 1; }
 render "$plymouth_mark_size" "$plymouth_mark_size" "$work/mark.svg" "$out/watermark.png"
 
@@ -67,7 +67,7 @@ SVG
 render "$d" "$d" "$work/bullet.svg" "$out/bullet.png"
 
 # The lock beside the entry: the shared symbol set's lock, its fill in the text colour.
-sed "s/fill=\"#000\"/fill=\"$plymouth_text\"/" "$root/branding/icons/symbolic/lock.svg" > "$work/lock.svg"
+sed "s/fill=\"#000\"/fill=\"$plymouth_text\"/g" "$root/branding/icons/symbolic/lock.svg" > "$work/lock.svg"
 grep -q "fill=\"$plymouth_text\"" "$work/lock.svg" || { echo "plymouth: the lock symbol's fill was not found" >&2; exit 1; }
 render "$plymouth_glyph_size" "$plymouth_glyph_size" "$work/lock.svg" "$out/lock.png"
 

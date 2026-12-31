@@ -12,11 +12,11 @@ units, which `build.py` turns into outlines with the stroke and the opening ends
 | `eng.py`, `sym.py`, `draw.py`, `letter.py` | the stroke, the notation, the outlines, the letters (taken from Grassfield Sans) |
 | `build.py`, `requirements.txt` | writes the files that `names.txt` lists, at 24, 20 and 16 px |
 | `check.py` | the size, the place and the white gaps of the drawings |
-| `glyphs.sha256` | the files that the build wrote, checked by `tests/ci/icon_glyphs.py` |
+| `glyphs.sha256` | the record of the shipped files, checked by `tests/ci/icon_glyphs.py`; that they come from the drawings is what `build.py --check` says, in some seconds |
 
 ## Adding or changing a symbol
 
-1. `python3 -m venv DIR && DIR/bin/pip install -r branding/glyphs/requirements.txt`
+1. `python3 -m venv DIR && DIR/bin/pip install --require-hashes -r branding/glyphs/requirements.txt`
 2. Write the line in `drawings/symbols.txt`, and the file that the interface asks for in `names.txt`. The set has symbols that no
    screen uses yet: look there first.
 3. `DIR/bin/python branding/glyphs/check.py NAME`, then `DIR/bin/python branding/glyphs/build.py`.

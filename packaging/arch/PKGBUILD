@@ -125,6 +125,14 @@ _no_hidden() {
   echo "PKGBUILD: hidden paths refused in $1: $found" >&2
   return 1
 }
+# _only_symbols <dir>: fails, naming them, when <dir> holds anything but directories and plain .svg files (a link, a QML or script file).
+_only_symbols() {
+  local found
+  found=$(find "$1" -mindepth 1 ! -type d ! \( -type f -name '*.svg' \) -print | head -n 5)
+  [[ -z $found ]] && return 0
+  echo "PKGBUILD: not a symbol, refused in $1: $found" >&2
+  return 1
+}
 
 prepare() {
   local repo
@@ -431,9 +439,11 @@ package_grassfield-desktop() {
   # Design system as a regular QML module; icons copied into the module (repo symlink resolved), with the drawings for 16 and 20 px.
   install -d "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui"
   cp -a --no-preserve=ownership "$root/ui/Grassfield/Ui/." "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/"
-  _no_hidden "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui" || return 1
   rm -f "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons"
   cp -a --no-preserve=ownership "$root/branding/icons/symbolic" "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons"
+  # After the symbols, so that nothing but a symbol comes with them (the lock and the login screen import this module).
+  _only_symbols "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/icons" || return 1
+  _no_hidden "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui" || return 1
   # The typefaces are installed for every program (ADR-0113), so the module does not carry them a second time.
   rm -r "$pkgdir/usr/lib/qt6/qml/Grassfield/Ui/fonts"
   install -Dm644 -t "$pkgdir/usr/share/fonts/grassfield" "$root"/ui/Grassfield/Ui/fonts/*.ttf

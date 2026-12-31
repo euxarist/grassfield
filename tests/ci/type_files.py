@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""The shipped font files are Grassfield Sans and Grassfield Mono as branding/type built them (ADR-0113).
+"""The shipped font files are Grassfield Sans and Grassfield Mono as recorded in branding/type (ADR-0113).
 
   python3 -I tests/ci/type_files.py             check ui/Grassfield/Ui/fonts, exit 1 on any problem
   python3 -I tests/ci/type_files.py --record    write branding/type/fonts.sha256 for the files as they are (after a build)
 
 Read with the standard library alone, from the tables of each file:
 - the folder holds the twelve files and the licence text, and each is the one that branding/type/fonts.sha256 records: a letter
-  is changed in the sources, never in the file;
+  is changed in the sources, never in the file (that a file comes from the sources, only a build tells: branding/type/README.md);
 - its family, style and version, one version for all; the weights of its half of the family (a file up to 699 and one from
   700, since Qt draws a false bold over a variable file asked for 700 or more) and the optical sizes 9 to 72;
 - the overlap flags: its letters are strokes that cover one another, and a renderer that is not told draws the covered edges twice;
