@@ -255,7 +255,7 @@ Grassfield Sans, then Inter, for the generic names (`sans-serif`, `system-ui` an
 of ADR-0068 (cahier des charges R-4.6.2) it aliases no Apple font name, and no Apple font is used, shipped or required.
 
 Grassfield Sans and Grassfield Mono are Grassfield's own work (ADR-0113), not a third party's: "Copyright 2026 The Grassfield contributors", SIL OFL 1.1, no
-Reserved Font Name (to be confirmed by the owner before the public release). Twelve files in `ui/Grassfield/Ui/fonts/`, their licence beside them (`OFL.txt`), written by the programs of
+Reserved Font Name (confirmed by the owner on 2026-12-31). Twelve files in `ui/Grassfield/Ui/fonts/`, their licence beside them (`OFL.txt`), written by the programs of
 `branding/type/`; the package installs them in `/usr/share/fonts/grassfield/`. No outline comes from another font.
 
 ## 5. Icons and wallpaper

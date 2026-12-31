@@ -299,7 +299,7 @@ Image directrice : la brume du matin sur les plateaux, qui adoucit ce qui est de
 
   Elles ne sont jamais utilisées pour le texte courant, les menus, les contrôles, les tableaux, les alertes (« Quoi de neuf » en est une, § 6.11), la Recherche ou la barre de menus.
 - **R-5.3.3** Ce que la police doit tenir :
-  - licence OFL (Q-174, à confirmer par le propriétaire avant la 1.0 publique) ;
+  - licence OFL (Q-174) ;
   - police variable, chaque graisse étant celle qui a été dessinée (deux fichiers par style, ADR-0113) ;
   - français complet (accents, guillemets « », espaces fines) ;
   - chiffres tabulaires pour l'horloge ;
@@ -816,8 +816,8 @@ D1b n'attend pas les lots 8 à 13 : ses captures (bureau, fenêtre d'app, Vue d'
 | Q-171 | 30 déc. | Composer un numéro | **Une app Téléphone**, avec un clavier, à côté de la recherche et de Messages (Q-168). Demande du propriétaire, cinquième exception à Q-163. Elle n'apparaît que si Connect est activé (R-6.16.11, ADR-0112). |
 | Q-172 | 30 déc. | Neuf idées de plus | Notées pour après la 1.0, avec ce qui existe déjà : `docs/release/1.0-plan.md`, § 5 (Q-163). Le propriétaire choisira lesquelles, et l'ordre. |
 | Q-173 | 30 déc. | La vitesse de charge | **En watts, dans le menu de la batterie et dans Réglages › Batterie**, pendant la charge seulement. Demande du propriétaire, sixième exception à Q-163 (R-6.14.14). |
-| Q-174 | 30 déc. | Une police à Grassfield | **Grassfield Sans, pour tout le système**, à la place d'Inter pour le texte et de Fraunces pour les titres ; Grassfield Mono est installée avec elle (R-4.6.1, § 5.3, ADR-0113). Demande du propriétaire pour la prochaine version candidate, septième exception à Q-163. Remplace Q-2 et Q-9, et le nom en Fraunces du kit de marque (Q-106). *Reste à confirmer par le propriétaire avant la 1.0 publique : la licence, OFL 1.1, appliquée parce qu'un paquet doit en avoir une.* |
-| Q-175 | 30 déc. | Des symboles à Grassfield | **Grassfield Glyphs, dans toute l'interface**, à la place des anciens symboles (R-4.9.2, ADR-0114). Demande du propriétaire pour la même version, huitième exception à Q-163. Les noms ne changent pas ; les icônes d'app et la capsule non plus. *Licence CC-BY-SA-4.0, celle des autres dessins de Grassfield, à confirmer avec la précédente.* |
+| Q-174 | 30 déc. | Une police à Grassfield | **Grassfield Sans, pour tout le système**, à la place d'Inter pour le texte et de Fraunces pour les titres ; Grassfield Mono est installée avec elle (R-4.6.1, § 5.3, ADR-0113). Demande du propriétaire pour la prochaine version candidate, septième exception à Q-163. Remplace Q-2 et Q-9, et le nom en Fraunces du kit de marque (Q-106). Licence OFL 1.1, confirmée par le propriétaire le 31 décembre. |
+| Q-175 | 30 déc. | Des symboles à Grassfield | **Grassfield Glyphs, dans toute l'interface**, à la place des anciens symboles (R-4.9.2, ADR-0114). Demande du propriétaire pour la même version, huitième exception à Q-163. Les noms ne changent pas ; les icônes d'app et la capsule non plus. Licence CC-BY-SA-4.0, celle des autres dessins de Grassfield, confirmée avec la précédente. |
 
 Toutes les questions de direction sont tranchées.
 

@@ -1,6 +1,6 @@
 # ADR-0114: Grassfield Glyphs, the symbols of the system
 
-Status: Accepted (asked by the owner, Q-175; the licence is that of Grassfield's art and waits for the owner's word with ADR-0113's) · Date: 2026-12-30 ·
+Status: Accepted (asked by the owner, Q-175; the licence, that of Grassfield's art, confirmed by the owner on 2026-12-31 with ADR-0113's) · Date: 2026-12-30 ·
 Decider: owner (the set, "in the system completely, for the next release candidate"); the lead, by delegation, for the way ·
 Supersedes: the drawings of ADR-0003 as amended on 2026-12-02 (stroke 1.75, round caps) · Related: ADR-0113 (Grassfield Sans), ADR-0014 (icon modes), R-4.9.2
 
@@ -31,7 +31,7 @@ Ways looked at:
 4. **The files are written by `branding/glyphs/build.py`** from one line of text a symbol, and nobody edits them. `tests/ci/icon_glyphs.py` holds that they are the ones the build wrote, that the
    three sizes exist, that they are filled outlines in one colour, and that every name that the code asks for exists.
 5. **What does not change**: the mark (Q-141), the app icons, the cursors, and the capsule's own symbols (close, reduce, enlarge: R-4.1.3), which are tokens and keep the chrome weight.
-6. **Licence**: CC-BY-SA-4.0, that of the rest of Grassfield's art, to be confirmed by the owner with the typeface's.
+6. **Licence**: CC-BY-SA-4.0, that of the rest of Grassfield's art. Confirmed by the owner on 2026-12-31 with the typeface's.
 
 ## Consequences
 

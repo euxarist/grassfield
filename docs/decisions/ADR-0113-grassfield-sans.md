@@ -1,6 +1,6 @@
 # ADR-0113: Grassfield Sans, one typeface for the whole system
 
-Status: Accepted (asked by the owner, Q-174; the licence is applied and waits for the owner's word, see Decision 6) · Date: 2026-12-30 ·
+Status: Accepted (asked by the owner, Q-174; the licence confirmed by the owner on 2026-12-31, see Decision 6) · Date: 2026-12-30 ·
 Decider: owner (the face, its name, "in the system completely, for the next release candidate"); the lead, by delegation, for the way ·
 Supersedes: ADR-0069 (Fraunces in the UI module), the family choice of ADR-0003 (Inter for the text) and of ADR-0068 (Q-5, Fraunces for the titles) ·
 Related: ADR-0114 (Grassfield Glyphs), ADR-0005 (licences), R-4.6, R-5.3
@@ -38,7 +38,7 @@ Ways looked at:
 5. **What memory asks**: Qt copies a font's kerning tables for every size and weight in use. The drawn tables weighed 880 KB; `branding/type/source/kerning.py` rewrites them at about 200 KB
    (at most 18 thousandths of an em from the drawn value, 2 on average, over the pairs that some language writes).
 6. **Licence**: SIL OFL 1.1, no Reserved Font Name, "Copyright 2026 The Grassfield contributors". It is the licence of the faces it replaces and the usual one for a font that documents
-   embed. **Applied so that the package can be built, and to be confirmed by the owner before the public release**: a licence once given with a published copy cannot be taken back for that copy.
+   embed. **Confirmed by the owner on 2026-12-31**, knowing that a licence once given with a published copy cannot be taken back for that copy.
 
 ## Consequences
 
