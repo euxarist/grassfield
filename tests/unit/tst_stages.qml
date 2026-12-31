@@ -187,13 +187,50 @@ TestCase {
         compare(l.retryMs, 800, "a fetch that never answered");
         l.retry();
         l.reply(JSON.stringify({v: "gfc/1", type: "stages", gen: 2, on: true}));
-        compare(l.retryMs, 0, "three retries at most");
+        compare(l.retryMs, 5000, "three quick retries at most, then a slow one");
         compare(l.state, null, "then the state is unknown: the strip hides rather than show a stale state as current");
         compare(l.started, 5);
         verify(!l.fetch.running);
-        compare(l.fetch.tries, 0);
         l.notice(3);
         compare(l.started, 6, "the next notice starts over");
+        l.reply("");
+        compare(l.retryMs, 200, "with its own quick retries");
+    }
+
+    // The bench of 2026-12-30: a compositor too slow for the four fetches, then no notice for minutes. The plugin had put a window
+    // in a group and the shell drew no strip for it.
+    function test_aStateGivenUpIsAskedAgainUntilItIsAnswered() {
+        const l = link();
+        l.notice(1);
+        l.timeout();
+        for (let i = 0; i < 3; i++) {
+            l.retry();
+            l.timeout();
+        }
+        for (let i = 0; i < 4; i++) {
+            compare(l.retryMs, 5000);
+            compare(l.state, null);
+            const before = l.started;
+            l.retry();
+            compare(l.started, before + 1);
+            l.timeout();
+        }
+        l.retry();
+        l.reply(event({gen: 1}));
+        compare(l.state.gen, 1, "the first answer shows the state, with no new notice");
+        compare(l.retryMs, 0);
+        compare(l.fetch.tries, 0);
+        // Turned off meanwhile: nothing more is asked.
+        const off = link();
+        off.notice(1);
+        for (let i = 0; i < 4; i++) {
+            off.timeout();
+            off.retry();
+        }
+        off.active = false;
+        off.timeout();
+        compare(off.retryMs, 0);
+        compare(off.fetch.tries, 0);
     }
 
     function test_aRetryThatSucceedsShowsTheStateAndClearsTheFailures() {

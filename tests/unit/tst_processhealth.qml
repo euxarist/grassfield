@@ -73,6 +73,12 @@ TestCase {
         compare(Health.beatLine(4242.5, 1), "");
         compare(Health.beatLine("4242", 1), "");
         compare(Health.beatLine(4242, NaN), "");
+        // ST-C02: a new file each time; in place while none can be made, a new file tried again once a minute.
+        compare(Health.beatWrite(false, 7), "new");
+        compare(Health.beatWrite(true, 7), "inPlace");
+        compare(Health.beatWrite(true, Health.BEAT_NEW_FILE_EVERY * 3), "new");
+        compare(Health.beatWrite(undefined, 7), "new");
+        verify(Health.BEAT_NEW_FILE_EVERY * Health.BEAT_MS <= 120000, "tried again within two minutes");
         // Far inside the probe's 80 s: a beat stretched several times by late frames still lands.
         verify(Health.BEAT_MS > 0 && Health.BEAT_MS <= 5000, String(Health.BEAT_MS));
     }

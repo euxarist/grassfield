@@ -116,6 +116,7 @@ Item {
         }
 
         TapHandler {
+            longPressThreshold: 0
             enabled: ring.stop
             onTapped: ring.remove()
         }

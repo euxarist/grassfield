@@ -623,6 +623,12 @@ if want logic; then
   python3 -I tests/ci/rings.py || rc=1
   ((rc == 0)) || status=1
   record_run logic tests/ci/rings.py "$rc" PASS
+  # A click held behind a slow frame stays a click: every TapHandler with a tap says its longPressThreshold.
+  rc=0
+  python3 -I tests/ci/tap_handlers.py --selftest || rc=1
+  python3 -I tests/ci/tap_handlers.py || rc=1
+  ((rc == 0)) || status=1
+  record_run logic tests/ci/tap_handlers.py "$rc" PASS
   # Contract drift (docs vs code vs shell, qmldir vs changelog): the extractors on fixtures; the tree is `just check-contracts`.
   rc=0
   python3 -I tests/ci/gfc_parity.py --selftest || rc=1

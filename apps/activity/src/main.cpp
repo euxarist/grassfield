@@ -66,9 +66,14 @@ int main(int argc, char *argv[])
     // AM1: one instance. A second launch brings the running app's window forward with its activation token, and leaves.
     activity::ActivityService service;
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.isConnected()
-        && activity::claimOrHandOver(bus, &service, qEnvironmentVariable("XDG_ACTIVATION_TOKEN")) == activity::Launch::Leave)
-        return 0;
+    if (bus.isConnected()) {
+        const activity::Launch launch = activity::claimOrHandOver(bus, &service, qEnvironmentVariable("XDG_ACTIVATION_TOKEN"));
+        // The running app says nothing (ST-A03): the person is told, within two seconds.
+        if (launch == activity::Launch::Silent)
+            return grassfield::apps::secondstart::sayNotAnswering(bus, QCoreApplication::translate("SecondStart", "Activity"), QStringLiteral("org.grassfield.Activity"));
+        if (launch == activity::Launch::Leave)
+            return 0;
+    }
 
     // The sampler's options: this machine's; in a dev session GRASSFIELD_PROC_ROOT and GRASSFIELD_SYS_ROOT point it at a
     // fixture tree (AM79, runmode.h devValue); they are ignored outside one.

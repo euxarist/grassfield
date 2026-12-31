@@ -18,6 +18,9 @@
 
 #include <gtest/gtest.h>
 
+#include <csignal>
+
+#include <sys/resource.h>
 #include <sys/stat.h>
 
 using namespace activity;
@@ -339,6 +342,63 @@ TEST(ActivityState, TheWindowOpensOnApps)
     EXPECT_EQ(readState(path).view, View::All);
 }
 
+namespace {
+// No file of this process grows past `bytes` while this lives: a write stops there, as on a disk that is full.
+struct SmallFiles {
+    explicit SmallFiles(rlim_t bytes)
+    {
+        ::getrlimit(RLIMIT_FSIZE, &was);
+        handler = ::signal(SIGXFSZ, SIG_IGN);
+        const rlimit small{bytes, was.rlim_max};
+        ::setrlimit(RLIMIT_FSIZE, &small);
+    }
+    ~SmallFiles()
+    {
+        ::setrlimit(RLIMIT_FSIZE, &was);
+        ::signal(SIGXFSZ, handler);
+    }
+    rlimit was{};
+    void (*handler)(int) = SIG_DFL;
+};
+} // namespace
+
+// Stability audit ST-F10: all of the state is written, or the file stays as it was; the same for the Dock tile's file. These two
+// are smaller than Qt's buffer (16 KiB), where its own check already refuses a part: the case is kept so that it stays so.
+TEST(ActivityState, AStateTheDiskTakesOnlyAPartOfLeavesTheFileAsItWas)
+{
+    QTemporaryDir dir;
+    const QString path = dir.path() + QStringLiteral("/activity.json");
+    const auto read = [](const QString &file) {
+        QFile f(file);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("(missing)");
+    };
+    ActivityState s = defaultState();
+    ASSERT_TRUE(writeState(path, s));
+    const QByteArray whole = read(path);
+    ASSERT_GT(whole.size(), 64);
+    s.interval = s.interval + 1;
+    bool written = true;
+    {
+        const SmallFiles limit(16);
+        written = writeState(path, s);
+    }
+    EXPECT_FALSE(written);
+    EXPECT_EQ(read(path), whole);
+    EXPECT_EQ(QDir(dir.path()).entryList(QDir::Files | QDir::Hidden), QStringList{QStringLiteral("activity.json")}) << "no part of it is left beside";
+    EXPECT_TRUE(writeState(path, s));
+    EXPECT_NE(read(path), whole);
+
+    const QString folder = dir.path() + QStringLiteral("/tile");
+    const QByteArray tile(200, 't');
+    ASSERT_TRUE(activity::writeDockTile(folder, tile));
+    {
+        const SmallFiles limit(16);
+        written = activity::writeDockTile(folder, QByteArray(300, 'n'));
+    }
+    EXPECT_FALSE(written);
+    EXPECT_EQ(read(folder + QStringLiteral("/dock-tile.json")), tile);
+}
+
 // AM74: activity.json is the owner's alone (0600), whatever the umask.
 TEST(ActivityState, TheFileIsTheOwnersAlone)
 {
@@ -415,7 +475,14 @@ TEST(ActivityService, ALaunchTakesTheNameOrHandsItsTokenOverAndLeaves)
     ActivityService a, b;
     EXPECT_EQ(claimOrHandOver(first, &a, QString(), 1000), Launch::Run);
     // The running app is busy (its thread does not run its event loop, as during a slow start): the launch leaves anyway.
-    EXPECT_EQ(claimOrHandOver(second, &b, QStringLiteral("token-2"), 300), Launch::Leave);
+    constexpr int kStarting = 24 * 3600 * 1000, kRunningForLong = 0;
+    EXPECT_EQ(claimOrHandOver(second, &b, QStringLiteral("token-2"), 300, kStarting), Launch::Leave);
+    // ST-A03: an app that has been running for a while and says nothing is Silent, after the wait given and not the bus's 25 s:
+    // main() then tells the person (secondstart.h) and still opens no second window.
+    QElapsedTimer took;
+    took.start();
+    EXPECT_EQ(claimOrHandOver(second, &b, QStringLiteral("token-2b"), 300, kRunningForLong), Launch::Silent);
+    EXPECT_LT(took.elapsed(), 5000);
 
     // The running app answers: the token reaches it, and the launch leaves.
     first.unregisterService(ActivityService::serviceName());

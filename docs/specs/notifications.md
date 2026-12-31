@@ -66,7 +66,8 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   application's last used window forward, on its own Desktop; without a default action (other actions, which are its buttons, or
   none, or a card whose sender let it go) it leads to the application all the same: its last used window, or the application started
   when it has none. The windows are the ones the Dock counts for that application (`Apps.windowsOf`: a window's id may differ from
-  its launcher's), so an open application is never started a second time. From the Feed, the Feed closes first and the window comes
+  its launcher's), so an open application is never started a second time. The click counts however long the button is held (`longPressThreshold: 0`,
+  here and at every tap of the shell and the apps, `tests/ci/tap_handlers.py`): a busy shell reads the release late, and Qt made a long press of it. From the Feed, the Feed closes first and the window comes
   forward once its layer is gone (`Compositor.activateAfterLayer`): while that layer holds the keyboard Hyprland gives a window
   neither the focus nor its Desktop. The click clears the card; a card from no application anyone knows, with nothing to run, stays.
 - **What came and went unseen**: a bell stands before the clock (the control that opens the Feed) while a banner left by itself, or
@@ -387,7 +388,7 @@ from the installed qmltypes), Qt 6.11.2, `busctl` (ownership probe), `install`/`
   apps|status|mimetypes|places|devices x png|svg, hicolor first, then pixmaps; no index.theme), opens each candidate
   safely (real path under an allowed root, O_NOFOLLOW|O_NONBLOCK, fstat: a regular non-empty file within its cap, 8 MiB,
   16 MiB for a picture) and re-encodes it with rsvg-convert fed on stdin (no reference to another file is followed) into
-  $XDG_RUNTIME_DIR/grassfield-icons-<display>/<n>.png (0700, emptied at start, 128 MiB in all, least recently used copies
+  $XDG_CACHE_HOME/grassfield/grassfield-icons-<display>/<n>.png (the cache folder, not the runtime folder: `security-images.md`; 0700, emptied at start, 128 MiB in all, least recently used copies
   deleted to make room). The Image loads only that PNG, asynchronously; anything else shows the caller's generic icon. A new notification naming the icon makes
   a new copy. A helper that hangs is stopped (TERM, KILL 2 s later) and its icons refused. `tests/security/theme_icon_files.sh`:
   part 1 (FIFO, symlinks to a FIFO, /dev/zero, /dev/null, FIFO .svg, an SVG referencing a FIFO, FIFO under ~/.icons, a
@@ -444,7 +445,19 @@ person understands: no signal, class, unit or command (docs/design-system.md sec
 - **Log Out, Restart or Shut Down that waits** (`grassfield-session-end`): the apps still open, by the name the Dock gives them,
   with the app's icon when there is one. Closing the last window goes on by itself; dismissing the notice stops there;
   "… Anyway" goes on at once.
+  When Files is copying, moving or deleting (it keeps no window that must stay open, and says so in a file it locks:
+  `docs/specs/files.md`, "Long operations and the end of the session"), the notice says it first, alone or before the apps:
+  "Files is still working: Copying 3 items to “Desktop”." (three titles at the most, a file's name never read as markup), then
+  "When it has finished, this goes on by itself."; the session ends by itself once the work has ended and no window is left.
 - **Omarchy's steps left to finish** (`grassfield-migrate-notify`): a click opens Omarchy's own terminal for them.
+- **A helper of the session that stopped for good** (stability audit of 2026-12-30, ST-L09; `grassfield-helper-failed.service`,
+  `packaging/bin/grassfield-helper-failed`): removable media, the low-battery warnings, the crash notices, "Show in folder" and the
+  appearance for other toolkits each restart after a failure and stop at their start limit (5 starts in 1 or 2 minutes); they then
+  ended without a word. Each names the unit in `OnFailure=`; its program tells only about one of these five that is still failed, in
+  one notification, "A part of Grassfield stopped working", with what no longer happens ("USB drives and cards no longer open when you
+  connect them.") and "Click to start it again."; the click clears the failed state and starts the unit. Nothing is started without
+  the click, nothing is sent while no notification server is there (a journal line names the two commands), and a logout tells nothing.
+  `tests/shell/session_services.sh`.
 
 ## Dev / nested testing (private bus)
 The nested session shares the owner's D-Bus session bus, where omarchy-shell owns `org.freedesktop.Notifications`. Never take it over:

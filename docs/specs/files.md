@@ -576,6 +576,52 @@ installed (not built here).
   hung mount freezes neither Files nor the portal's panels.
 - Compress and Expand: a cancel or a failure kills bsdtar without waiting and removes the staging item on a worker once the
   child has ended; Expand's listing is counted as it comes (any number of members, no time limit: Stop ends it).
+- Worker threads (`src/workers.h`; stability audit of 2026-12-30, ST-F05): at most 32 tasks start at once, the others wait
+  their turn in the order they came; a task that has run for 10 s (a long walk, a read stuck on a mount) no more counts, so
+  it takes no place from the short ones, up to 256 threads in all. At quit the tasks that waited start, whatever the cap.
+- Reads with a deadline (ST-F02): what one operation asks of the disk before it starts is read on a worker, not on the GUI
+  thread, whatever the file system (a local path may be a share that stopped answering, or a disk that is failing): the
+  destination's listing of a copy, move, paste or drop of any size, the name check of Rename, the listings of Duplicate
+  and Put Back, the permissions of the card, whether a folder can be written (the rename field), a volume that left. The
+  operation starts at once when the folder answered within 250 ms, as it always did; otherwise when it answers, and after
+  5 s Files says "This folder is not answering." and starts nothing. What must answer at once (the card's permissions, the
+  rename field) shows nothing, or that sentence, after 250 ms. A folder that has not answered is not asked again until the
+  read that waits for it returns (one thread a folder, 16 at the most), so it costs the wait once.
+  The same holds for what names a new item (New Folder, New File, pasted content, New Folder with Selection, Make Link:
+  the names of the folder), for Put Back (the folder made again, and whether each place is free) and for the volume
+  named in a job's progress and in its error. The check every operation passes first (an item that an archive is still
+  being written in, looked for through links) is read on the GUI thread only when every item is in a folder known to be
+  on a local disk, and otherwise on a worker waited for 250 ms: an operation on a folder that does not answer is refused
+  there, with the sentence, before anything else of that folder is read. What reads the item itself on the GUI thread
+  (the launch rules of Open, Open With, Run in Terminal and Always Open With, a tag, a comment, Send with LocalSend, a
+  terminal in a folder, an archive to expand, the folder of a search) first asks the same way whether it answers. What a
+  sheet shows while it is open (the name of a picture's copy or of an archive, a link's target) is the answer as if no
+  name were taken, or nothing. An item on which a file system that is no local disk is mounted (a share in `/mnt`)
+  counts by its own file system, not by its folder's: it is asked on a worker, and it is the one said not to answer.
+  A write stays on the GUI thread (the rename in place, a link, a new folder, the permissions): it comes right after a
+  read of the same folder that answered within its deadline, and a write left to end after "This folder is not
+  answering." would change the disk with nothing to undo it by.
+- Reads at selection (ST-F03): what the menus ask of the selected items (the pictures that can be rotated or converted,
+  whether folders can be customized, the type and the Terminal entry of Open With) is read on the GUI thread only when
+  every item is in a folder known to be on a local disk; otherwise on a worker waited for 250 ms, and an item whose folder
+  is known not to be a local disk has its type from its name, unread. Without an answer the menu offers no quick action.
+  The tags and the comment of the selection, whether an item may be read or written, and the type its content tells follow the same
+  rule. A share too slow to say in time whether it may be written is believed to allow what the item's own permissions do.
+- A folder that is not known to be on a local disk is asked whether it answers before it is opened, opened again or expanded: KIO
+  resolves its path and puts a watch on it on the GUI thread. One that answers within 250 ms opens as any other; otherwise the view
+  shows no row of the folder before, and after 5 s "This folder is not answering." with Try Again. The update every 10 s asks the
+  same way, so a share that is away keeps its rows and one waiting thread, and is updated once it is back.
+- Files tells KDirWatch to listen on network mounts as it does on a disk (`KDIRWATCH_NFSMETHOD`, for its own process only): by
+  itself KDirWatch looks at each watched folder of such a mount every five seconds, on the GUI thread, and a share that stopped
+  answering held every window with nobody touching it. A value the person set is kept.
+- A folder that holds the mount point of a share that does not answer (the home folder, for one in `~/Server`) stays on
+  "Loading…": KIO's worker looks at each item in turn. The window can go elsewhere meanwhile.
+- Thumbnails (ST-F04): a batch that gives no sign of life for 30 s (no thumbnail made or refused) is given up and the next
+  one starts; its items stay without a thumbnail.
+- A drop from another app (ST-F12): the files it names are asked of the documents portal without waiting on the GUI thread;
+  the drop goes on when the portal has answered, or says so after 1.5 s. The same for a drop on a sidebar entry (into the
+  place, on a tag, at a gap of Favorites) and into an Open or Save panel, which shows the item once the portal has named
+  it: none waits for the answer.
 - Copy, move, drop, Duplicate, Rename N Items and Put Back list a destination folder once (names indexed by composed form)
   and look up each item's volume once per folder; a copy, move or drop of 64 items or more does it on a worker first.
   Rename N Items treats a case-only change on a file system that ignores case (FAT, exFAT) as a rename in place, through
@@ -887,6 +933,19 @@ Every new chord is checked against `bindings.lua` and `forwarding.lua` in its PR
   nobody; never in a development session. When a question comes or an operation fails while no window of Files has the keyboard, one
   notification says it and brings the window back (`desktopnotice.h`, ADR-0074 P2), and the banner stays until it has been in front
   for its six seconds.
+- **Long operations and the end of the session** (stability audit of 2026-12-30, ST-F01). A copy keeps no window that must stay
+  open: closing the progress window hides it and the work goes on, so Log Out, Restart and Shut Down, which count the windows
+  left, ended the session over a copy or a move half done. While an operation is listed (one that waits for an answer or for
+  its turn included) Files now (1) holds a second lock of logind, "shutdown" in the mode "delay": a power-off or a restart,
+  whoever asks for it, waits for logind's delay (`InhibitDelayMaxSec`, 5 s unless the computer says otherwise), which lets a
+  short copy end; it refuses nothing; and (2) keeps the file `$XDG_RUNTIME_DIR/grassfield/files-work.<pid>` (`workmarker.h`),
+  locked (flock) and holding the titles of what runs as the progress window words them, at most 8 lines of 240 bytes, in a folder
+  of mode 0700; the file goes with the last operation. `grassfield-session-end` reads every such file whose lock is held (one
+  nobody locks was left by a Files that was killed, and says nothing) and, once the windows have closed, asks before it ends the
+  session: "Files is still working: Copying 3 items to “Desktop”. When it has finished, this goes on by itself.", with
+  "… Anyway" (`docs/specs/notifications.md`). Dismissed, nothing is ended and the copy goes on; View > Show Transfers and the menu
+  bar's In Progress item show it. Neither the lock nor the file in a development session. Not done: a journal of the operations
+  a power cut or a forced end left unfinished, shown at the next start.
 - **F-23 Files with no window left** (audit of 2026-12-24, T7): the last browser window closed during a copy, a move, a
   deletion or an archive used to answer KIO's questions with Stop and drop the errors. The progress window now shows at
   once (no `files.progressShowDelay`) and takes over (`Main.qml` `working`, `showProgress`, `failures`): KIO's questions come

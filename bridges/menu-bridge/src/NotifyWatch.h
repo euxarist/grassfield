@@ -16,6 +16,7 @@
 #include <QString>
 #include <QTimer>
 
+#include <algorithm>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -43,17 +44,27 @@ namespace gf::menubridge::pictures {
 
         // Watches the notification server whose unique bus name is `owner`; "" stops.
         void watch(const QString& owner);
+        // The server's calls are being received (the bus answered BecomeMonitor).
         bool watching() const {
-            return m_bus != nullptr;
+            return m_monitoring;
+        }
+
+        // How long after its `failures`-th failure in a row the bus is asked again: kRetryMs, twice as long each time, at most
+        // kRetryMaxMs. It never gives up (a bus that comes back is found), and it no longer asks every 5 s for the whole session.
+        static constexpr int kRetryMs    = 5000;
+        static constexpr int kRetryMaxMs = 5 * 60 * 1000;
+        static constexpr int retryMs(int failures) {
+            return failures >= 6 ? kRetryMaxMs : std::min(kRetryMaxMs, kRetryMs << std::max(failures, 0));
         }
 
       private:
         static constexpr int kMaxPending = 64;
-        static constexpr int kRetryMs    = 5000;
 
         void open();
         void close();
         void process();
+        void arm();
+        void failed(int error, const char* what);
         void handle(sd_bus_message* message);
 
         struct Pending {
@@ -65,7 +76,12 @@ namespace gf::menubridge::pictures {
         QString                          m_owner;
         sd_bus*                          m_bus = nullptr;
         std::unique_ptr<QSocketNotifier> m_readable;
+        std::unique_ptr<QSocketNotifier> m_writable;
         QTimer                           m_retry;
+        QTimer                           m_deadline;          // when sd-bus wants to be asked again (a call's answer that does not come)
+        int                              m_failures   = 0;    // tries in a row that failed
+        int                              m_answer     = 0;    // BecomeMonitor's: 0 none yet, 1 accepted, < 0 the error
+        bool                             m_monitoring = false;
         QList<Pending>                   m_pending; // calls with a picture, waiting for the server's answer
     };
 

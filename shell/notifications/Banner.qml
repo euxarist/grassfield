@@ -159,6 +159,7 @@ Item {
 
         // Click anywhere outside the buttons and the field.
         TapHandler {
+            longPressThreshold: 0
             acceptedButtons: Qt.LeftButton
             onTapped: root.press()
         }

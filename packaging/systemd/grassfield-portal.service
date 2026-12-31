@@ -13,12 +13,21 @@ ConditionEnvironment=GRASSFIELD_SESSION=1
 Type=dbus
 BusName=org.freedesktop.impl.portal.desktop.grassfield
 # It owns its name before it loads any panel (the QML waits for the first request): the frontend, which starts it when it
-# starts itself, never waits long.
-TimeoutStartSec=10
+# starts itself, never waits long. 30 s, as grassfield-portal-settings has (stability audit of 2026-11-30, G5): on a busy machine
+# 10 s ended a portal that was only slow, and the application that asked got no panel (on the bench, 2026-12-30).
+TimeoutStartSec=30
 ExecStart=/usr/lib/grassfield/grassfield-portal
 Slice=app.slice
 # No Restart=: it quits when idle, and D-Bus activation starts it again at the next call, after a crash too (the request in
 # flight then ends with an error, response 2).
+# A portal whose main thread stops going round is ended (stability audit ST-A02: one that hung kept its bus name, so every
+# application's Open and Save panels waited on it for the rest of the session); the next call starts another, as after a crash. It
+# says "alive" from its event loop every third of this (apps/watchdog.h), so the thread may stand still for 30 s: the longest wait
+# known there is a panel's first load on a slow machine, 15 s (the 3 s of FC7 and the 12 s a shown window gets to draw its first
+# frame, requesthost.h). Only its main process may say so. It is ended with SIGABRT; one that does not go within 10 s is killed.
+WatchdogSec=45
+NotifyAccess=main
+TimeoutAbortSec=10
 # D-4's start-up loop: a Qt process with the gtk3 platform theme and GTK_USE_PORTAL could wait on the portal that waits on it.
 # The panels draw with Grassfield.Ui (the program clears QT_QPA_PLATFORMTHEME as well).
 UnsetEnvironment=GTK_USE_PORTAL QT_QPA_PLATFORMTHEME

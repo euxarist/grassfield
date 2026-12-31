@@ -32,10 +32,17 @@ if args == ["-j", "clients"]:
         sys.stdout.write(open(d + "/seq/%d.json" % use).read())
         sys.exit(0)
     print(json.dumps(clients()))
+elif args and args[0] == "notify":
+    open(d + "/calls.log", "a").write("hyprctl " + " ".join(args) + "\n")
 elif args and args[0] == "dispatch":
     open(d + "/hyprctl.log", "a").write(args[1] + "\n")
     if args[1] == "hl.dsp.exit()" and os.environ.get("FAKE_EXIT_FAIL"):
         sys.exit(1)
+    if os.path.exists(d + "/deaf"):  # a busy compositor: the request is dropped with its connection
+        left = int(open(d + "/deaf").read()) - 1
+        os.remove(d + "/deaf") if left <= 0 else open(d + "/deaf", "w").write(str(left))
+        print("Couldn't read (6)")
+        sys.exit(6)
     m = re.search(r'address:(0x[0-9a-f]+)', args[1])
     if m:
         a = m.group(1)
@@ -99,6 +106,13 @@ run "$two" logout
 check bash -c '[[ $(grep -c "window.close" "$1/hyprctl.log") == 2 ]] && grep -q "address:0x1" "$1/hyprctl.log" && grep -q "address:0x2" "$1/hyprctl.log" && grep -qx "uwsm stop" "$1/calls.log" && [[ $2 == 0 ]]' _ "$tmp" "$status"
 desc="the session is not ended before the windows are gone (no notice either)"
 check bash -c '! grep -q notify-send "$1/calls.log"' _ "$tmp"
+
+desc="a busy compositor drops a close request it did not answer: the window is asked again, and the session ends"
+echo 3 >"$tmp/deaf"; run "$two" logout
+check bash -c '[[ $(grep -c "address:0x1" "$1/hyprctl.log") == 3 && $(grep -c "address:0x2" "$1/hyprctl.log") == 2 ]] && grep -qx "uwsm stop" "$1/calls.log" && [[ $2 == 0 ]]' _ "$tmp" "$status"
+desc="a compositor that never answers: three requests a window at most, and nothing is ended"
+echo 99 >"$tmp/deaf"; run "$two" logout; rm -f "$tmp/deaf"
+check bash -c '[[ $(grep -c "window.close" "$1/hyprctl.log") == 6 ]] && ! grep -q "uwsm stop" "$1/calls.log" && [[ $2 == 3 ]]' _ "$tmp" "$status"
 
 desc="an application that keeps its window: nothing is ended, a notice names it and offers Log Out Anyway, exit 3"
 FAKE_REFUSE="0x2" run "$two" logout
@@ -174,6 +188,32 @@ for _ in $(seq 50); do flock -n "$tmp/grassfield-session-end.lock" true || break
 FAKE_REFUSE="0x2" run "$two" logout
 check bash -c '[[ $2 == 0 ]] && [[ ! -s "$1/calls.log" ]] && [[ ! -s "$1/hyprctl.log" ]]' _ "$tmp" "$status"
 wait "$holder" || true
+
+# Stability audit of 2026-12-30, ST-L13: without XDG_RUNTIME_DIR the lock was /tmp/grassfield-session-end.lock, a name anyone
+# can take: another account that held it kept this one from ever logging out, and a link there had the file made elsewhere.
+bare() { # as run, with no runtime directory
+  : >"$tmp/calls.log"; : >"$tmp/hyprctl.log"; printf '%s' "$1" >"$tmp/clients.json"; shift
+  status=0
+  env -u XDG_RUNTIME_DIR FAKE_DIR=$tmp PATH="$bin:/usr/bin:/bin" XDG_STATE_HOME=$tmp/state GRASSFIELD_SESSION_END_TIMEOUT=1 GRASSFIELD_SESSION_END_GRACE=0 \
+    python3 -I "$root/packaging/bin/grassfield-session-end" "$@" >"$tmp/out.log" 2>&1 || status=$?
+}
+desc="ST-L13: with no runtime directory, a lock held on the guessable name in /tmp does not keep the session from ending"
+if [[ ! -e /tmp/grassfield-session-end.lock ]] && : 2>/dev/null >/tmp/grassfield-session-end.lock; then
+  ( flock /tmp/grassfield-session-end.lock sleep 6 ) &
+  holder=$!
+  for _ in $(seq 50); do flock -n /tmp/grassfield-session-end.lock true || break; sleep 0.1; done
+  bare '[]' shutdown
+  check bash -c 'grep -qx "systemctl poweroff --no-wall" "$1/calls.log" && [[ $2 == 0 ]]' _ "$tmp" "$status"
+  kill "$holder" 2>/dev/null; wait "$holder" 2>/dev/null || true
+  rm -f /tmp/grassfield-session-end.lock
+else
+  echo "SKIP: $desc (/tmp/grassfield-session-end.lock is there already, or /tmp cannot be written): NOT VERIFIED"
+fi
+desc="ST-L13: a link where the lock file is made is not followed (nothing is made through it), and the session still ends"
+rm -f "$tmp/grassfield-session-end.lock"; ln -s "$tmp/made-through-a-link" "$tmp/grassfield-session-end.lock"
+run '[]' shutdown
+check bash -c 'grep -qx "systemctl poweroff --no-wall" "$1/calls.log" && [[ $2 == 0 && ! -e $1/made-through-a-link ]]' _ "$tmp" "$status"
+rm -f "$tmp/grassfield-session-end.lock"
 
 desc="safe mode (no notification server): the blocked logout still asks (the session is ending, so a daemon D-Bus activation starts is harmless) and ends nothing unanswered"
 FAKE_NO_SERVER=1 FAKE_REFUSE="0x2" run "$two" logout
@@ -256,6 +296,67 @@ for bad in '[{"address":5,"class":"x","title":"y"}]' '[{"address":"0x1","class":
   check bash -c '! grep -q "uwsm stop" "$1/calls.log" && grep -q "^notify-send .*could not be read" "$1/calls.log" && [[ $2 == 3 ]] && ! grep -q Traceback "$1/out.log"' _ "$tmp" "$status"
 done
 
+# ST-F01 (stability audit of 2026-12-30): Files copying has no window that must stay open; it says what it does in
+# $XDG_RUNTIME_DIR/grassfield/files-work.<pid>, locked while it works (apps/files/src/workmarker.h).
+mkdir -p "$tmp/grassfield"
+work=$tmp/grassfield/files-work.4242
+working() { # working <seconds> <title>...: a Files at work for that long (the lock is the holder's)
+  local seconds=$1; shift
+  printf '%s\n' "$@" >"$work"
+  ( flock -x "$work" sleep "$seconds" ) &
+  worker=$!
+  for _ in $(seq 50); do flock -n "$work" true || break; sleep 0.1; done   # until the holder has it, at most 5 s
+}
+rested() { kill "$worker" 2>/dev/null || true; wait "$worker" 2>/dev/null || true; pkill -f "sleep 30[.]5" 2>/dev/null || true; rm -f "$work"; }
+desc="ST-F01: Files is copying and every window closed: the session is not ended, the notice says what Files does and offers Shut Down Anyway (exit 3)"
+copy3='Copying 3 items to “Desktop”'
+working 30.5 "$copy3"
+run "$two" shutdown
+check bash -c 'grep -q "^notify-send .*force=Shut Down Anyway.*Not shut down yet Files is still working: Copying 3 items to “Desktop”\. When it has finished, this goes on by itself\.$" "$1/calls.log" && ! grep -q "systemctl" "$1/calls.log" && [[ $(grep -c "window.close" "$1/hyprctl.log") == 2 ]] && [[ $2 == 3 ]]' _ "$tmp" "$status"
+desc="ST-F01: ...for Log Out too, which is no power-off logind could delay, and with no window at all"
+run '[]' logout
+check bash -c 'grep -q "^notify-send .*force=Log Out Anyway.*Files is still working: Copying 3 items" "$1/calls.log" && ! grep -q "uwsm stop" "$1/calls.log" && ! grep -q "^qs " "$1/calls.log" && [[ $2 == 3 ]]' _ "$tmp" "$status"
+desc="ST-F01: ...in the session's language"
+GRASSFIELD_LANG=fr_FR.UTF-8 run '[]' logout
+check grep -q '^notify-send .*Session encore ouverte Fichiers travaille encore : Copying 3 items to “Desktop”\. Dès que c.*est terminé, la suite se fera toute seule\.$' "$tmp/calls.log"
+desc="ST-F01: the person's own 'Shut Down Anyway' ends the session over the copy, on one notice"
+FAKE_NOTIFY_ANSWER=force FAKE_NOTIFY_ONCE=1 run "$two" shutdown
+check bash -c 'grep -qx "systemctl poweroff --no-wall" "$1/calls.log" && [[ $(grep -c "^notify-send" "$1/calls.log") == 1 ]] && [[ $2 == 0 ]]' _ "$tmp" "$status"
+desc="ST-F01: --force asks nothing"
+run "$two" shutdown --force
+check bash -c 'grep -qx "systemctl poweroff --no-wall" "$1/calls.log" && ! grep -q "^notify-send" "$1/calls.log" && [[ $2 == 0 ]]' _ "$tmp" "$status"
+desc="ST-F01: an app that kept its window and Files at work: one notice says both"
+FAKE_REFUSE="0x2" run "$two" restart
+check bash -c 'grep -q "^notify-send .*Files is still working: Copying 3 items to “Desktop”\. Still open: kate\. Save your work" "$1/calls.log" && [[ $(grep -c "^notify-send" "$1/calls.log") == 1 ]] && ! grep -q "systemctl" "$1/calls.log" && [[ $2 == 3 ]]' _ "$tmp" "$status"
+rested
+desc="ST-F01: a name is never markup in the notice, a line break or a control character never splits it, and three titles at most are said"
+working 30.5 'Copying “<b>a</b> & b” to “x”' "Moving 2 items"$'\x1b'"[31m" 'Deleting “c”' 'Compressing “d”'
+run '[]' logout
+check bash -c 'grep -q "Files is still working: Copying “&lt;b&gt;a&lt;/b&gt; &amp; b” to “x”, Moving 2 items\[31m, Deleting “c”\. When" "$1/calls.log" && ! grep -q "Compressing" "$1/calls.log" && [[ $2 == 3 ]]' _ "$tmp" "$status"
+rested
+desc="ST-F01: Files at work that wrote no title yet is still at work: the plain sentence"
+working 30.5
+: >"$work"
+run '[]' logout
+check bash -c 'grep -q "^notify-send .*Files is still working on your items\. When it has finished, this goes on by itself\.$" "$1/calls.log" && ! grep -q "uwsm stop" "$1/calls.log" && [[ $2 == 3 ]]' _ "$tmp" "$status"
+rested
+desc="ST-F01: a file nobody locks was left by a Files that was killed: it holds nothing back and is not asked about"
+printf '%s\n' "$copy3" >"$work"
+run "$two" logout
+check bash -c 'grep -qx "uwsm stop" "$1/calls.log" && ! grep -q "^notify-send" "$1/calls.log" && [[ $2 == 0 ]]' _ "$tmp" "$status"
+rm -f "$work"
+desc="ST-F01: while the notice waits, the copy ends: the notice is taken away and the session ends by itself"
+working 3 'Copying “a” to “b”'
+FAKE_NOTIFY_HANG=1 GRASSFIELD_SESSION_END_ASK_TIMEOUT=20 run '[]' logout
+check bash -c 'grep -qx "uwsm stop" "$1/calls.log" && grep -q "CloseNotification 42" "$1/calls.log" && [[ $(grep -c "^notify-send" "$1/calls.log") == 1 && $2 == 0 ]]' _ "$tmp" "$status"
+rested
+desc="ST-F01: a link in the place of the file is not followed, and no runtime folder is no work"
+ln -s "$tmp/clients.json" "$work"
+run '[]' logout
+check bash -c 'grep -qx "uwsm stop" "$1/calls.log" && [[ $2 == 0 ]]' _ "$tmp" "$status"
+rm -f "$work"
+rmdir "$tmp/grassfield"
+
 desc="an unknown action is refused (exit 2) and ends nothing"
 run '[]' hibernate
 check bash -c '[[ $2 == 2 ]] && [[ ! -s "$1/calls.log" ]]' _ "$tmp" "$status"
@@ -303,6 +404,13 @@ for env in FAKE_QS_ANSWER=999999 FAKE_QS_HANG=1; do
   took=$((($(date +%s%N) - start) / 1000000))
   check bash -c 'grep -qx "uwsm stop" "$1/calls.log" && [[ $2 == 0 ]] && (( $3 < 4000 ))' _ "$tmp" "$status" "$took"
 done
+
+desc="ST-L02: no notification server at all and an app keeps its window: the compositor says why nothing ended"
+FAKE_NO_SERVER=1 FAKE_NOTIFY_FAIL=1 FAKE_FAIL_gdbus=1 FAKE_REFUSE="0x2" run "$two" logout
+check bash -c 'grep -q "^hyprctl notify 0 30000 0 .*kate" "$1/calls.log" && ! grep -q "uwsm stop" "$1/calls.log" && [[ $2 == 3 ]]' _ "$tmp" "$status"
+desc="ST-L02: a notice that was delivered is not said twice"
+FAKE_NOTIFY_FAIL=1 FAKE_REFUSE="0x2" run "$two" logout
+check bash -c 'grep -q "^gdbus call .*kate" "$1/calls.log" && ! grep -q "^hyprctl notify" "$1/calls.log" && [[ $2 == 3 ]]' _ "$tmp" "$status"
 
 desc="the shell routes Log Out, Restart and Shut Down through the helper (not systemctl or exit directly)"
 check bash -c 'grep -q "endSession(\"logout\")" "$1" && grep -q "endSession(\"restart\")" "$1" && grep -q "endSession(\"shutdown\")" "$1" && ! grep -q "systemctl(\"reboot\")\|systemctl(\"poweroff\")" "$1"' _ "$root/shell/services/Power.qml"

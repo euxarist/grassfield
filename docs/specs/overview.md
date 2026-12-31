@@ -176,6 +176,10 @@ Tests: `tests/shell/overview_keyed.sh` (the real Overview offscreen, windows giv
 - Platform (`shell/platform/Compositor.qml`, new functions only): `spacesOn`, `windowsOn`, `nextSpaceId`,
   `focusSpace`, `moveToSpace` (address validated by `Minimized.moveRequest`, the single validator, Lua `hl.dsp.window.move({... follow = false ...})`),
   `refreshSpaces`, `topologyRevision`/`refreshOnEvents`.
+  The re-read that `refreshOnEvents` asks for waits 60 ms after the last window event and at most 500 ms after the first
+  (`refreshMaxWaitMs`; stability audit of 2026-12-30, ST-C11): windows that open, close or move more often than every
+  60 ms no longer leave the open Overview without a re-read. The same bound holds for the notice that follows a re-read
+  of the window data (`requestWindowRefresh`; `tests/shell/window_refresh_wait.sh`).
   Since tiling step 6a (`docs/specs/tiling.md` TL33, ADR-0036 D41, D53) `spacesOn` lists a Split View Desktop right after
   the Desktop it came from (`WindowTiling.desktopOrder`, from the plugin's `splits`), the others in id order; it takes no
   number (`WindowTiling.numberDesktops`): the Desktops keep "Desktop N" by their own position, and its tile is named after

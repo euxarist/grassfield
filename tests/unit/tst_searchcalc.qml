@@ -91,6 +91,22 @@ TestCase {
         compare(Calc.answer("alert(1)"), null);
     }
 
+    // A query of any length reached the calculator, whose first pass costs the square of the spaces: 60,000 of them held the
+    // shell for 3 s (the stability audit of 2026-12-30, ST-V04). Past 1,024 characters nothing is read.
+    function test_aLongInputIsRefusedAtOnce() {
+        for (const long of [" ".repeat(60000) + "1+1", "1+1" + " ".repeat(60000), "5 x ".repeat(20000) + "3", "1 + 20 %" + " ".repeat(60000)]) {
+            const start = Date.now();
+            compare(Calc.answer(long), null);
+            compare(Calc.answer(long, fr), null);
+            verify(Date.now() - start < 250, "answered in " + (Date.now() - start) + " ms");
+        }
+        compare(Calc.answer("1+1" + " ".repeat(1022)), null, "1,025 characters: not read");
+        const start = Date.now();
+        compare(Calc.answer(" ".repeat(1020) + "1+1="), null, "1,024 characters: read, and too long for the grammar");
+        verify(Date.now() - start < 250, "the longest input read takes " + (Date.now() - start) + " ms");
+        compare(Calc.answer(" ".repeat(150) + "1+1 =").text, "2", "spaces around a calculation are no obstacle");
+    }
+
     function test_deepNestingIsRejectedWithoutCrash() {
         compare(ev("(".repeat(60) + "1" + ")".repeat(60)), null);
         compare(ev("-".repeat(190) + "1"), 1);

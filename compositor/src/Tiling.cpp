@@ -1406,6 +1406,8 @@ namespace gf::tiler {
             const CBox  whole = m->logicalBox();
             const auto  area  = tiling::splitArea(toRect(whole), tiling::Grid{.originX = whole.x, .originY = whole.y, .step = tiling::gridStep(m->m_scale)});
             const auto* lr    = tiling::layoutById("left-right");
+            if (!lr || lr->zones.size() < 2)
+                return {}; // not in the catalogue (it is built in: never today): an empty frame instead of a null read
             return tiling::zoneFrame(lr->zones[static_cast<size_t>(zone == 1 ? 1 : 0)], area);
         }
 
@@ -1704,7 +1706,9 @@ namespace gf::tiler {
                 outputs.push_back(toRect(m->logicalBox()));
             if (outputs.empty())
                 return; // no output enabled: every window would count as stray, and there is nowhere to gather them (review of 7096305)
-            for (const auto& w : Desktop::windowState()->windows()) {
+            // A copy (ST-P08): placing a window may make Hyprland reorder its list (as holdUnderMenuBars walks one).
+            const auto windows = Desktop::windowState()->windows();
+            for (const auto& w : windows) {
                 if (!w || !gf::compat::mapped(w) || !gf::compat::isFloating(w) || w->isHidden() || fullscreenNow(w) || gf::stager::inStripStage(w))
                     continue;
                 const auto ws     = w->m_workspace;

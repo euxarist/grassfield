@@ -130,7 +130,7 @@ Search (step 2)
   <mediatype>`, the older `<mimetypes>`), those of the type itself first, then those of its parents in the MIME
   database's order (a C file: text editors), by name in each; titled "Apps for “PNG image” Documents" (« Apps pour les
   documents « … » »), else "No apps in the Store open “…” documents." A malformed type opens nothing. A second launch
-  hands its page to the running Store (one Store per user, SD35).
+  hands its page to the running Store (one Store per user, SD35). A running Store that says nothing for 2 s is not waited for (stability audit ST-A03, `apps/secondstart.h`): when it was started less than 20 s ago it is still starting and the launch leaves, its request queued; otherwise the launch shows a notification, "Grassfield Store is not answering" with how to stop it (Stop an App), and ends with status 1. It never opens a second Store.
 - SR7. AUR results (only when the AUR source is turned on, ADR-0037 ST2/ST7) appear after Return in their own section "From
   the AUR (not reviewed)" (« Depuis l’AUR (non vérifié) »), with votes and the out-of-date flag: the AUR's search by name,
   the most voted first (at most 50), the names a repository has left out (their own pages install them). Until Return,
@@ -267,7 +267,10 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   `grassfield-store-helper.service` (`systemd-run --wait`, KillMode=mixed, TimeoutStopSec=30 min, as
   grassfield-update-helper does, SU-03) under a sleep, idle and shutdown inhibitor while pacman runs: a log out, a shutdown
   that stops the user's manager or the Store's end cannot kill pacman mid-transaction; a stop of the unit before pacman
-  changes anything ends the run (exit 1), after that it goes on to its end. The Store follows the unit by its status files
+  changes anything ends the run (exit 1), after that it goes on to its end. The script in Omarchy's terminal
+  (`grassfield-store-run`: setups, the AUR, Get Flatpak) takes the same inhibitor for as long as its recipe runs (stability
+  audit ST-A06), in a session of its own so that Ctrl+C in the terminal does not end it before the recipe has; it still runs in
+  the user's terminal, so closing that terminal ends it (Known limitations). The Store follows the unit by its status files
   (`<op>.started`, `<op>.exit`) when pkexec ends first, as after a restart. The running one shows progress: what came of
   the download ("Downloading: 45 MB of 312 MB", « Téléchargement : 45 Mo sur 312 Mo »; the helper says how much, `<op>.received`,
   since pacman's download folder is closed to users; before it "Preparing the installation…", after it "Checking what was
@@ -302,7 +305,10 @@ Install, Open, Uninstall (step 3; the paths of ADR-0037 b, owner ST4)
   helper or script, and the system, and reported as done (silently), still running (followed again), interrupted ("15 of 110
   packages were installed", with "Try Again"), or not finished; a stale `db.lck` is explained with Arch's recovery as text to
   copy, never removed by the Store (a notice at the bottom of the page, its Details… showing `sudo rm
-  /var/lib/pacman/db.lck` to copy, only when no pacman runs). Closing the window while an operation runs or waits leaves the
+  /var/lib/pacman/db.lck` to copy, only when no package manager runs: pacman's lock is an empty file that names nobody
+  (pacman 7.1) and whose holder an unprivileged process cannot read, so the Store looks for the programs that take it or run
+  pacman, by name (`mayHoldPacmanLock`: pacman, pacman-static, makepkg, yay, paru, pamac and its daemon, packagekitd; stability
+  audit ST-A12), not for pacman alone). Closing the window while an operation runs or waits leaves the
   Store without a window until all of them ended (SD13, amended: audit 2, S2-21): what waits is installed in its turn, the menu
   bar's In Progress shows the one that runs or waits (with Stop), a notification says how each one ended ("“GIMP” is installed",
   "“VLC” could not be installed"; a click opens the Store), and a failure is kept in `store.json` and said once when the Store
@@ -497,7 +503,7 @@ because the app menu is the shell's (ADR-0037 SD6); without a global menu bar th
 | A fetched AppStream package whose signature does not pass pacman's rule (ADR-0037 c, S19) | not used, not cached; "Arch's app data could not be verified" in the settings window; pacman's descriptions only |
 | Arch's AppStream package, or its `.sig`, that could not be downloaded | "Arch's app data couldn't be downloaded. Check for updates, then try again." with "Open Updates" (settings window, an empty page); the catalog alone is used, or nothing (Try Again) |
 | A catalog whose `channel` is not the channel it was fetched from | not used, as a bad signature |
-| A stale `db.lck` with no pacman running | an explanation and Arch's recovery as text; the Store never removes it |
+| A stale `db.lck` with no package manager running (SR20) | an explanation and Arch's recovery as text; the Store never removes it |
 | An uninstall that would break another installed package | the sheet names the packages that need it; nothing runs |
 | A catalog with a bad or missing signature, a key not trusted or revoked, a lower serial, an invalid top level | not used, not cached; the previous catalog stays; one line in the settings window "The catalog could not be verified" |
 | A catalog entry that breaks a rule (unknown repo, bad name, http URL, oversized icon, wrong hash) | that entry is dropped, the rest is used |

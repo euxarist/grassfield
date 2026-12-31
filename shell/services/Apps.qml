@@ -185,13 +185,22 @@ Singleton {
 
     // In-place edits of an existing .desktop file (not reported by DesktopEntries.applicationsChanged):
     // watched with inotifywait when it is installed, one line per change. Without it the list is
-    // refreshed only when an entry is added or removed (documented limitation, docs/specs/apps.md).
-    Process {
+    // refreshed only when an entry is added or removed (documented limitation, docs/specs/apps.md). Kept (stability audit of
+    // 2026-12-30, ST-C06): a watcher that ends is started again; its exit status 1 says there is nothing to watch with (no
+    // inotifywait, no applications folder, or inotifywait's own refusal), and it is left at that.
+    KeptProcess {
         id: watch
-        running: true
+        name: "the applications watcher (inotifywait)"
+        wanted: true
         command: ["sh", Quickshell.shellPath("apps/watch-applications.sh")]
         stdout: SplitParser {
             onRead: debounce.restart()
+        }
+        // qmllint disable signal-handler-parameters
+        onExited: code => {
+            // qmllint enable signal-handler-parameters
+            if (code === 1)
+                watch.giveUp();
         }
     }
 

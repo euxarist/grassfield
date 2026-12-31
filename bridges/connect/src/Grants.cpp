@@ -140,13 +140,20 @@ namespace gf::connect {
         QSaveFile file(m_path);
         if (!file.open(QIODevice::WriteOnly) || !file.setPermissions(QFile::ReadOwner | QFile::WriteOwner))
             return false;
-        file.write(QJsonDocument(QJsonObject{{QStringLiteral("version"), 1},
-                                             {QStringLiteral("granted"), devices},
-                                             {QStringLiteral("unconfirmed"), QJsonArray::fromStringList(next.unconfirmed)},
-                                             {QStringLiteral("withoutCalls"), QJsonArray::fromStringList(next.withoutCalls)},
-                                             {QStringLiteral("alerts"), QJsonArray::fromStringList(next.alerts)},
-                                             {QStringLiteral("texts"), QJsonArray::fromStringList(next.texts)}})
-                       .toJson());
+        const QByteArray text = QJsonDocument(QJsonObject{{QStringLiteral("version"), 1},
+                                                          {QStringLiteral("granted"), devices},
+                                                          {QStringLiteral("unconfirmed"), QJsonArray::fromStringList(next.unconfirmed)},
+                                                          {QStringLiteral("withoutCalls"), QJsonArray::fromStringList(next.withoutCalls)},
+                                                          {QStringLiteral("alerts"), QJsonArray::fromStringList(next.alerts)},
+                                                          {QStringLiteral("texts"), QJsonArray::fromStringList(next.texts)}})
+                                    .toJson();
+        // All of it, or the file as it was: a disk that takes only a part of a text larger than Qt's buffer (16 KiB) makes write()
+        // return the part and record no error, and commit() then puts the cut file in place of the whole one (stability audit
+        // 2026-12-30, ST-F10, seen with Qt 6.12.1): every phone's permissions gone at the next start.
+        if (file.write(text) != text.size()) {
+            file.cancelWriting();
+            return false;
+        }
         if (!file.commit())
             return false;
         m_now = next;

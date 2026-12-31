@@ -64,8 +64,14 @@ int main(int argc, char *argv[])
     // One instance: a second launch brings the running app's window forward with its activation token.
     messages::MessagesInstance instance;
     QDBusConnection bus = QDBusConnection::sessionBus();
-    if (bus.isConnected() && messages::claimOrHandOver(bus, &instance, qEnvironmentVariable("XDG_ACTIVATION_TOKEN"), parser.value(phone)) == messages::Launch::Leave)
-        return 0;
+    if (bus.isConnected()) {
+        const messages::Launch launch = messages::claimOrHandOver(bus, &instance, qEnvironmentVariable("XDG_ACTIVATION_TOKEN"), parser.value(phone));
+        // The running Messages says nothing (ST-A03): the person is told, within two seconds.
+        if (launch == messages::Launch::Silent)
+            return grassfield::apps::secondstart::sayNotAnswering(bus, QCoreApplication::translate("SecondStart", "Messages"), QStringLiteral("org.grassfield.Messages"));
+        if (launch == messages::Launch::Leave)
+            return 0;
+    }
 
     // The backend outlives the engine (declared first, destroyed last).
     messages::MessagesApp backend(bus);

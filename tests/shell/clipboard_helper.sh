@@ -579,6 +579,28 @@ check "no record: the history from before the clear goes" 0 "$(count "$tmp/r.out
 check "...and the record is written" "GFCLEARS1 $later 1" "$(cat "$s6/clears" 2>/dev/null)"
 stop_helper r
 
+# --- 10c'. The pinned store is never erased for a rule it breaks (ST-A01) ------------------------------------------------------
+# A home folder restored without its modes (0755, 0644): the modes are put back and the pin is shown.
+chmod 755 "$s6/pinned"
+chmod 644 "$s6/pinned/index.json" "$s6/pinned/$pin7.item"
+start_helper ra "$tmp/main.sock" --state "$s6" --cleared-at "$later" --pinned-cleared-at 1
+waitline "$tmp/ra.out" "^I\\|$pin7\\|" 5 >/dev/null && pass "a pinned store restored without its modes is read, not erased" || bad "the pin went with the modes"
+check "...and its modes are put back" "700 600 600" "$(mode "$s6/pinned") $(mode "$s6/pinned/index.json") $(mode "$s6/pinned/$pin7.item")"
+stop_helper ra
+# An index that cannot be read: the store is moved beside itself, unread, with its items; the helper starts empty and says so.
+printf '{' >"$s6/pinned/index.json"
+start_helper rb "$tmp/main.sock" --state "$s6" --cleared-at "$later" --pinned-cleared-at 1
+waitline "$tmp/rb.out" '^S\|ok' 5 >/dev/null || bad "helper rb did not start"
+aside=$(find "$s6" -maxdepth 1 -name 'pinned.unreadable-*' | head -n 1)
+check "an index that cannot be read: the store is set aside with its item, not erased" "no 1 yes" \
+  "$([[ -e $s6/pinned ]] && echo yes || echo no) $(find "$s6" -maxdepth 1 -name 'pinned.unreadable-*' | wc -l) $([[ -n $aside && -f $aside/$pin7.item ]] && echo yes || echo no)"
+check "...and is not shown" 0 "$(count "$tmp/rb.out" "^I\\|$pin7\\|")"
+grep -a -q "the pinned store could not be read and was set aside as pinned.unreadable-" "$tmp/rb.err" && pass "...logged by reason" || bad "the set-aside is not logged"
+stop_helper rb
+# "Also delete pinned items" covers what was set aside.
+env -i PATH=/usr/bin:/bin "$helper" --clear-pinned --state "$s6" </dev/null >/dev/null 2>&1
+check "--clear-pinned deletes what was set aside too" "0 0" "$? $(find "$s6" -maxdepth 1 -name 'pinned.unreadable-*' | wc -l)"
+
 # --- 10d. Audit round 2: a clear right after a copy (B-10), a pin that cannot be written (B-09), a device the compositor ends
 # (B-15), a shell that does not read (B-14), the clipboard kept when the shell goes ------------------------------------------
 s7=$tmp/state7

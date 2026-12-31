@@ -449,7 +449,14 @@ bool FolderViews::save(QString *error)
         return false;
     }
     f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-    f.write(bytes);
+    // All of it, or the file as it was (stability audit 2026-12-30, ST-F10): a disk that takes only a part of a text larger than
+    // Qt's buffer reports no error, and commit() then put the cut file, which reads as broken, in place of the whole one.
+    if (f.write(bytes) != bytes.size()) {
+        if (error)
+            *error = f.error() == QFileDevice::NoError ? qt_error_string(ENOSPC) : f.errorString(); // Qt names none: the usual one
+        f.cancelWriting();
+        return false;
+    }
     if (!f.commit()) {
         if (error)
             *error = f.errorString();

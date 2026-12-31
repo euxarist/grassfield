@@ -150,6 +150,8 @@ check-literals:
     python3 -I tests/ci/rings.py
     python3 -I tests/ci/drop_rings.py --selftest
     python3 -I tests/ci/drop_rings.py
+    python3 -I tests/ci/tap_handlers.py --selftest
+    python3 -I tests/ci/tap_handlers.py
     python3 -I tests/ci/pixel_grid.py --selftest
     python3 -I tests/ci/pixel_grid.py
     python3 -I tests/ci/components.py --selftest
@@ -323,6 +325,11 @@ ci *args:
 # The rc-channel gate (ADR-0041 step 2c; T-5, T-10, C3): the tree's QML lint, offscreen suites and plugin build on Omarchy's rc toolkit in a throwaway container (bare; docker). Flags: --only lint,test,plugin --channel rc|stable --logs DIR
 gate-rc *args:
     scripts/gates/rc-toolkit.sh {{args}}
+
+# The graphical bench (docs/testing/vm-bench.md): an Omarchy machine with this tree's Grassfield in a QEMU virtual machine, to crash, freeze and fill a real session. build [--photos placeholder] | up [--fresh] | wait | shot NAME | key QCODE... | type TEXT | click X Y | session COMMAND | ssh COMMAND | down
+[positional-arguments]
+vm-bench *args:
+    scripts/gates/vm-bench.sh "$@"
 
 # Off-machine copy: a verified git bundle of the whole repository into DIR (an external disk; GF-034).
 backup dir:

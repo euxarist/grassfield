@@ -124,6 +124,9 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Diagnostic report**: written only when you ask, in Downloads. Names, addresses and secrets are removed from it as far as a program can
   find them: read it before you share it.
 - **What you made for Search**: your own commands, links and text replacements, with the names you gave them, until you delete them.
+- **Small copies of the pictures on the screen**: the session draws app icons, album covers and the previews of your files from small
+  copies it makes itself (256 pixels at most), so that no app can make it read a file of its choosing. They are in your cache folder
+  (`~/.cache/grassfield`), 128 MiB at most, and are deleted each time the session starts.
 
 ## Your choices
 

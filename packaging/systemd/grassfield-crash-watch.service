@@ -9,6 +9,9 @@ ConditionEnvironment=GRASSFIELD_SESSION=1
 # A unit that keeps failing stops after 5 starts in 2 minutes (the default of 5 in 10 s is never reached with this RestartSec).
 StartLimitIntervalSec=120
 StartLimitBurst=5
+# At that limit the unit stays failed: the person is told in plain words and can start it again with a click (stability audit
+# of 2026-12-30, ST-L09: it ended silently). packaging/bin/grassfield-helper-failed tells only about a unit that is still failed.
+OnFailure=grassfield-helper-failed.service
 
 [Service]
 Type=simple

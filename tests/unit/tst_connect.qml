@@ -92,6 +92,31 @@ TestCase {
         compare(Logic.line("copied", {pid: 4}).indexOf("\n"), Logic.line("copied", {pid: 4}).length - 1);
     }
 
+    // Stability audit ST-C12: what waits for an answer does not wait for good, and a lost link is tried again, less and less often.
+    function test_answersHaveAnEnd() {
+        verify(Logic.answerSeconds > 12, "longer than the service's own limit for an answer (Calls.h kAnswerMs)");
+        let now = Logic.tick({}, ["3", "4"], 3);
+        compare(now, {ages: {"3": 1, "4": 1}, late: []});
+        // 3 was answered meanwhile, 5 was asked.
+        now = Logic.tick(now.ages, ["4", "5"], 3);
+        compare(now, {ages: {"4": 2, "5": 1}, late: []});
+        now = Logic.tick(now.ages, ["4", "5"], 3);
+        compare(now, {ages: {"5": 2}, late: [4]}, "its time is over: a number, as `answered` takes it");
+        compare(Logic.tick(now.ages, [], 3), {ages: {}, late: []}, "nothing waits");
+        compare(Logic.tick(undefined, ["7"], 1), {ages: {}, late: [7]});
+    }
+
+    function test_reconnectPauses() {
+        let ms = Logic.reconnectFirstMs;
+        const pauses = [];
+        for (let i = 0; i < 8; i++) {
+            ms = Logic.reconnectAfter(ms);
+            pauses.push(ms);
+        }
+        compare(pauses, [4000, 8000, 16000, 32000, 60000, 60000, 60000, 60000]);
+        compare(Logic.reconnectAfter(0), Logic.reconnectFirstMs, "never a busy loop");
+    }
+
     // The activities of one source leave; the others stay as they are.
     function test_ongoingWithout() {
         const item = (id, source) => Object.assign(Ongoing.parse({id: id.repeat(16), app: "x", kind: "transfer", title: id, progress: 0.5}), source === "" ? {} : {source: source});

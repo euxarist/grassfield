@@ -11,6 +11,10 @@
 // Written as people write them (desugar, implied): "2+2=", "5 x 3" (the letter between two numbers), "2**8", "2(3+4)", "2√9".
 
 const MAX_LENGTH = 200;
+// The most characters `answer` reads at all: what it does before the grammar's own limit (the signs typed by hand, the phrases
+// of a percentage) costs the square of the length (60,000 spaces held the shell for 3 s; the stability audit of 2026-12-30,
+// ST-V04). Search's field takes no more (SearchPanel.qml, `queryMaxLength`).
+const MAX_INPUT = 1024;
 const MAX_DEPTH = 250;
 
 function constant(name) {
@@ -301,7 +305,7 @@ function percentPhrase(input, locale) {
 // Provider entry point: {text, value} or null. `locale` (optional, Qt.locale()): numbers are read and written the way the
 // language does ("1,5 * 2" in French, "19 560").
 function answer(input, locale) {
-    if (typeof input !== "string")
+    if (typeof input !== "string" || input.length > MAX_INPUT)
         return null;
     const text = desugar(Numbers.normalizeInput(input, locale));
     const phrased = percentPhrase(text, locale);

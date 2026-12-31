@@ -2243,23 +2243,44 @@ Scope {
 
     // Recent documents, read only. Read again when the file changes (a moment after the last write: apps rewrite it on each
     // file they open), not on every opening of Search: the whole file was parsed on the GUI thread during the fade-in (audit
-    // B-20).
+    // B-20). Read and parsed by recent-documents.py, in a process of its own: nothing caps the file's size, and a large one
+    // read here stopped the GUI thread for seconds (stability audit ST-C03). This FileView only watches it (preload off, no
+    // text()).
     FileView {
         id: recentFile
         path: root.dataHome + "/recently-used.xbel"
+        preload: false
         printErrors: false
         watchChanges: true
         onFileChanged: recentReload.restart()
-        onLoaded: {
-            root.recentList = Files.parseXbel(recentFile.text(), root.filesRoot);
-            root.recompute();
+    }
+
+    Process {
+        id: recentRead
+        running: true
+        command: Files.recentCommand(Quickshell.shellPath("search/recent-documents.py"), recentFile.path, root.filesRoot)
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // Not an answer (the helper was stopped by its time limit): the list in memory stays.
+                const list = Files.parseRecentAnswer(text, root.filesRoot);
+                if (list === null)
+                    return;
+                root.recentList = list;
+                root.recompute();
+            }
         }
     }
 
     Timer {
         id: recentReload
         interval: 1000
-        onTriggered: recentFile.reload()
+        onTriggered: {
+            // A read that runs has an older file: this one waits for its end.
+            if (recentRead.running)
+                recentReload.restart();
+            else
+                recentRead.running = true;
+        }
     }
 
     Connections {

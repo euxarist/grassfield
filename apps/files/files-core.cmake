@@ -34,6 +34,7 @@ add_library(grassfield-files-core STATIC
     ${GF_FILES_SRC}/desktopnotice.cpp ${GF_FILES_SRC}/desktopnotice.h
     ${GF_FILES_SRC}/undobook.cpp ${GF_FILES_SRC}/undobook.h
     ${GF_FILES_SRC}/sleepblock.cpp ${GF_FILES_SRC}/sleepblock.h
+    ${GF_FILES_SRC}/workmarker.cpp ${GF_FILES_SRC}/workmarker.h ${GF_FILES_SRC}/quietjob.h
     ${GF_FILES_SRC}/volumeactions.cpp ${GF_FILES_SRC}/volumeactions.h
     ${GF_FILES_SRC}/imageproviders.cpp ${GF_FILES_SRC}/imageproviders.h
     ${GF_FILES_SRC}/filelogic.cpp ${GF_FILES_SRC}/filelogic.h

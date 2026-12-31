@@ -161,7 +161,12 @@ RefreshProblem refreshFetched(const QString &cacheDir, const AppStreamTools &too
     }
     const QString previous = readSmall(base + QStringLiteral("/current"));
     QSaveFile current(base + QStringLiteral("/current"));
-    if (!current.open(QIODevice::WriteOnly) || current.write(file.version.toUtf8()) < 0 || !current.commit()) {
+    // All of the name, or the file as it was (stability audit ST-F10: a short count is not negative).
+    const QByteArray name = file.version.toUtf8();
+    const bool opened = current.open(QIODevice::WriteOnly);
+    if (opened && current.write(name) != name.size())
+        current.cancelWriting();
+    if (!opened || !current.commit()) {
         *detail = QStringLiteral("the cache folder cannot be written");
         return RefreshProblem::Cache;
     }

@@ -293,7 +293,7 @@ function gives that answer in a real session.
 | keyboard | up, down | action | keyboard backlight keys (XF86KbdBrightnessUp/Down) |
 | input | previous, next | action | Ctrl+Space and Ctrl+Alt+Space while an input method (Japanese, Chinese, Korean) is in use, as the keys themselves: the next layout or method in the person's own list (`InputSource.stepSource`), under the lock too since the password must be typeable. Nothing is read or answered |
 | capabilities | status, devBlock | dev | visual tests wait on `status` (until ADR-0041's amendment of 2026-12-01 the liveness probe asked it too; it now reads the shell's beat file and asks nothing). `devBlock` holds the GUI thread 1 to 300 s (the probe's nested proof: the beat stops with the thread) |
-| session | cover, lift | action | `packaging/bin/grassfield-session-end` once every window has gone (ADR-0040 ID-10): `cover` brings up the exit cover, one opaque fade to the ground over every output (it answers the fade's length and lifts itself after `session.exitCoverHoldMs`), `lift` takes it down when the session could not be ended. Neither ends the session; another process of the user can hide the desktop for that long at most |
+| session | cover, lift | action | `packaging/bin/grassfield-session-end` once every window has gone (ADR-0040 ID-10): `cover` brings up the exit cover, one opaque fade to the ground over every output (it answers the fade's length and lifts itself `session.exitCoverHoldMs` after it came up: a `cover` that finds it up does not start that time again, `tests/unit/tst_sessionexit.qml` `test_theCoverLiftsHoweverOftenItIsAsked`), `lift` takes it down when the session could not be ended. Neither ends the session; another process of the user can hide the desktop for that long at most |
 | session | state | dev | the exit cover's nested check (`shown` or `hidden`) |
 | security | state, heartbeat | action | the security process's own target (`shell/security.qml`, ADR-0041 step 1, a second `qs` instance at `/usr/share/grassfield/shell/security.qml`): what it hosts (`starting` at S1, `lock idle` since S2, `lock idle polkit secrets` since S3 once the sheets are made) and the lock's public state with the publisher's sequence number (`locked 42`); read by `packaging/bin/grassfield-security-status` and the measurements; never private state, nothing locks or unlocks |
 | stages | activate, newStage, keyboard | action | Plateaus (the UI name of Stages, cahier des charges R-4.8.2; the target keeps its name): SUPER+ALT+1..4 (the group of the n-th tier forward), SUPER+ALT+S (focused window to a group of its own), SUPER+ALT+P (`keyboard`: the plateaus of the focused output take the keyboard, Exclusive, until Escape, a group brought forward or the lock; refused over the lock, GF-116); they do nothing while Plateaus is off |
@@ -456,14 +456,19 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   /args->sig == 9 && args->comm == "qs"/ { printf("%s %s[%d] -> qs[%d]\n", strftime("%H:%M:%S", nsecs), comm, pid,
   args->pid); }'` (or the same event through `/sys/kernel/tracing/events/signal/signal_generate` with the filter `sig==9`).
 - `grassfield-shell.service`: `Restart=always` (was `on-failure`: systemd does not restart a unit that exits 0 or is
-  stopped by SIGTERM/SIGINT/SIGHUP/SIGPIPE), `RestartSec=1`, start limit 10 starts in 5 minutes (ADR-0041 step 1a: the
+  stopped by SIGTERM/SIGINT/SIGHUP/SIGPIPE), `RestartSec=100ms` (the security process's unit waits 1 s; this section said 1 s
+  for both until the stability audit of 2026-12-30, ST-L14; `tests/shell/shell_failures.sh` holds this line to the unit), start limit 10 starts in 5 minutes (ADR-0041 step 1a: the
   backstop of a crash loop; the first limit, 10 in 30 s, needed a crash within 2 s of each start and never tripped the
   loop of 2026-10-29, a crash 5 s after every start). The loop detector `grassfield-shell-failed.service`, started by
   `OnFailure=` after every failure next to Omarchy's sleep lock, counts the failures of the last 10 minutes
   (`$XDG_RUNTIME_DIR/grassfield/shell-failures`) and at the third cancels the pending restart (`systemctl --user stop`)
   and writes `$XDG_RUNTIME_DIR/grassfield/shell-safe-mode`, the state the security process of ADR-0041 step 1 reads from
   S4 on; a logout counts nothing (`session-gone`, the test the gate uses); a counter that cannot count (no runtime
-  directory, no clock, an unwritable ledger) counts nothing and the restarts go on. The stop never unlocks: the
+  directory, no clock, an unwritable ledger) counts nothing and the restarts go on. A slow loop ends the same way (ST-L05:
+  one crash every four minutes was never caught by 3 in 10 minutes): a second ledger (`shell-failures-long`) counts the
+  failures of the last hour, and the sixth stops the restarts (`LONG_WINDOW`, `LONG_COUNT`; no variable moves them). Once
+  it has stopped the shell the detector also asks the compositor to say so (`hyprctl notify`, 30 s, with the key that logs
+  out, Super+Shift+Q: `shortcuts.md` KS20), in case the security process cannot draw safe mode's notice (ST-L02). The stop never unlocks: the
   compositor keeps the lock (below, "Lock survival"). Before ADR-0041 S2 a stopped UI was what the start limit gave:
   locked, the session stayed locked and out of reach from itself (a lid close or a sleep brought the shell back through the
   stand-in; otherwise a TTY); unlocked, no idle lock and the lock key did nothing (opus security review of b1d826b). Since
@@ -479,7 +484,39 @@ macOS model: the screen always locks before sleep, and the lock never silently g
   that beat, sends that process SIGKILL (`systemctl --user kill --kill-whom=main`), so the unit fails and the path above
   applies: the restart, the counter (a hang that repeats ends in its stop). A stall shorter than about 77 s is never killed,
   one longer than 90 s always is (130 s loaded). The probe never stops, starts or resets the shell's unit and never unlocks;
-  the compositor keeps a lock across the restart. `tests/shell/shell_watchdog.sh`, `tests/shell/shell_beat.sh`. Tests: `tests/shell/shell_failures.sh` (the decisions, with mutants), `tests/shell/unit_restart_limits.sh` (the lifetime
+  the compositor keeps a lock across the restart. Since the stability audit of 2026-12-30, for the shell and the security
+  process alike:
+  **a process that never beat** (ST-L04) is a hang too: an active/running unit whose MainPID is not the beat's writer has
+  60 s from the unit's start (`ActiveEnterTimestampMonotonic` against the monotonic clock; 120 s loaded) to write its
+  first beat, then gets the same SIGKILL; a unit that is not running, or whose age cannot be read, is never killed. The
+  bound doubles after each kill it caused (60, 120, 240 s; 480 s at most) and is the base one again once that unit has
+  beaten, so a machine that is only slow to start is not driven to safe mode. A process that still works past its bound (a
+  tenth of a processor since the last question, or a wait for the disk, from `/proc/<pid>/stat`) is starting, not hung: it
+  has 240 s. systemd is asked at the third look without
+  a beat when the beat's writer is no longer a process, then every second look while the new process has not beaten.
+  **No room is not a hang** (ST-C02): before any kill the probe writes one line beside the beats
+  (`$XDG_RUNTIME_DIR/grassfield-probe-room.<pid>`, removed at once); when that fails (no space, no inode, read-only) it
+  kills nothing and posts "No room left for the session's temporary files", withdrawn at the next beat. The shell, for its
+  part (`services/ShellHealth.qml`), writes each beat as a new file renamed over the old one; when that fails it says so
+  once in the journal, removes its health record, and writes the beat over the file that is there, which needs no room,
+  trying a new file again every minute. The lock's state (`LockPublisher.qml`) and its marker (`Lock.qml`) do the same.
+  Each of the three reads the file back after it writes: Quickshell 0.3.2 warns "Atomic commit failed" on a full folder
+  and says `saved` all the same, so `onSaveFailed` alone sees nothing (seen on the bench on 2026-12-30; `StateFile.qml`
+  checks its files too). The UI reads a state that is there and does not parse once more, 250 ms later, before it reads
+  locked: a write over the file has an instant in which it is empty; a missing file reads locked at once.
+  Without room for a minute the shell tells the person once (`FailureNotice.js`, `noRoom`): with the beats going on the
+  probe has nothing to say. `tests/shell/full_folder.sh` fills a real folder. Its icon copies (128 MiB at most) are no longer kept in that folder
+  (`security-images.md`). `tests/shell/shell_beat.sh` (`noroom`), `tests/security/theme_icon_files.sh`.
+  **The session's instance** (ST-L11) is read again from the user manager's environment whenever the security process's
+  beat is missing, not once at the probe's start: a compositor that came back under another instance is followed, and a
+  session that is no longer Grassfield's ends the probe.
+  **With no notification server** (the shell stopped) the probe's notices go to the compositor (`hyprctl notify`, 30 s),
+  ending with the key that logs out (Super+Shift+Q, `shortcuts.md` KS20). **Neither process** (ST-L02: the security unit
+  at its start limit while the shell is in safe mode, so nothing draws anything): the notice is "Grassfield could not
+  start", the probe goes on starting the security unit again as above, and while the session is under two minutes old it
+  leaves `$XDG_RUNTIME_DIR/grassfield/session-unusable` (empty, removed at the security process's next beat), which
+  `grassfield-login` counts at the session's end as a session that did not work ("logind, restarts and refusals"; two in a
+  row and the next login starts the other session, once). `tests/shell/shell_watchdog.sh`, `tests/shell/shell_beat.sh`. Tests: `tests/shell/shell_failures.sh` (the decisions, with mutants), `tests/shell/unit_restart_limits.sh` (the lifetime
   model: a 10 s loop must end), `tests/security/sleep_lock_units.sh`. A stop through systemd is never restarted (systemd
   semantics): logout stops `graphical-session.target`,
   which stops the shell (`PartOf=`), and `Requisite=graphical-session.target` refuses a restart once the target is gone,
@@ -539,6 +576,16 @@ macOS model: the screen always locks before sleep, and the lock never silently g
     singleton offscreen on a marker with the previous count (locks), the current count and no count (both unlocked).
   - a shell whose `PrepareForSleep` watcher sees the resume (`false`) without having seen the matching `true` (it started,
     or its watcher came back, after the sleep began) locks at once (`SleepInhibitor.afterResume`, reason `resume`).
+- **No state under a guessable name in `/tmp`** (stability audit of 2026-12-30, ST-L13). `grassfield-lid` keeps its marker,
+  lock file and stamps in `$XDG_RUNTIME_DIR`; without that variable, in `<TMPDIR or /tmp>/grassfield-lid-<uid>`, which it makes
+  0700 and uses only if it is a real directory of the user's with that mode (else it keeps nothing, and a closed lid still asks
+  for the lock); a marker that is a link, or not the user's, names no panel. `grassfield-session-end` takes its single-run lock
+  only in `$XDG_RUNTIME_DIR` (`O_NOFOLLOW`, a regular file of the user's); without that variable it takes none: before,
+  another account holding `/tmp/grassfield-session-end.lock` kept this one from logging out. `tests/shell/lid.sh`,
+  `tests/shell/session_end.sh`.
+- A close request the compositor does not answer in time is dropped with its connection, never run (bench replay of 2026-12-30: the
+  window stayed open and the logout waited for it). `grassfield-session-end` asks such a window again, three times in all; a window that
+  was heard is still asked once, so an app's own "Save changes?" sheet is never answered for the person.
 - The lid (`grassfield-lid closed`, follow-up N3): when `lock lid` gets no answer (shell down or starting) and no external
   display is connected, the `omarchy-shell` stand-in is run in the background (restart + lock), so a lid close with
   `HandleLidSwitch=ignore` or `lock` (no suspend, nothing else would lock) still locks; with an external display
@@ -2058,13 +2105,34 @@ What changed, all on the lock's side of the rule "only ever adds or keeps a lock
   blocked-logout notice is not shown, nothing is ended); migrate-notify waits with `busctl --auto-start=no` and sends
   nothing when no server came. Since the UI audit of 2026-12-10 (10.6) `grassfield-capture` asks `NameHasOwner` before its
   notice (the capture is saved either way; no notice, neither through notify-send nor through gdbus) and `session.lua`'s
-  notices wait for the server with `busctl --auto-start=no` (at most 30 s after the first 8; dropped when none came). A mako or dunst that ships an activatable service would otherwise take the name the shell's
+  notices wait for the server with `busctl --auto-start=no` (about four minutes after the first 8 s; dropped when none came). A mako or dunst that ships an activatable service would otherwise take the name the shell's
   server needs. A server that leaves between the question and notify-send is the remaining window.
 - **A session that dies at once (SS-11).** `grassfield-login` runs the session as its child (TERM, HUP and INT passed on)
   and keeps `~/.local/state/grassfield/login-quick-exits`. Two exits in a row within 20 s of the start of the chosen
   session make the next login start the other session, once (said in the journal); that login sets the chosen session's
   count to one, so the login after it tries the chosen session again and one more quick exit falls back again. A session
   that lived longer clears its count; `grassfield-login set` clears both. Nothing loops by itself.
+- **A compositor that crashes (ADR-0041 step 6b; stability audit of 2026-12-30, ST-L01).** Hyprland writes a report as it
+  dies (`${XDG_CACHE_HOME:-~/.cache}/hyprland/hyprlandCrashReport<PID>.txt`, verified on 0.57.2). `grassfield-login` looks
+  for the report of the Grassfield session it started (the PID `session.lua` leaves in `login-compositor-pid`, a report
+  newer than `login-session-start`; without the PID, any newer report), when the session ends and, when it did not see
+  that end, at the next start, and leaves `login-compositor-crash`: `extension` when a frame of the report's backtrace is
+  in `grassfield-compositor`, else `other`. The next Grassfield session says once, in plain words, "Grassfield stopped
+  unexpectedly. Your apps were closed."; after `extension` it loads no extension for that one login
+  (`compositor.lua`, reason `crashed`), the shell's notice says so and turns it on again at a click
+  (`grassfield-compositor-rebuild --session`), and the login after it loads it again by itself. A crash counts as a quick
+  exit however long the session lived, and so does a session the liveness probe marked as never showing a desktop
+  (`$XDG_RUNTIME_DIR/grassfield/session-unusable`). Only Hyprland's report is read: a compositor killed outright leaves
+  none and is not told from an ordinary end.
+- **A configuration Hyprland refuses (ST-L03).** Before a Grassfield session `grassfield-login` runs
+  `Hyprland --verify-config` on the session's `--config` file, for at most 5 s. An error Hyprland names is kept in
+  `login-config-error` and in the journal; the session starts all the same and `session.lua` says it in Grassfield's
+  words, beside Hyprland's own error bar, which stays (ADR-0035, decision 3-15). A verify that cannot run, is cut off or
+  gives no verdict says nothing: it never keeps a session from starting. Nor does "execution timed out": a computer too
+  busy to read the files in Hyprland's 1.5 s reads them again by itself (`whole.lua`), and nothing in them is wrong.
+- **What a session leaves for the next (ST-L10).** The loop detector's ledger and the safe mode state
+  (`shell-failures`, `shell-safe-mode` and their `.new`) are removed when a session starts (`autostart.lua`, before the
+  units): a logout and login without a reboot no longer starts with the failures of the session before.
 
 Fluidity (same audit):
 
@@ -2117,6 +2185,14 @@ exactly when grassfield-desktop is removed.
   with Grassfield's login screen (greetd ends whenever its greeter ends without a session; systemd restarts it): that start
   writes `/run/grassfield-greetd/fallback` and Omarchy's login screen is used until the next boot. Every path ends in
   `exec greetd`.
+- **A login screen that hangs (stability audit of 2026-12-30, ST-L06).** The greeter leaves a watcher beside its Hyprland
+  (`greeter --watch <pid>`, ended with it). Every 15 s it asks the compositor (`hyprctl --instance <its instance> layers`)
+  and the UI (`quickshell ipc --pid <its quickshell> show`, answered by the thread that draws); neither question writes
+  anything, and the UI still writes no file. One that answered and then does not four times in a row, or a compositor that
+  answered six times while no layer of the UI was ever there and the UI never answered, ends the login screen (SIGKILL
+  for its UI, which would outlive it; SIGTERM for Hyprland, SIGKILL 5 s later; one journal line): greetd ends and starts again as after any other end of its greeter, and the third
+  start within 300 s still gives Omarchy's. What never answered is never judged by its silence, so a compositor that hangs
+  before its first answer is still not seen.
 - **The greeter.** greetd runs `greeter <user>` as the `greeter` user (no home): it validates the user (else the first
   person's account, as Omarchy's), exports the layouts (Omarchy's `default/splash/layouts` helper, else
   `/etc/vconsole.conf`; XKB name characters only), the language (next item), and runs Hyprland on
@@ -2566,7 +2642,17 @@ same directory and the modules move without moving a file), one step at a time u
   cleared, the start limit reset, the unit started and asked whether it is active with `systemctl --user`, each step
   bounded inside the caller's 40 s, so a run killed or failed at any point leaves the flag and the notice; Log Out runs
   `grassfield-session-end logout`, the menu's path. Nothing restarts the UI on its own, so nothing loops: a second loop is
-  the counter's to stop and the notice comes back. A dev session never asks systemd and runs neither action (the dev hooks
+  the counter's to stop and the notice comes back. **When the cause stays** (stability audit of 2026-12-30, ST-L05: both
+  buttons led back to the same alert): Try Again leaves `shell-safe-mode-again` beside the flag, for the session (the
+  session's start removes both), and the look tests it as it tests the flag (a plain file in a directory that is not a
+  link, never read: a line `again=0|1` beside `marker=`). An alert that shows with that file there adds one sentence (the
+  desktop stopped again; Omarchy can open at the next login; a report is written with `grassfield-report` from the
+  Terminal, whose key the compositor binds) and a third button, Switch to Omarchy, which runs
+  `/usr/lib/grassfield/grassfield-login set omarchy` as the user (bounded at 20 s; the account's own choice of session, the
+  one Help and Settings make; nothing privileged, nothing ended) through the same refusals as the two others, and only
+  while the look says the file is there. Once chosen the button leaves and a line says "Omarchy opens at the next login.
+  Log out when you are ready."; the person then presses Log Out. Return stays Try Again; Tab reaches the three buttons. A
+  session's first safe mode never offers it. A dev session never asks systemd and runs none of the actions (the dev hooks
   `safemode devSet`, `devPress`, `status` fake the looks and press the buttons). Tests: `tst_safemode.qml`,
   `safe_mode.sh` (the real controller offscreen, six mutants), `security_process_scan.py` (rule 6), `security_unit.sh`,
   `lock_surfaces.sh`, `tests/shell/shell_failures.sh` (`--try-again`), nested `safe_mode_nested.sh`. The invariant of each
@@ -2605,6 +2691,20 @@ same directory and the modules move without moving a file), one step at a time u
   Quickshell's `SystemClock`, a QTimer) and the idle lock's two deadlines (`Idle.qml` `lockTimer`, `displayOffLockTimer`) run
   on `shell/security/lock/RealTimer.qml` (monotonic time, woken every second, ±0.5 s). A hung event loop still beats nothing: the UI reads
   locked within 5 to 6 s of real time, whatever either process draws.
+- While the state is missing, unreadable or stale (`LockClient.down`) the UI says so and tries the unit again (stability
+  audit of 2026-12-30, ST-L07 and ST-C05; the reading itself is unchanged: locked). After 8 s of it
+  (`LockClient.js` `NOTICE_AFTER_MS`) the menu bar shows one status item, "Security is restarting…" (`menubar-security`,
+  never hidden by crowding), with Try Now in a real session. In a real session the UI asks systemd for
+  `grassfield-security.service` 15 s after the state went missing, then after twice as long each time up to 10 minutes
+  (`nextRestartWait`). Only the first of these tries may be a `restart`, once per start of the UI and only while no state
+  was ever read (a process hung before its first state, or one of an older build: what the UI did before); every other
+  try, and every try after a Try Now, is a `start` (`restartCommand`): a stopped unit comes back, and one that still
+  runs, slow or hung, is left to the probe and its longer patience, so a process that is only slow to publish is never
+  killed by the UI twice. Neither resets the unit's start limit.
+  Try Now (`LockClient.tryNow`, a press on the item) runs `systemctl --user reset-failed` and `restart` on the unit at
+  once, what the probe's recovery does after its delay, and is away for 10 s after a press. Nothing of this writes or
+  reads the lock state, and a dev session asks systemd for nothing. Tests: `tests/unit/tst_lockclientdown.qml`,
+  `tests/shell/lock_client_down/`.
 - `SessionState.lockConfirmed` (`LockState.uiLockConfirmed`) is true when the compositor reports a lock or the last state
   published, fresh or stale, is `locking` or `locked`; false while the UI reads locked only because the state is missing,
   unreadable or stale after an `unlocked` (the security process stopped while the session was unlocked). The paths that
@@ -2630,8 +2730,9 @@ same directory and the modules move without moving a file), one step at a time u
   take the keyboard while a sheet is open: same-user code, out of scope as above, and the sheet itself is unaffected.
 - The UI asks for a lock with `lock lock` on the security instance (`qs ipc -p <shell dir>/security.qml`), each try
   bounded at 5 s, retried every 250 ms for 10 s while it does not answer, and in a real session hands the request once to
-  the stand-in, which starts a stopped security unit. A UI that finds no published state 15 s after its start restarts the security unit once (an
-  upgrade from a build before S2 leaves the earlier, empty process running; or it is hung): never in a dev session, never
+  the stand-in, which starts a stopped security unit. A UI that finds no published state 15 s after its start restarts the security unit (an
+  upgrade from a build before S2 leaves the earlier, empty process running; or it is hung), and tries again with a wait that
+  doubles ("Lock state across processes"): never in a dev session, never
   past its start limit; the restarted process takes any lock back from the marker.
 - The applications' org.freedesktop.ScreenSaver inhibitors, which the menu bridge serves to the UI, reach idle as a lease:
   `idle inhibit 150`, renewed every 60 s while one is held, `0` when none (since 2026-12-25 `idle playing` the same way while a player
@@ -2835,7 +2936,9 @@ read before a write) are one script that reports a file as read only when the re
 the size the file had (a read cut after 5 s, a failing `head`, a file swapped under the read is "incomplete": malformed, never
 an empty file, whose defaults a write would put over the user's settings), and that opens only a regular file of at most 1 MiB (a symlink to /dev/zero, a FIFO, a
 directory, a 300 MB file are read as malformed without being opened or read: `tests/shell/settings_bounds` measures the
-shell's peak memory, +3 MB for each of them where the unbounded read cost 3.7 GB), cuts a read after 5 s, and reads a file
+shell's peak memory, +3 MB for each of them where the unbounded read cost 3.7 GB), cuts a read after 5 s (and the whole
+of it, its `stat` and `realpath` included, after 15 s: a file system that never answers reads as malformed, closed, and is
+read again once it answers; the poll's `stat` after 5 s; stability audit ST-C07), and reads a file
 that is not readable (chmod 000) as malformed too: `lock.*` reads 5, the cosmetic keys keep their last good values, nothing
 is written. A symlinked `grassfield.json` is followed (its target is read and replaced, the link stays) and a replacement
 of the link by a regular file is noticed within 10 s. A failed write keeps its change pending and is retried; a file that could not be used is marked unread (its

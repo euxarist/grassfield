@@ -29,32 +29,11 @@ namespace gf::menubridge::ongoing {
         // unverified publisher does not make the bridge read the entries again on each of its calls.
         constexpr qint64 kIndexRetryAgeMs = 30 * 1000;
 
-        QByteArray readAtMost(const QByteArray& path, qsizetype max, bool* exists, bool* unreadable) {
-            *exists     = false;
-            *unreadable = false;
-            const int fd = ::open(path.constData(), O_RDONLY | O_CLOEXEC | O_NOCTTY);
-            if (fd < 0) {
-                *unreadable = errno != ENOENT;
-                return {};
-            }
-            *exists = true;
-            QByteArray out;
-            char       buf[4096];
-            while (out.size() < max) {
-                const ssize_t n = ::read(fd, buf, sizeof(buf));
-                if (n <= 0)
-                    break;
-                out.append(buf, n);
-            }
-            ::close(fd);
-            return out.left(max);
-        }
-
         // The Pid line of /proc/self/fdinfo/<pidfd>: the process the pidfd pins (-1 once it exited), 0 when unreadable.
         qint64 pidOfPidfd(int fd) {
             bool             exists     = false;
             bool             unreadable = false;
-            const QByteArray info       = readAtMost(QByteArrayLiteral("/proc/self/fdinfo/") + QByteArray::number(fd), 4096, &exists, &unreadable);
+            const QByteArray info       = readRegular(QByteArrayLiteral("/proc/self/fdinfo/") + QByteArray::number(fd), 4096, &exists, &unreadable);
             for (const QByteArray& line : info.split('\n')) {
                 if (line.startsWith("Pid:"))
                     return line.mid(4).trimmed().toLongLong();
@@ -174,7 +153,8 @@ namespace gf::menubridge::ongoing {
             if (!m_peers.contains(sender))
                 return; // left meanwhile
             const QDBusMessage m = watcher->reply();
-            if (m.type() != QDBusMessage::ReplyMessage || m.arguments().isEmpty()) {
+            // The signature before the cast (TrayPictures.h, propertiesOf).
+            if (m.type() != QDBusMessage::ReplyMessage || m.signature() != QLatin1String("a{sv}") || m.arguments().size() != 1) {
                 resolved(sender, {{}, QStringLiteral("the bus does not know the caller")});
                 return;
             }
@@ -199,10 +179,11 @@ namespace gf::menubridge::ongoing {
             bool             exists     = false;
             bool             unreadable = false;
             const QByteArray proc       = QByteArrayLiteral("/proc/") + QByteArray::number(reads.pid);
-            reads.flatpakInfo           = readAtMost(proc + "/root/.flatpak-info", 64 * 1024, &exists, &unreadable);
+            // The caller names this file (its mount namespace is its own): never waited on, never followed (readRegular).
+            reads.flatpakInfo           = readRegular(proc + "/root/.flatpak-info", 64 * 1024, &exists, &unreadable, false);
             reads.flatpak               = exists;
             reads.rootUnreadable        = unreadable;
-            reads.cgroup                = QString::fromUtf8(readAtMost(proc + "/cgroup", 8192, &exists, &unreadable));
+            reads.cgroup                = QString::fromUtf8(readRegular(proc + "/cgroup", 8192, &exists, &unreadable));
             if (pidfd >= 0) {
                 reads.pidfdPid = pidOfPidfd(pidfd);
                 ::close(pidfd);

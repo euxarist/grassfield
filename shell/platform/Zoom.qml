@@ -84,18 +84,22 @@ Singleton {
         }
     }
 
-    // The apps: "x y w h" in the pixels of the window that has the keyboard.
-    Process {
+    // The apps: "x y w h" in the pixels of the window that has the keyboard. Kept (stability audit of 2026-12-30, ST-C06): a
+    // reader that ends while the zoom is on is started again; its status 3 is final (nothing to read from on this computer).
+    KeptProcess {
         id: focusReader
-        running: root.ready && root.factor > 1 && !Mode.dev
+        name: "the zoom's focus reader (zoom-focus.py)"
+        wanted: root.ready && root.factor > 1 && !Mode.dev
         stdinEnabled: true
         command: ["python3", "-I", Quickshell.shellPath("platform/zoom-focus.py")]
         stdout: SplitParser {
             onRead: line => root.showInWindow(line)
         }
         onExited: code => {
-            if (code === 3)
+            if (code === 3) {
+                focusReader.giveUp();
                 console.warn("grassfield: the zoom cannot follow the keyboard in the apps (no accessibility bus or no python-gobject)");
+            }
         }
     }
 

@@ -196,6 +196,7 @@ FocusScope {
                 }
 
                 TapHandler {
+                    longPressThreshold: 0
                     onTapped: {
                         list.keyboardRing = false;
                         list.forceActiveFocus(Qt.MouseFocusReason);

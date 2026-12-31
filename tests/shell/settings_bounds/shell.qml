@@ -71,6 +71,15 @@ ShellRoot {
                 {set: ["toolDir", ""], want: [["lockIdleMinutes", 10], ["dockSize", 70], ["validRead", true], ["writeBlocked", false]],
                     verify: 'grep -q \'"autohide": true\' "$B/grassfield.json" && grep -q \'"idleMinutes": 10\' "$B/grassfield.json" && grep -q \'"size": 70\' "$B/grassfield.json"'}
             ]},
+        // Stability audit ST-C07: the script's stats are outside its `timeout 5`. One that never answers (a link into a folder on a
+        // network that stopped answering) kept the reader running for good: `loaded` stayed false and nothing was read again.
+        {name: "a stat that never answers: the read is cut as a whole, the settings are loaded closed, read again once it answers", tools: true, readLimit: 2, stages: [
+                {run: 'mkdir -p "$B/bin" && printf \'#!/bin/sh\\nexec sleep 600\\n\' > "$B/bin/stat" && chmod +x "$B/bin/stat" && printf \'%s\' \'' + root.custom + '\' > "$B/grassfield.json" && cp "$B/grassfield.json" "$B/orig"',
+                    want: [["loaded", true], ["lockIdleMinutes", 5], ["validRead", false], ["writeBlocked", true]]},
+                {toggle: true, want: [["dockAutohide", true], ["lockIdleMinutes", 5]], verify: 'cmp -s "$B/grassfield.json" "$B/orig"'},
+                {set: ["toolDir", ""], want: [["lockIdleMinutes", 10], ["dockSize", 70], ["validRead", true], ["writeBlocked", false]],
+                    verify: 'grep -q \'"autohide": true\' "$B/grassfield.json" && grep -q \'"idleMinutes": 10\' "$B/grassfield.json" && grep -q \'"size": 70\' "$B/grassfield.json"'}
+            ]},
         {name: "a failing reader (head exits 1): not an empty file, nothing written, read again once it works", tools: true, stages: [
                 {run: 'mkdir -p "$B/bin" && printf \'#!/bin/sh\\nexit 1\\n\' > "$B/bin/head" && chmod +x "$B/bin/head" && printf \'%s\' \'' + root.custom + '\' > "$B/grassfield.json" && cp "$B/grassfield.json" "$B/orig"',
                     want: [["lockIdleMinutes", 5], ["validRead", false], ["writeBlocked", true]]},
@@ -251,7 +260,8 @@ ShellRoot {
             if (root.store === null) {
                 const c = root.cases[root.caseIndex];
                 // A case with fake tools (a `head` in $B/bin) has them searched before PATH from the first read on.
-                root.store = storeComponent.createObject(root, {configDir: root.dir(), toolDir: c.tools === true ? root.dir() + "/bin" : ""});
+                // A case that waits for the cut of a whole read names a short one (seconds).
+                root.store = storeComponent.createObject(root, Object.assign({configDir: root.dir(), toolDir: c.tools === true ? root.dir() + "/bin" : ""}, c.readLimit !== undefined ? {readLimit: c.readLimit} : {}));
             }
             root.act(root.stage());
         }

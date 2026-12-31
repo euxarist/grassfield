@@ -495,8 +495,9 @@ namespace {
     }
 
     PHLWORKSPACE minimizedWorkspace() {
-        // Created (not empty) on the focused monitor when it does not exist.
-        return gf::compat::findOrCreateWorkspace(std::string{MINIMIZED_WORKSPACE}, Desktop::focusState()->monitor());
+        // Created (not empty) on the focused monitor when it does not exist (no focus state: found, never created).
+        const auto focus = Desktop::focusState();
+        return gf::compat::findOrCreateWorkspace(std::string{MINIMIZED_WORKSPACE}, focus ? focus->monitor() : nullptr);
     }
 
     // Moves the window to special:minimized without following it. Hyprland fades a window out in place when it
@@ -577,14 +578,14 @@ namespace {
         st().places.push_back(SWindowPlace{.window = w, .place = std::move(place)});
     }
 
-    std::optional<mz::SavedPlace> takePlace(const PHLWINDOW& w) {
-        auto&      all = st().places;
-        const auto it  = std::ranges::find_if(all, [&w](const SWindowPlace& p) { return p.window.lock() == w; });
+    // The window's recorded place, left in the list: restore() drops it once the window is back on a Desktop (ST-P12: taken
+    // before the move, a restore that failed lost it, and the next one put the window on the focused display).
+    std::optional<mz::SavedPlace> recordedPlace(const PHLWINDOW& w) {
+        const auto& all = st().places;
+        const auto  it  = std::ranges::find_if(all, [&w](const SWindowPlace& p) { return p.window.lock() == w; });
         if (it == all.end())
             return std::nullopt;
-        auto place = std::move(it->place);
-        all.erase(it);
-        return place;
+        return it->place;
     }
 
     struct SRestoreTarget {
@@ -806,7 +807,7 @@ namespace gf::minimizer {
 
         // D-1: back on the display it was minimized from, on the Desktop that display shows now, at its frame; never
         // on the display of the Dock that was clicked (that click focused it).
-        const auto saved = takePlace(w);
+        const auto saved = recordedPlace(w); // kept until the move succeeded (ST-P12)
         const auto place = restoreTarget(saved, gf::chrome::bandOf(w));
         const auto ws    = place.monitor ? place.monitor->m_activeWorkspace : nullptr;
         if (!ws) {
@@ -817,6 +818,7 @@ namespace gf::minimizer {
             gf::log(Log::WARN, "restore: move of {:x} to workspace {} failed", address, gf::compat::workspaceName(ws));
             return;
         }
+        forgetPlace(w); // back on a Desktop: the place is used up (the window.moveToWorkspace listener dropped it already)
         if (place.frame && keepsFrame(w) && g_layoutManager)
             g_layoutManager->setTargetGeom(toCBox(*place.frame), w->layoutTarget());
         gf::logRequest(Log::INFO, "restore {:x}: on {} (Desktop {}){}", address, place.monitor->m_name, gf::compat::workspaceName(ws),

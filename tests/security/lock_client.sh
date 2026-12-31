@@ -106,6 +106,7 @@ done <<'EOF'
 stale-never#        root.stale = true;\n    }\n\n    // When to look next#        root.stale = false;\n    }\n\n    // When to look next
 compositor-ignored#LockState.uiLocked(root.known, root.stale, root.state, root.compositorLocked)#LockState.uiLocked(root.known, root.stale, root.state, false)
 garbage-keeps-last#            root.known = false;\n            return;\n        }\n        const fresh#            return;\n        }\n        const fresh
+no-second-look#!read.ok && there && root.known && !root.secondLook#false
 displaysoff-open#    readonly property bool displaysOff: !root.known || root.stale || (root.last !== null && root.last.displaysOff === true)#    readonly property bool displaysOff: root.known && !root.stale && (root.last !== null && root.last.displaysOff === true)
 confirmed-is-locked#    readonly property bool lockConfirmed: LockState.uiLockConfirmed(root.known, root.state, root.compositorLocked)#    readonly property bool lockConfirmed: root.locked
 confirmed-never#    readonly property bool lockConfirmed: LockState.uiLockConfirmed(root.known, root.state, root.compositorLocked)#    readonly property bool lockConfirmed: false

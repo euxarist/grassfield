@@ -1,5 +1,7 @@
 #include "previewlogic.h"
 
+#include "diskanswer.h"
+
 #include "officesandbox.h"
 
 #include "filelogic.h"
@@ -546,6 +548,11 @@ Arguments resolveArguments(const QStringList &args, const QString &cwd, bool any
             continue;
         }
         const QFileInfo info(path);
+        // On a server that no longer answers, the looks below would hold the window before it is there (ST-A09).
+        if (!grassfield::apps::fileAnswers(path)) {
+            refuse(QStringLiteral("its folder is not answering: %1").arg(path), QStringLiteral("silent"), info.fileName());
+            continue;
+        }
         if (isSystemPath(info.canonicalFilePath())) {
             refuse(QStringLiteral("not a user file: %1").arg(path), QStringLiteral("notFile"), info.fileName());
             continue;

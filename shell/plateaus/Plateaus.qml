@@ -55,9 +55,41 @@ Scope {
     // Per output: the pointer (at the edge) or the keyboard revealed the tiers while a window overlaps them.
     property var revealed: ({})
 
-    // The plateaus of `keyboardScreen` have the keyboard (R-8.3): until Escape, a group brought forward or the lock.
+    // The plateaus of `keyboardScreen` have the keyboard (R-8.3): until Escape, a group brought forward or the lock; and, so that
+    // the keyboard of the whole session is never held by tiers nobody is looking at (the stability audit of 2026-12-30, ST-V05),
+    // until a press anywhere else (the window's KeyboardGrab), another surface that takes the keyboard (FocusReturn.surfaceOpened)
+    // or `keyboardIdleMs` without a key.
     property bool keyboardMode: false
     property string keyboardScreen: ""
+    readonly property int keyboardIdleMs: 60000
+
+    onKeyboardModeChanged: {
+        if (keyboardMode)
+            keyboardIdle.restart();
+        else
+            keyboardIdle.stop();
+    }
+
+    // A key was used in keyboard mode: the time without a key starts again.
+    function keyboardUsed(): void {
+        if (keyboardMode)
+            keyboardIdle.restart();
+    }
+
+    Timer {
+        id: keyboardIdle
+        interval: root.keyboardIdleMs
+        onTriggered: root.leaveKeyboardMode()
+    }
+
+    // Another surface takes the keyboard (Search, a menu, the Overview).
+    Connections {
+        target: FocusReturn
+
+        function onSurfaceOpened(name: string): void {
+            root.leaveKeyboardMode();
+        }
+    }
 
     function setRevealed(name: string, value: bool): void {
         if (!!revealed[name] === value)
@@ -151,6 +183,8 @@ Scope {
     }
 
     property int retries: 0
+    // The last request sent, as text; "" when the plugin must have it whatever it was (Tiers.worthSending).
+    property string sent: ""
 
     function schedule(): void {
         if (StagesLink.active)
@@ -160,7 +194,12 @@ Scope {
     function send(): void {
         if (!StagesLink.active)
             return;
-        StagesLink.send(Tiers.onRequest(tilesRequest(), durationMs, curve));
+        const request = Tiers.onRequest(tilesRequest(), durationMs, curve);
+        const next = JSON.stringify(request);
+        if (!Tiers.worthSending(StagesLink.state !== null, root.sent, next))
+            return;
+        if (StagesLink.send(request))
+            root.sent = next;
     }
 
     // Quiet time before sending, which also lets the surface's new input region reach the compositor before `op:on` asks
@@ -183,14 +222,18 @@ Scope {
         // After each capabilities event with `stages` and after a plugin reload (contract 7).
         function onResumed(): void {
             root.retries = 0;
+            root.sent = "";
             root.schedule();
         }
 
         // `no-strip` (the surface was not mapped yet) and `interrupted` (it went away or the outputs changed).
         function onResendNeeded(reason: string): void {
-            if (root.retries >= Tokens.plateausRetryMax)
-                return;
-            root.retries++;
+            // After the quick ones, a slow one (as for the state, StagesState): a surface that maps late is not left without its strip.
+            root.sent = "";
+            const quick = root.retries < Tokens.plateausRetryMax;
+            if (quick)
+                root.retries++;
+            retryTimer.interval = quick ? Tokens.plateausRetryMs : StagesState.retrySlowMs;
             retryTimer.restart();
         }
 
@@ -200,6 +243,7 @@ Scope {
         }
 
         function onActiveChanged(): void {
+            root.sent = "";
             if (!StagesLink.active)
                 root.leaveKeyboardMode();
         }
@@ -260,6 +304,8 @@ Scope {
             readonly property bool pointerOver: boxHover.hovered || tierHovers > 0
 
             function focusTier(index: int): void {
+                // Every key that moves between the tiers comes here.
+                root.keyboardUsed();
                 if (index >= win.presentCount) {
                     if (more.visible)
                         more.forceActiveFocus();
@@ -287,12 +333,21 @@ Scope {
             mask: shown ? boxRegion : edgeRegion
             WlrLayershell.layer: WlrLayer.Top
             // The keyboard only while the plateaus have it (the plugin defers a group's focus until the layer lets go, ST23).
-            WlrLayershell.keyboardFocus: win.holdsKeyboard ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            // OnDemand with the focus grab below: Hyprland drops every grab as a layer turns Exclusive.
+            WlrLayershell.keyboardFocus: win.holdsKeyboard ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             WlrLayershell.namespace: "grassfield-stages"
 
             Region {
                 id: boxRegion
                 item: boxItem
+            }
+
+            // While these plateaus have the keyboard, a press anywhere else ends keyboard mode and goes where it was aimed (the
+            // compositor's focus grab; a press on a tier is the tier's as before).
+            KeyboardGrab {
+                windows: [win]
+                active: win.holdsKeyboard
+                onCleared: root.leaveKeyboardMode()
             }
 
             Region {
@@ -390,6 +445,8 @@ Scope {
                 Accessible.role: Accessible.Grouping
                 Accessible.name: qsTr("Plateaus")
                 Keys.onEscapePressed: root.leaveKeyboardMode()
+                // A key no tier takes still says that someone is at the keyboard.
+                Keys.onPressed: root.keyboardUsed()
 
                 // The tiers, which slide out to the left with the plugin's thumbnails when they hide (motion.slow, standard
                 // curve) and fade; under Reduce Motion they stay where they are and only fade (at most motion.reducedMax).

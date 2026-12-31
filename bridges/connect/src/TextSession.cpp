@@ -1,5 +1,6 @@
 #include "TextSession.h"
 
+#include "DBusCast.h"
 #include "Log.h"
 #include "Timers.h"
 
@@ -131,7 +132,7 @@ namespace gf::connect {
         m_fresh.clear();
         const auto entries = [this](const QDBusMessage& reply, bool sent) {
             QList<mail::Entry> out;
-            const Listing      listing = qdbus_cast<Listing>(reply.arguments().value(0));
+            const Listing      listing = wire::castOf<Listing>(reply.arguments().value(0), "a{oa{sv}}").value_or(Listing());
             for (auto it = listing.cbegin(); it != listing.cend(); ++it) {
                 if (!it.key().path().startsWith(m_session + QLatin1Char('/')))
                     continue;

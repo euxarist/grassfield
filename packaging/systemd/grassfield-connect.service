@@ -22,6 +22,10 @@ RestartSteps=5
 RestartMaxDelaySec=30
 TimeoutStartSec=20
 TimeoutStopSec=5
+# A service whose main thread stops going round is ended and started again (stability audit ST-B03; Restart=on-failure covers this
+# end). It says "alive" from its event loop every third of this (apps/watchdog.h), so the thread may stand still for 40 s: the longest
+# wait it is known to make there is a blocking call to the bus daemon itself, 25 s at most (QtDBus's own limit).
+WatchdogSec=60
 UMask=0077
 
 # Hardening without a user namespace (as grassfield-menu-bridge.service): it needs the two buses, the engine's folder in

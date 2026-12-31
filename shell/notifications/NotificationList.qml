@@ -878,6 +878,7 @@ ListView {
             }
 
             TapHandler {
+                longPressThreshold: 0
                 acceptedButtons: Qt.LeftButton
                 enabled: !closeHover.hovered && !item.removing
                 onTapped: row.open()

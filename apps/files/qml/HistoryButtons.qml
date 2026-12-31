@@ -25,11 +25,13 @@ Item {
     }
 
     TapHandler {
+        longPressThreshold: 0
         acceptedButtons: Qt.BackButton
         acceptedDevices: PointerDevice.Mouse
         onTapped: root.back()
     }
     TapHandler {
+        longPressThreshold: 0
         acceptedButtons: Qt.ForwardButton
         acceptedDevices: PointerDevice.Mouse
         onTapped: root.forward()

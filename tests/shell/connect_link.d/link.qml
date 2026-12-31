@@ -103,6 +103,16 @@ ShellRoot {
         case "notice":
             Notifications.accept(maker.createObject(root, {id: what[1], hints: what[2]}));
             break;
+        // Stability audit ST-C12: what is asked with a callback, and how long it may wait.
+        case "limit":
+            Connect.answerSeconds = what[1];
+            break;
+        case "people":
+            Connect.people(what[1], found => console.log("ANSWER people " + JSON.stringify(found)));
+            break;
+        case "page":
+            Connect.sendPage(what[1], what[2], error => console.log("ANSWER page " + JSON.stringify(error)));
+            break;
         case "quit":
             Qt.quit();
         }

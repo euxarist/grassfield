@@ -97,6 +97,12 @@ namespace gf::menubridge::tray {
         return s;
     }
 
+    std::optional<QVariantMap> propertiesOf(const QDBusMessage& reply) {
+        if (reply.type() != QDBusMessage::ReplyMessage || reply.signature() != QLatin1String("a{sv}") || reply.arguments().size() != 1)
+            return std::nullopt;
+        return qdbus_cast<QVariantMap>(reply.arguments().at(0));
+    }
+
     QByteArray trayMessage(const QList<Line>& items) {
         QJsonArray list;
         for (const Line& i : items)
@@ -162,10 +168,10 @@ namespace gf::menubridge::tray {
         auto* w = new QDBusPendingCallWatcher(m_bus.asyncCall(call, kCallTimeoutMs), this);
         connect(w, &QDBusPendingCallWatcher::finished, this, [this, item](QDBusPendingCallWatcher* reply) {
             reply->deleteLater();
-            const QDBusMessage m  = reply->reply();
-            const bool         ok = m.type() == QDBusMessage::ReplyMessage && !m.arguments().isEmpty();
+            const auto properties = propertiesOf(reply->reply());
+            const bool ok         = properties.has_value();
             if (ok)
-                answered(item, qdbus_cast<QVariantMap>(m.arguments().at(0)));
+                answered(item, *properties);
             const auto asked = m_items.find(item);
             if (asked == m_items.end())
                 return;

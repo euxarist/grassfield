@@ -1,5 +1,7 @@
 #include "pty.h"
 
+#include "diskanswer.h"
+
 #include <QDirIterator>
 #include <QFile>
 #include <cerrno>
@@ -10,6 +12,7 @@
 #include <linux/close_range.h>
 #include <poll.h>
 #include <sys/ioctl.h>
+#include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/wait.h>
 #include <termios.h>
@@ -246,6 +249,17 @@ QString processDirectory(pid_t pid)
     if (n <= 0 || n >= ssize_t(sizeof buf) || buf[0] != '/')
         return {};
     return QFile::decodeName(QByteArray(buf, n));
+}
+
+bool folderAnswers(const QString &path, int ms, const std::function<bool(const QByteArray &)> &ask)
+{
+    if (path.isEmpty())
+        return false;
+    const std::function<bool(const QByteArray &)> asked = ask ? ask : [](const QByteArray &name) {
+        struct stat st {};
+        return ::stat(name.constData(), &st) == 0 && S_ISDIR(st.st_mode);
+    };
+    return grassfield::apps::askDisk(path, ms, [asked, name = QFile::encodeName(path)] { return asked(name); }) == grassfield::apps::DiskAnswer::Yes;
 }
 
 } // namespace terminal

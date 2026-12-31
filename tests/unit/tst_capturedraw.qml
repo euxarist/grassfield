@@ -69,6 +69,59 @@ TestCase {
         compare(bar.asked, ["undo", "freeze", "swatch:blue", "close"]);
     }
 
+    function source(path) {
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../" + path), false);
+        xhr.send();
+        verify(xhr.responseText.length > 0, path);
+        return xhr.responseText;
+    }
+
+    // The bar is off the screen while the helper takes its picture ("shooting"). A helper that ended without saying so left that
+    // state behind, and the bar stayed hidden for good: a surface over every display that holds the pointer and the keyboard, with
+    // Esc as the only way out (the stability audit of 2026-12-30, ST-V06). CaptureDraw.qml's own lines run here with a short wait
+    // (the surface needs Quickshell): past it the bar and the drawing are back, and the next state starts afresh.
+    function test_aShotThatNeverEndsBringsTheBarBack() {
+        const draw = source("shell/capture/CaptureDraw.qml");
+        const part = re => {
+            const m = re.exec(draw);
+            verify(m !== null, String(re));
+            return m[0].replace(/CaptureState\./g, "capture.");
+        };
+        const timer = part(/^    Timer \{\s*id: shotPatience[^]*?^    \}$/m);
+        verify(/interval: Tokens\.captureFreezeWaitMs/.test(timer), "the longest a picture takes, already a token");
+        verify(/running: root\.open && CaptureState\.phase === "shooting"/.test(draw));
+        const text = "import QtQuick\nItem {\nid: root\nproperty bool open: false\nproperty bool freezing: false\nproperty alias capture: capture\n"
+            + "QtObject { id: capture; property string phase: 'idle' }\n"
+            + part(/^    property bool shotOverdue: false$/m) + "\n" + part(/^    readonly property bool shooting: .*$/m) + "\n"
+            + part(/^    readonly property bool barShown: .*$/m) + "\n" + part(/^    readonly property bool sceneShown: .*$/m) + "\n"
+            + timer.replace("interval: Tokens.captureFreezeWaitMs", "interval: 150") + "\n"
+            + "Connections {\ntarget: capture\n" + part(/^        function onPhaseChanged\(\): void \{[^]*?^        \}$/m) + "\n}\n}";
+        const rig = Qt.createQmlObject(text, test, "DrawShotPatience");
+        rig.open = true;
+        verify(rig.barShown && rig.sceneShown);
+        rig.capture.phase = "shooting";
+        verify(!rig.barShown, "a picture is being taken: the bar is off the screen");
+        verify(rig.sceneShown, "the drawing is in the picture");
+        rig.capture.phase = "idle";
+        verify(rig.barShown, "the picture is taken");
+        // The screen is being frozen under the drawing, and the helper stops there.
+        rig.freezing = true;
+        rig.capture.phase = "shooting";
+        verify(!rig.barShown && !rig.sceneShown);
+        wait(80);
+        verify(!rig.barShown, "still within the time a picture takes");
+        tryVerify(() => rig.barShown && rig.sceneShown, 1000, "the bar and the drawing are back by themselves");
+        rig.capture.phase = "idle";
+        verify(rig.barShown && !rig.shotOverdue);
+        rig.capture.phase = "shooting";
+        verify(!rig.barShown, "the next picture hides the bar again");
+        rig.open = false;
+        wait(250);
+        verify(!rig.shotOverdue, "nothing is counted while it is closed");
+        rig.destroy();
+    }
+
     // The helper is busy (a recording): the screen cannot be frozen, but a frozen one can be let go.
     function test_freezeNeedsTheHelper() {
         const bar = createTemporaryObject(barComponent, test, {canFreeze: false});

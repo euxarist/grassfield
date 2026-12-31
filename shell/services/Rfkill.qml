@@ -1,4 +1,5 @@
 pragma Singleton
+import qs.lib
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -86,10 +87,11 @@ Singleton {
         }
     }
 
-    // One line per rfkill event; the list is re-read (a burst of events re-reads once).
-    Process {
+    // One line per rfkill event; the list is re-read (a burst of events re-reads once). Kept (ST-C06): started again if it ends.
+    KeptProcess {
         id: watcher
-        running: root.usable
+        name: "the rfkill watcher (rfkill event)"
+        wanted: root.usable
         command: ["rfkill", "event"]
         stdout: SplitParser {
             onRead: debounce.restart()

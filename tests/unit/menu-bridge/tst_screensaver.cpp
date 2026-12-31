@@ -104,6 +104,85 @@ TEST(ScreenSaverBook, ApplicationNamesAreCleanAndBounded) {
     }
 }
 
+// ---- the cookies across a restart of the bridge (stability audit ST-B05) -------------------------------------------------------
+
+TEST(ScreenSaverStore, TheFileHoldsEveryCookieAndReadsBackTheSame) {
+    Book          book;
+    const quint32 a = inhibit(book, kA, QStringLiteral("VLC media player"));
+    const quint32 b = inhibit(book, kB, QStringLiteral("Chromium \u2014 %20"));
+    const QList<Book::Saved> saved = book.saved();
+    ASSERT_EQ(saved.size(), 2);
+    const QString    bus  = QStringLiteral("6f1d2c3b4a5968778695a4b3c2d1e0ff");
+    const QByteArray file = cookiesFile(bus, 1234, saved);
+    EXPECT_TRUE(file.startsWith("grassfield-screensaver-cookies 1\nbus 6f1d2c3b4a5968778695a4b3c2d1e0ff\nalive 1234\ncookie "));
+    const auto stored = readCookiesFile(file);
+    ASSERT_TRUE(stored.has_value());
+    EXPECT_EQ(stored->busId, bus);
+    EXPECT_EQ(stored->aliveSec, 1234);
+    EXPECT_EQ(stored->entries, saved);
+
+    // A bridge that starts again takes them back: each is its holder's alone, as before.
+    Book again;
+    for (const Book::Saved& one : restorable(*stored, bus, 1234 + 5))
+        EXPECT_TRUE(again.restore(one));
+    EXPECT_EQ(again.count(), 2);
+    EXPECT_EQ(again.applications(), book.applications());
+    EXPECT_FALSE(again.uninhibit(kB, a)) << "another connection's cookie";
+    EXPECT_TRUE(again.uninhibit(kA, a));
+    EXPECT_TRUE(again.active());
+    EXPECT_TRUE(again.senderGone(kB));
+    EXPECT_FALSE(again.active());
+    // A new cookie never takes the number of one that was taken back.
+    Book third;
+    ASSERT_TRUE(third.restore({b, kB, QStringLiteral("Chromium")}));
+    EXPECT_FALSE(third.restore({b, kA, QStringLiteral("VLC")})) << "a number in use";
+    for (int i = 0; i < 8; ++i)
+        EXPECT_NE(inhibit(third, kA), b);
+    // No cookie: an empty list, which reads back.
+    const auto none = readCookiesFile(cookiesFile(bus, 7, {}));
+    ASSERT_TRUE(none.has_value());
+    EXPECT_TRUE(none->entries.isEmpty());
+}
+
+TEST(ScreenSaverStore, NothingIsTakenBackOnAnotherBusOrAfterTooLong) {
+    const QString bus = QStringLiteral("0123456789abcdef0123456789abcdef");
+    const Stored  stored{bus, 1000, {{7, kA, QStringLiteral("VLC")}, {8, kB, QStringLiteral("mpv")}}};
+    EXPECT_EQ(restorable(stored, bus, 1000).size(), 2);
+    EXPECT_EQ(restorable(stored, bus, 1000 + kRestoreMaxGapSec).size(), 2);
+    // Away for longer: an UnInhibit may have gone unanswered, and a cookie taken back then would hold the idle lock off for good.
+    EXPECT_TRUE(restorable(stored, bus, 1000 + kRestoreMaxGapSec + 1).isEmpty());
+    // Another bus gives the same names to other programs.
+    EXPECT_TRUE(restorable(stored, QStringLiteral("ffffffffffffffffffffffffffffffff"), 1001).isEmpty());
+    EXPECT_TRUE(restorable(stored, QString(), 1001).isEmpty());
+    // A time ahead of now is not this boot's.
+    EXPECT_TRUE(restorable(stored, bus, 999).isEmpty());
+    // One beat of the file's time and systemd's longest wait before a restart fit in the limit.
+    EXPECT_GE(kRestoreMaxGapSec * 1000, kStoreBeatMs + 30 * 1000);
+}
+
+TEST(ScreenSaverStore, AFileThatDoesNotHoldIsRefusedWhole) {
+    const QByteArray head = "grassfield-screensaver-cookies 1\nbus 0123456789abcdef\nalive 10\n";
+    EXPECT_TRUE(readCookiesFile(head + "cookie 7 :1.10 VLC\n").has_value());
+    for (const QByteArray& bad : {QByteArray(), QByteArray("\n"), QByteArray("grassfield-screensaver-cookies 2\nbus 0123456789abcdef\nalive 10\n"),
+                                  QByteArray("grassfield-screensaver-cookies 1\nbus ../../etc\nalive 10\n"), QByteArray("grassfield-screensaver-cookies 1\nbus 0123456789abcdef\nalive -1\n"),
+                                  QByteArray("grassfield-screensaver-cookies 1\nbus 0123456789abcdef\nalive ten\n"), head + "cookie 0 :1.10 VLC\n", head + "cookie 7 org.example.App VLC\n",
+                                  head + "cookie 7 :1.10\n", head + "cookie seven :1.10 VLC\n", head + "cookie 07 :1.10 VLC\n", head + "cookie 4294967296 :1.10 VLC\n",
+                                  head + "cookie 7 :1.10 VLC\ncookie 7 :1.11 mpv\n", head + "cookie 7 :1.10 VLC\nother\n", head + "cookie 7 :1.10 VLC", head + "cookie 7 :1. VLC\n",
+                                  head + "cookie 7 :1.10 a b\n"})
+        EXPECT_FALSE(readCookiesFile(bad).has_value()) << bad.constData();
+    // Past what one connection may hold, the whole file is refused: the bridge never wrote it.
+    QByteArray many = head;
+    for (int i = 1; i <= kMaxPerSender + 1; ++i)
+        many += "cookie " + QByteArray::number(i) + " :1.10 VLC\n";
+    EXPECT_FALSE(readCookiesFile(many).has_value());
+    // A name read back is cleaned as one that comes over the bus.
+    const auto odd = readCookiesFile(head + "cookie 7 :1.10 " + QByteArray("a\x1b[31mb").toPercentEncoding() + "\n");
+    ASSERT_TRUE(odd.has_value());
+    Book book;
+    ASSERT_TRUE(book.restore(odd->entries.first()));
+    EXPECT_EQ(book.applications(), QStringList{QStringLiteral("a[31mb")});
+}
+
 TEST(ScreenSaverHandle, OnlyInhibitAndUnInhibitAreServed) {
     Book book;
     for (const char* m : {"Lock", "SetActive", "GetActive", "GetActiveTime", "GetSessionIdleTime", "SimulateUserActivity", "Throttle"}) {

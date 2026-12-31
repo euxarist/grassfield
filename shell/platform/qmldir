@@ -25,5 +25,6 @@ singleton PointerReports 1.0 PointerReports.qml
 singleton Displays 1.0 Displays.qml
 singleton SessionConfig 1.0 SessionConfig.qml
 HyprQuery 1.0 HyprQuery.qml
+EventStreamCheck 1.0 EventStreamCheck.qml
 SessionKeys 1.0 SessionKeys.qml
 PointerFollow 1.0 PointerFollow.qml

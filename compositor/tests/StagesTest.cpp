@@ -5,9 +5,13 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <initializer_list>
 #include <optional>
+#include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 using namespace gf::stages;
@@ -903,4 +907,37 @@ TEST(StagesKeyFocus, NoLayerAndNoWindowLeaveTheKeyboardOnNothing) {
     auto w         = windowLeftWithoutKeys();
     w.activeWindow = false; // no active window, or one that may not take the keyboard (hidden, a strip window, input blocked)
     EXPECT_EQ(keyFocusAction(w), KeyFocusAction::None);
+}
+
+namespace {
+    // The text of the plugin's source `file` from `from` to the first `to` after it ("" when either is missing).
+    std::string sourceBetween(const char* file, std::string_view from, std::string_view to) {
+        std::ifstream     in(std::filesystem::path{GF_PLUGIN_SOURCE_DIR} / file);
+        std::stringstream ss;
+        ss << in.rdbuf();
+        const std::string text  = ss.str();
+        const auto        start = text.find(from);
+        if (start == std::string::npos)
+            return {};
+        const auto end = text.find(to, start + from.size());
+        return end == std::string::npos ? std::string{} : text.substr(start, end - start);
+    }
+} // namespace
+
+// Stability audit of 2026-12-30, ST-P11: the callback libwayland calls for each resource of the focused client grows a list,
+// which can throw, with libwayland's C frames under it. Nothing leaves it: its whole body runs in gf::guarded.
+TEST(StagesSource, TheCallbackUnderLibwaylandLetsNoExceptionOut) {
+    const auto callback = sourceBetween("Stages.cpp", "wl_client_for_each_resource(", "&out);");
+    ASSERT_FALSE(callback.empty()) << GF_PLUGIN_SOURCE_DIR;
+    const auto guard  = callback.find("gf::guarded(");
+    const auto grows  = callback.find("push_back(");
+    const auto answer = callback.find("return WL_ITERATOR_CONTINUE;");
+    ASSERT_NE(guard, std::string::npos);
+    ASSERT_NE(grows, std::string::npos);
+    ASSERT_NE(answer, std::string::npos);
+    EXPECT_LT(guard, grows) << "the list grows inside the guard";
+    EXPECT_LT(callback.find("wl_resource_get_class("), grows);
+    EXPECT_LT(guard, callback.find("wl_resource_get_class(")) << "the whole body, its first statement included";
+    EXPECT_LT(grows, answer) << "the answer to libwayland is given outside the guard, whatever happened in it";
+    EXPECT_EQ(callback.find("return WL_ITERATOR_CONTINUE;", answer + 1), std::string::npos);
 }

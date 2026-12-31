@@ -158,6 +158,11 @@ SettingsBackend::SettingsBackend(Options options, QObject *parent)
         m_hung = true;
         qWarning("grassfield-portal-settings: reading grassfield.json takes more than %d ms; the last settings stay until it answers",
                  m_options.readCutMs);
+        // The change that came meanwhile is not left to a read that may never answer (ST-A10).
+        if (m_readAgain) {
+            m_readAgain = false;
+            startRead();
+        }
     });
     m_values = values(m_input, m_options.clock(), m_cursorStamp);
     m_map = toMap(m_values);
@@ -257,37 +262,58 @@ void SettingsBackend::otherBackendChanged(const QString &ns, const QString &key,
 void SettingsBackend::startRead()
 {
     if (m_reading) {
-        m_readAgain = true;
-        return;
+        // One read at a time. One that passed readCutMs is given up, and this change gets a read of its own (ST-A10), unless
+        // givenUpMax of them wait already: the change is then read when one of them answers.
+        if (!m_hung || m_givenUp >= m_options.givenUpMax) {
+            m_readAgain = true;
+            return;
+        }
+        ++m_givenUp;
+        m_hung = false;
     }
     m_reading = true;
+    const int id = ++m_lastRead;
     m_cut.start();
     try {
         std::thread([alive = m_alive, reader = m_options.reader, path = m_options.configFile, stampReader = m_options.stampReader,
-                     icons = m_options.cursorIconsDir, self = this] {
+                     icons = m_options.cursorIconsDir, self = this, id] {
             FileRead read = reader(path);
             if (!icons.isEmpty() && stampReader)
                 read.cursorStamp = stampReader(icons);
             const QMutexLocker lock(&alive->mutex);
             if (alive->alive)
-                QMetaObject::invokeMethod(self, [self, read] { self->readDone(read); }, Qt::QueuedConnection);
+                QMetaObject::invokeMethod(self, [self, read, id] { self->readDone(read, id); }, Qt::QueuedConnection);
         }).detach();
     } catch (const std::system_error &) {
-        // No thread to read with (the unit's task limit): the last settings stay, the next change tries again.
+        // No thread to read with (the unit's task limit): the last settings stay, the next change tries again. A read given
+        // up before it still counts: it has its thread.
         m_reading = false;
         m_cut.stop();
         qWarning("grassfield-portal-settings: no thread to read grassfield.json with; the last settings stay");
     }
 }
 
-void SettingsBackend::readDone(const FileRead &read)
+void SettingsBackend::readDone(const FileRead &read, int id)
 {
-    m_reading = false;
-    m_cut.stop();
-    if (m_hung) {
-        m_hung = false;
-        qInfo("grassfield-portal-settings: grassfield.json answered again");
+    if (id == m_lastRead) {
+        m_reading = false;
+        m_cut.stop();
+        if (m_hung) {
+            m_hung = false;
+            qInfo("grassfield-portal-settings: grassfield.json answered again");
+        }
+    } else {
+        // A read given up answers at last. What it read is the file as it was then: it says nothing once a later read answered.
+        --m_givenUp;
+        if (id < m_applied) {
+            if (m_readAgain) {
+                m_readAgain = false;
+                startRead();
+            }
+            return;
+        }
     }
+    m_applied = id;
     watch(read);
     // A malformed or unreadable file keeps the last good settings (a hand edit with a typo, a writer caught between truncate
     // and write); a missing one is a fresh start (ADR-0020 §2).

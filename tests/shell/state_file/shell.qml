@@ -11,7 +11,10 @@ import qs.lib
 //   - what waits when the shell ends is written;
 //   - a write asked for while the file is being read (inside `loaded`) does not stop the next ones, which FileView's own way did (the control);
 //   - `settled` never comes before the last text is on the disk (a video waits for it: WallpaperVideo);
-//   - a write asked for before the file has a path is made once it has one.
+//   - a write asked for before the file has a path is made once it has one;
+//   - a write the disk refuses is not lost (stability audit ST-C09): its text is kept, the same text asked again is still to be written
+//     (FileView alone starts nothing for a text it holds), a newer text takes its place, and it is written once the disk takes it,
+//     without a `loaded` for the readers of the file.
 // Prints "state-file: PASS" or the failures.
 ShellRoot {
     id: root
@@ -40,7 +43,7 @@ ShellRoot {
     Process {
         id: prepare
         running: true
-        command: ["sh", "-c", 'rm -rf "$1"; mkdir -p "$1"; for f in plain kept last early; do printf old > "$1/$f"; done', "sh", root.dir]
+        command: ["sh", "-c", 'rm -rf "$1"; mkdir -p "$1"; for f in plain kept last early; do printf old > "$1/$f"; done; mkdir "$1/later" "$1/elsewhere"', "sh", root.dir]
         onExited: {
             plain.path = root.dir + "/plain";
             kept.path = root.dir + "/kept";
@@ -88,6 +91,23 @@ ShellRoot {
     }
     StateFile {
         id: late
+    }
+    // A folder is where each file should be: every write is refused until it is gone.
+    StateFile {
+        id: healed
+        retryFirstMs: 100
+        retryMaxMs: 200
+    }
+    StateFile {
+        id: replaced
+        retryFirstMs: 100
+        retryMaxMs: 200
+        // A reader of the file takes what `loaded` brings in place of what it has in memory: it must hear none for a write made again.
+        property int heard: 0
+        onLoaded: heard++
+    }
+    Process {
+        id: mend
     }
     Component {
         id: leaving
@@ -186,6 +206,50 @@ ShellRoot {
                     return;
                 root.check("the next write is made", !early.writing && root.read("early") === "after");
                 root.check("a write before the path is made once there is one", !late.writing && root.read("late") === "before the path");
+                healed.path = root.dir + "/later";
+                replaced.path = root.dir + "/elsewhere";
+                healed.write("a");
+                replaced.write("a");
+                root.next();
+                return;
+            case 8:
+                if (!(healed.refusals >= 1 && !healed.writing && replaced.refusals >= 1 && !replaced.writing))
+                    return;
+                root.check("a refused text is kept", healed.refusedText === "a" && replaced.refusedText === "a");
+                root.check("a refusal settles: nobody waits for a disk that says no", healed.settled && replaced.settled);
+                // The same text once more: FileView holds it and would start nothing.
+                replaced.write("a");
+                mend.command = ["rmdir", root.dir + "/later"];
+                mend.running = true;
+                root.next();
+                return;
+            case 9:
+                if (mend.running || root.read("later") !== "a" || healed.writing)
+                    return;
+                root.check("it is written once the disk takes it", healed.refusals === 0 && healed.refusedText === null && healed.settled);
+                root.check("the same text asked again is still to be written", replaced.refusedText === "a" && root.read("elsewhere") === "");
+                replaced.write("b");
+                root.next();
+                return;
+            case 10:
+                if (replaced.refusedText !== "b")
+                    return;
+                mend.command = ["rmdir", root.dir + "/elsewhere"];
+                mend.running = true;
+                root.next();
+                return;
+            case 11:
+                if (mend.running || root.read("elsewhere") !== "b" || replaced.writing)
+                    return;
+                root.check("a newer text takes the refused one's place", replaced.refusals === 0 && replaced.refusedText === null);
+                root.check("the file's readers heard no `loaded` for it (" + replaced.heard + ")", replaced.heard === 0);
+                replaced.write("c");
+                root.next();
+                return;
+            case 12:
+                if (replaced.writing || root.read("elsewhere") !== "c")
+                    return;
+                root.check("and the writes after it are made as before", replaced.settled && replaced.refusals === 0);
                 root.finish();
                 return;
             }

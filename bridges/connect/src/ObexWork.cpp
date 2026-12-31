@@ -1,5 +1,6 @@
 #include "ObexWork.h"
 
+#include "DBusCast.h"
 #include "Timers.h"
 
 #include <QCoreApplication>
@@ -131,7 +132,7 @@ namespace gf::connect {
     }
 
     void ObexWork::onTransfer(const QDBusMessage& message) {
-        const QString status = qdbus_cast<QVariantMap>(message.arguments().value(1)).value(QStringLiteral("Status")).toString();
+        const QString status = wire::mapOf(message.arguments().value(1)).value(QStringLiteral("Status")).toString();
         if (status == QLatin1String("complete"))
             ended(message.path(), End::Done);
         else if (status == QLatin1String("error"))

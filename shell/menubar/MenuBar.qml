@@ -779,6 +779,8 @@ Scope {
                     list.push({key: "inputuse", width: inputUseButton.implicitWidth, optional: false});
                 if (showStayAwake)
                     list.push({key: "stayawake", width: statusIconWidth, optional: false});
+                if (showSecurityDown)
+                    list.push({key: "security", width: securityButton.implicitWidth, optional: false});
                 list.push({key: "system", width: (showCalm ? calmButton.implicitWidth : 0) + (StickyKeys.holding ? heldKeysButton.implicitWidth : 0) + (showInput ? inputButton.implicitWidth : 0) + (Settings.menubarShowWifi ? networkButton.implicitWidth : 0) + (Settings.menubarShowSound ? volumeButton.implicitWidth : 0) + (showBattery ? batteryButton.implicitWidth : 0), optional: false});
 
                 if (showJose)
@@ -992,6 +994,11 @@ Scope {
                     Qt.callLater(Popups.close);
             }
 
+            // The security process publishes no lock state (LockClient.downNoticed): the desktop reads locked meanwhile, and the
+            // bar says why (stability audit of 2026-12-30, ST-L07). Only while the session does read locked: a harness without
+            // the shell's wiring counts as unlocked (SessionState), and LockClient is then not even made.
+            readonly property bool showSecurityDown: SessionState.locked && LockClient.downNoticed
+            readonly property bool securityTryNow: showSecurityDown && LockClient.canTryNow
             // Stay Awake ended (its time, a lock, a low battery): its open menu would turn nothing off.
             readonly property bool showStayAwake: StayAwake.on
             onShowStayAwakeChanged: {
@@ -2168,6 +2175,56 @@ Scope {
                                 heavy: true
                                 color: win.barText
                                 name: "cup"
+                            }
+                        }
+
+                        // The security process (the lock, password prompts) publishes no state: it is stopped, restarting or
+                        // hung, and until it is back the session reads locked, so Apps, the Dock's keyboard and the menus stay
+                        // closed (fail closed, docs/specs/security.md "Lock state across processes"). One plain line where the
+                        // person looks, and Try Now in a real session (stability audit of 2026-12-30, ST-L07): a press asks
+                        // systemd for the unit at once (LockClient.tryNow). Not a menu: no menu opens while the session reads
+                        // locked. Never hidden by crowding.
+                        BarButton {
+                            id: securityButton
+                            objectName: "menubar-security"
+                            tint: win.barTint
+                            shadowed: !win.showBackground
+                            shadowColor: win.barShadow
+                            padding: Tokens.menubarStatusItemPadding
+                            visible: win.showSecurityDown
+                            accessibleName: win.securityTryNow ? qsTr("Security is restarting. Try Now") : qsTr("Security is restarting")
+                            onActivated: {
+                                if (win.securityTryNow)
+                                    LockClient.tryNow();
+                            }
+
+                            Icon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: win.glyphSize
+                                heavy: true
+                                color: win.barText
+                                name: "lock"
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                textFormat: Text.PlainText
+                                text: qsTr("Security is restarting…")
+                                color: win.barText
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyMenuSize
+                                font.weight: Tokens.typographyMenuWeight
+                            }
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: win.securityTryNow
+                                textFormat: Text.PlainText
+                                text: qsTr("Try Now")
+                                color: win.barText
+                                font.family: Appearance.fontFamily
+                                font.pixelSize: Tokens.typographyMenuSize
+                                font.weight: Tokens.typographyMenuBoldWeight
                             }
                         }
 

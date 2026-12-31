@@ -107,7 +107,11 @@ bool write(const QString &root, const Folder &folder)
     }
     const QJsonObject o{{QStringLiteral("url"), folder.url.toString(QUrl::FullyEncoded | QUrl::RemovePassword)}, {QStringLiteral("session"), folder.session}, {QStringLiteral("documents"), documents}};
     QSaveFile f(root + QLatin1Char('/') + folder.id + QStringLiteral(".json"));
-    return f.open(QIODevice::WriteOnly) && f.setPermissions(QFile::ReadOwner | QFile::WriteOwner) && f.write(QJsonDocument(o).toJson(QJsonDocument::Compact)) > 0 && f.commit();
+    // All of it, or the record as it was (stability audit 2026-12-30, ST-F10): a disk that takes only a part of a text larger than
+    // Qt's buffer reports no error, and commit() then put the cut record in place of the whole one. Leaving without commit() keeps
+    // the file as it was.
+    const QByteArray bytes = QJsonDocument(o).toJson(QJsonDocument::Compact);
+    return f.open(QIODevice::WriteOnly) && f.setPermissions(QFile::ReadOwner | QFile::WriteOwner) && f.write(bytes) == bytes.size() && f.commit();
 }
 
 QStringList networkOf(const QString &root, const QString &id)
@@ -123,7 +127,8 @@ bool writeNetwork(const QString &root, const QString &id, const QStringList &mar
     if (marks.isEmpty() || marks.contains(QString()))
         return !QFile::exists(path) || QFile::remove(path);
     QSaveFile f(path);
-    return f.open(QIODevice::WriteOnly) && f.setPermissions(QFile::ReadOwner | QFile::WriteOwner) && f.write(marks.join(QLatin1Char('\n')).toLatin1()) > 0 && f.commit();
+    const QByteArray bytes = marks.join(QLatin1Char('\n')).toLatin1(); // all of it, or the file as it was (write, above)
+    return f.open(QIODevice::WriteOnly) && f.setPermissions(QFile::ReadOwner | QFile::WriteOwner) && f.write(bytes) == bytes.size() && f.commit();
 }
 
 QByteArray digest(const QString &path)

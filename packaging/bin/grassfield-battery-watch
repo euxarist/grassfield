@@ -8,7 +8,10 @@ goes when the charger is connected. The warnings are armed again when the batter
 UPower's own signals say when to read again (Signals: the charger plugged in or out, a new charge); without them, or between
 two, the next reading comes when the charge could have reached the next level at a fast drain (next_interval: 30 s near a level,
 up to 5 minutes on a full battery; stability audit 2026-11-30, 4.4). A desktop without a battery does nothing (the service
-exits). Run by grassfield-battery-watch.service.
+exits: has_battery; a computer's battery is in the kernel's list from the start, and a dock or a mouse adds none). A computer
+that has one stays watched even when it cannot be read at the start (taken out of its bay, a driver that is not ready): one
+failed reading at login used to end the warnings for the whole session (stability audit 2026-12-30, ST-B10).
+Run by grassfield-battery-watch.service.
 
 Test hooks: GRASSFIELD_POWER_SUPPLY (default /sys/class/power_supply), GRASSFIELD_BATTERY_INTERVAL (seconds).
 Standard library only.
@@ -112,6 +115,15 @@ def read_battery(base):
     return capacity, status
 
 
+def has_battery(base):
+    """True when the kernel lists a battery of the computer's (read_battery's rule), readable now or not, in its bay or not."""
+    try:
+        names = os.listdir(base)
+    except OSError:
+        return False
+    return any(field(base, name, "type") == "Battery" and field(base, name, "scope") != "Device" for name in names)
+
+
 SETTLE = 0.5  # UPower says several things at once (the battery, the line, the daemon): one reading once they are all said
 
 
@@ -213,7 +225,7 @@ def notify(level, capacity):
 def main():
     base = os.environ.get("GRASSFIELD_POWER_SUPPLY", "/sys/class/power_supply")
     interval = float(os.environ.get("GRASSFIELD_BATTERY_INTERVAL", "30"))
-    if read_battery(base) is None:
+    if not has_battery(base):
         return 0  # no battery: nothing to watch
     last = None
     signals = Signals()

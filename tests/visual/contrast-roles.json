@@ -27,7 +27,7 @@
    {"file": "shell/security/polkit/AuthAgent.qml", "class": "backdrop", "count": 1},
    {"file": "shell/security/polkit/AuthAgent.qml", "class": "primary", "count": 2},
    {"file": "shell/security/secret/SecretSheet.qml", "class": "primary", "count": 6},
-   {"file": "shell/security/safemode/SafeModeCard.qml", "class": "primary", "count": 3},
+   {"file": "shell/security/safemode/SafeModeCard.qml", "class": "primary", "count": 4},
    {"file": "shell/security/secret/SecretSheet.qml", "class": "backdrop", "count": 1},
    {"file": "shell/security/secret/SecretAgent.qml", "class": "backdrop", "count": 1},
    {"file": "shell/security/secret/SecretAgent.qml", "class": "primary", "count": 2}

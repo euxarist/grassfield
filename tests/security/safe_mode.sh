@@ -119,7 +119,7 @@ chmod +x "$stubs/systemctl"
 script=$(python3 -I - "$root/shell/security/safemode/SafeMode.qml" "$stubs/systemctl" <<'PY'
 import json, re, sys
 src = open(sys.argv[1]).read()
-m = re.search(r'command: \["/usr/bin/timeout", "-k", "1", "5", "/usr/bin/sh", "-c", ("(?:[^"\\]|\\.)*"), "grassfield-safe-mode", root\.markerPath\]', src)
+m = re.search(r'command: \["/usr/bin/timeout", "-k", "1", "5", "/usr/bin/sh", "-c", ("(?:[^"\\]|\\.)*"), "grassfield-safe-mode", root\.markerPath, root\.againPath\]', src)
 if not m:
     sys.exit("no look command in SafeMode.qml")
 script = json.loads(m.group(1))
@@ -145,12 +145,23 @@ for case_ in "1|$f/real/grassfield/shell-safe-mode|a plain file" "0|$f/real/gras
   got=$(timeout 5 bash -c 'sh -c "$1" grassfield-safe-mode "$2" 2>/dev/null | sed -n "s/^marker=//p"' _ "$script" "$path")
   [[ $got == "$want" ]] && echo "PASS: safe mode look: $what reads marker=$want" || { echo "FAIL: safe mode look: $what reads marker='$got' (want $want)"; fail=1; }
 done
+# ST-L05: the file Try Again leaves (the look's second argument), tested the same way: a plain file that is not a link, in a
+# directory that is not a link, never read.
+printf 'x\n' >"$f/real/grassfield/shell-safe-mode-again"
+printf 'x\n' >"$f/elsewhere/grassfield/shell-safe-mode-again"
+ln -s "$f/real/grassfield/shell-safe-mode-again" "$f/real/grassfield/again-link"
+for case_ in "1|$f/real/grassfield/shell-safe-mode-again|a plain file" "0|$f/real/grassfield/again-missing|a missing file" "0|$f/real/grassfield/fifo|a FIFO (never opened)" \
+  "0|$f/real/grassfield/again-link|a link to a plain file" "0||no second argument" "0|$f/linked/shell-safe-mode-again|a plain file in a linked directory"; do
+  IFS='|' read -r want path what <<<"$case_"
+  got=$(timeout 5 bash -c 'sh -c "$1" grassfield-safe-mode "$2" "$3" 2>/dev/null | sed -n "s/^again=//p"' _ "$script" "$f/real/grassfield/shell-safe-mode" "$path")
+  [[ $got == "$want" ]] && echo "PASS: safe mode look: Try Again's file: $what reads again=$want" || { echo "FAIL: safe mode look: Try Again's file: $what reads again='$got' (want $want)"; fail=1; }
+done
 out=$(sh -c "$script" grassfield-safe-mode "$f/real/grassfield/shell-safe-mode" 2>/dev/null)
 python3 -I - "$root/shell/security/safemode/SafeModeModel.js" "$out" <<'PY' && echo "PASS: safe mode look: its answer parses as SafeModeModel reads it (marker, ActiveState, SubState, Result)" || { echo "FAIL: safe mode look: answer '$out'"; fail=1; }
 import sys
 out = sys.argv[2].strip().split("\n")
 keys = [l.split("=", 1)[0] for l in out]
-sys.exit(0 if sorted(keys) == ["ActiveState", "Result", "SubState", "marker"] else 1)
+sys.exit(0 if sorted(keys) == ["ActiveState", "Result", "SubState", "again", "marker"] else 1)
 PY
 grep -qx "systemctl --user show --property=ActiveState --property=SubState --property=Result grassfield-shell.service" "$stubs/log" && echo "PASS: safe mode look: it asks the unit's ActiveState, SubState and Result, as the user" || { echo "FAIL: safe mode look: systemctl was asked '$(head -1 "$stubs/log")'"; fail=1; }
 
@@ -162,9 +173,11 @@ chmod 700 "$real/runtime" "$real/runtime/grassfield"
 : >"$stubs/log"
 printf 'inactive dead success\n' >"$stubs/state"
 printf 'loop 1 3\n' >"$real/runtime/grassfield/shell-safe-mode"
+# (as the real helper, every Try Again leaves shell-safe-mode-again beside the flag: ST-L05)
 cat >"$stubs/shell-failed" <<SH
 #!/bin/sh
 echo "shell-failed \$*" >>"$stubs/log"
+: >"$real/runtime/grassfield/shell-safe-mode-again"
 case \$(cat "$stubs/helper" 2>/dev/null) in
   ok) rm -f "$real/runtime/grassfield/shell-safe-mode"; printf 'active running success\n' >"$stubs/state"; exit 0 ;;
   slow) sleep 3; exit 0 ;;
@@ -176,9 +189,15 @@ cat >"$stubs/session-end" <<SH
 echo "session-end \$*" >>"$stubs/log"
 exit \$(cat "$stubs/logout-rc" 2>/dev/null || echo 1)
 SH
-chmod +x "$stubs/shell-failed" "$stubs/session-end"
+cat >"$stubs/login" <<SH
+#!/bin/sh
+echo "login \$*" >>"$stubs/log"
+exit \$(cat "$stubs/login-rc" 2>/dev/null || echo 1)
+SH
+chmod +x "$stubs/shell-failed" "$stubs/session-end" "$stubs/login"
 sed -e "s#/usr/bin/systemctl#$stubs/systemctl#g" -e "s#/usr/lib/grassfield/grassfield-shell-failed#$stubs/shell-failed#g" \
-  -e "s#/usr/lib/grassfield/grassfield-session-end#$stubs/session-end#g" "$root/shell/security/safemode/SafeMode.qml" >"$real/cfg/security/safemode/SafeMode.qml"
+  -e "s#/usr/lib/grassfield/grassfield-session-end#$stubs/session-end#g" -e "s#/usr/lib/grassfield/grassfield-login#$stubs/login#g" \
+  "$root/shell/security/safemode/SafeMode.qml" >"$real/cfg/security/safemode/SafeMode.qml"
 # The backstop look (LOOK_IDLE_MS, a minute) is NOT shortened: the second loop below is seen within its 8 s only through the
 # watch of the flag (fluidity note of the security-session audit: the 5 s poll became a watch).
 sed -e "s#^var ACTION_GUARD_MS = 340000;#var ACTION_GUARD_MS = 1500;#" \
@@ -209,7 +228,7 @@ else
 fi
 python3 -I tests/ci/qml_warnings.py <"$real/log" && echo "PASS: safe mode real paths: no QML runtime error" || { echo "FAIL: safe mode real paths: QML runtime errors"; fail=1; }
 grep -qx "systemctl --user show --property=ActiveState --property=SubState --property=Result grassfield-shell.service" "$stubs/log" && echo "PASS: safe mode real paths: the controller's look asked the stub the unit's state" || { echo "FAIL: safe mode real paths: no look reached the stub"; fail=1; }
-[[ $(grep -cx "shell-failed --try-again" "$stubs/log") == 3 && $(grep -cx "session-end logout" "$stubs/log") == 2 ]] && echo "PASS: safe mode real paths: Try Again ran the helper with --try-again (3 times), Log Out the logout path (2 times), nothing else" || { echo "FAIL: safe mode real paths: the stubs were asked: $(grep -v '^systemctl' "$stubs/log" | sort | uniq -c | tr '\n' ' ')"; fail=1; }
-[[ $(grep -cvE "^(systemctl --user show --property=ActiveState --property=SubState --property=Result grassfield-shell.service|shell-failed --try-again|session-end logout)$" "$stubs/log") == 0 ]] && echo "PASS: safe mode real paths: no other command reached a stub" || { echo "FAIL: safe mode real paths: other calls"; fail=1; }
+[[ $(grep -cx "shell-failed --try-again" "$stubs/log") == 3 && $(grep -cx "session-end logout" "$stubs/log") == 2 && $(grep -cx "login set omarchy" "$stubs/log") == 2 ]] && echo "PASS: safe mode real paths: Try Again ran the helper with --try-again (3 times), Log Out the logout path (2 times), Switch to Omarchy the login choice (2 times, ST-L05), nothing else" || { echo "FAIL: safe mode real paths: the stubs were asked: $(grep -v '^systemctl' "$stubs/log" | sort | uniq -c | tr '\n' ' ')"; fail=1; }
+[[ $(grep -cvE "^(systemctl --user show --property=ActiveState --property=SubState --property=Result grassfield-shell.service|shell-failed --try-again|session-end logout|login set omarchy)$" "$stubs/log") == 0 ]] && echo "PASS: safe mode real paths: no other command reached a stub" || { echo "FAIL: safe mode real paths: other calls"; fail=1; }
 grep -q "grassfield-safe-mode: tryAgain did not finish (exit -1)" "$real/log" && echo "PASS: safe mode real paths: the action guard's end is logged (exit -1)" || { echo "FAIL: safe mode real paths: no guard line"; fail=1; }
 exit "$fail"

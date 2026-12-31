@@ -297,6 +297,20 @@ TestCase {
         compare(Logic.nextAutomatic(start, start - 1 * hour, 0, first, every), start + 5 * hour, "a restarted shell waits for the 6 hours");
         compare(Logic.nextAutomatic(start, start + 30 * min, 0, first, every), start + 30 * min + every, "then every 6 hours");
         compare(Logic.nextAutomatic(start, start + 30 * min, start + 45 * min, first, every), start + 45 * min, "the checker's retry (U3) comes first");
+        // Stability audit ST-C14: the timer waits half an hour at most, and the date decides at its end.
+        const cap = 30 * min;
+        compare(Logic.automaticWait(start + 6 * hour, start, cap), cap, "never longer than the cap: the time asleep is not counted by a timer");
+        compare(Logic.automaticWait(start + 10 * min, start, cap), 10 * min);
+        compare(Logic.automaticWait(start - 3 * hour, start, cap), 1000, "due while the computer slept: at once, and never a busy loop");
+        verify(!Logic.automaticDue(start + 6 * hour, start + cap), "the timer ended, the check is not due yet");
+        verify(Logic.automaticDue(start + 6 * hour, start + 6 * hour));
+        verify(Logic.automaticDue(start + 6 * hour, start + 20 * hour), "the computer slept past it");
+        verify(!Logic.automaticDue(start + 6 * hour, start - 2 * hour), "the clock was set back: it waits for the date");
+        verify(Logic.automaticDue(0, start), "a check put off for later is made when its timer ends");
+        // Six hours of sleep after one hour of use: the old timer still had five hours to count; now it is due at the next end.
+        let now = start + 1 * hour, at = Logic.nextAutomatic(start, start + 10 * min, 0, first, every, now);
+        now += 6 * hour;
+        verify(Logic.automaticDue(at, now + Logic.automaticWait(at, now, cap)));
         compare(Logic.timeOf("2026-10-28T10:00:00Z"), Date.UTC(2026, 9, 28, 10, 0, 0));
         compare(Logic.timeOf(undefined), 0);
         compare(Logic.timeOf("never"), 0);

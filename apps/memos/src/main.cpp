@@ -131,8 +131,14 @@ int main(int argc, char *argv[])
             ? 0
             : 1;
     }
-    if (bus.isConnected() && memos::claimOrHandOver(bus, &instance, qEnvironmentVariable("XDG_ACTIVATION_TOKEN")) == memos::Launch::Leave)
-        return 0;
+    if (bus.isConnected()) {
+        const memos::Launch launch = memos::claimOrHandOver(bus, &instance, qEnvironmentVariable("XDG_ACTIVATION_TOKEN"));
+        // The running Memos says nothing (ST-A03): the person is told, within two seconds.
+        if (launch == memos::Launch::Silent)
+            return grassfield::apps::secondstart::sayNotAnswering(bus, QCoreApplication::translate("SecondStart", "Memos"), QStringLiteral("org.grassfield.Memos"));
+        if (launch == memos::Launch::Leave)
+            return 0;
+    }
     // And one writer of the store, with or without a session bus (M4 of the 2026-11 audit: without a bus connection both
     // processes rewrote the whole file, the last one winning). A lock left by a process that is gone is taken over.
     qint64 holder = 0;

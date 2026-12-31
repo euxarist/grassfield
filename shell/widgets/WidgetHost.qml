@@ -73,6 +73,7 @@ FocusScope {
     }
 
     TapHandler {
+        longPressThreshold: 0
         enabled: root.opens
         acceptedButtons: Qt.LeftButton
         // A drag of the widget is no click.
@@ -152,6 +153,7 @@ FocusScope {
     }
 
     TapHandler {
+        longPressThreshold: 0
         enabled: root.interactive
         acceptedButtons: Qt.RightButton
         gesturePolicy: TapHandler.ReleaseWithinBounds

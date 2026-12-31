@@ -328,7 +328,8 @@ Singleton {
     }
 
     // The updater (omarchy-agent-usage-update): full every refresh interval while the item is on (canUpdate), limits again when the
-    // panel opens and the records are old, and a single 30-second retry for an agent whose record advises it.
+    // panel opens and the records are old, and a single 30-second retry for an agent whose record advises it. Bounded in time,
+    // and only the end of its error output is taken (Logic.updateCommand).
     Process {
         id: updateProcess
         running: false
@@ -336,7 +337,11 @@ Singleton {
 
         // Quickshell's qmltypes name QProcess::ExitStatus without exporting it (metadata quirk).
         // qmllint disable signal-handler-parameters
-        onExited: root.finishUpdate()
+        onExited: exitCode => {
+            if (Logic.updateCut(exitCode))
+                console.warn("agent-usage: the update did not end in " + Logic.updateLimitSec + " s and was stopped");
+            root.finishUpdate();
+        }
         // qmllint enable signal-handler-parameters
         stderr: StdioCollector {
             waitForEnd: true
@@ -360,7 +365,7 @@ Singleton {
         // The agents' programs and the MCP servers they start are third-party processes: inside the shell's unit their memory
         // counts against grassfield-shell.service's MemoryHigh and can hold the whole shell back, so the updater and all it
         // starts run in a transient scope of their own (Apps.helperScoped).
-        updateProcess.command = Apps.helperScoped([root.updateProgram].concat(Logic.updateArgs(kind, ids || [], root.disabledIds)), "Grassfield Agent Usage update");
+        updateProcess.command = Apps.helperScoped(Logic.updateCommand(root.updateProgram, kind, ids || [], root.disabledIds), "Grassfield Agent Usage update");
         updateProcess.running = true;
     }
 

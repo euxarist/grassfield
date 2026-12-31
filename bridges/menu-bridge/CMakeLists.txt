@@ -38,6 +38,9 @@ add_executable(grassfield-menu-bridge
     src/MenuClient.cpp src/MenuClient.h
     src/Log.h
     ${MENU_BRIDGE_LOGIC})
+# apps/watchdog.h: the "alive" line of the unit's WatchdogSec=, shared with Connect, the password prompts and the portal.
+# ui/i18n/translationloader.h: the shared catalog loader, for the one notice the bridge shows (it gave up).
+target_include_directories(grassfield-menu-bridge PRIVATE ../../apps ../../ui/i18n)
 target_link_libraries(grassfield-menu-bridge PRIVATE Qt6::Core Qt6::DBus Qt6::Network PkgConfig::SYSTEMD)
 
 install(TARGETS grassfield-menu-bridge RUNTIME DESTINATION bin)

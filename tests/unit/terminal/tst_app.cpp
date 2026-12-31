@@ -15,6 +15,7 @@
 #include <QDBusMessage>
 #include <QDBusReply>
 #include <QDeadlineTimer>
+#include <QElapsedTimer>
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
@@ -28,6 +29,8 @@
 #include <QWindow>
 
 #include <gtest/gtest.h>
+
+#include <thread>
 
 #include <fcntl.h>
 #include <sys/file.h>
@@ -525,6 +528,72 @@ TEST(Instance, OneProcessAndNoCommand)
     EXPECT_EQ(asked, (QStringList{QStringLiteral("/tmp|abc"), QStringLiteral("|"), QStringLiteral("drop-down")}));
 }
 
+// ST-A03: a second start whose running Terminal says nothing gives up after its short wait, not the bus's 25 s. One that has been
+// running for a while is Silent, and the person is told; one that only just started is still starting: the start leaves, its
+// request queued. A Terminal that answers with an error of its own is there.
+TEST(Instance, ARunningTerminalThatSaysNothingIsSaidSoWithinTheWait)
+{
+    namespace secondstart = grassfield::apps::secondstart;
+    PrivateBus bus;
+    if (bus.address.isEmpty())
+        GTEST_SKIP() << "no dbus-daemon here";
+    EXPECT_EQ(secondstart::kAnswerMs, 2000) << "the wait of a second start";
+    TerminalInstance running, late;
+    QStringList asked;
+    QObject::connect(&running, &TerminalInstance::windowRequested, [&](const QString &directory, const QString &token) { asked << directory + QLatin1Char('|') + token; });
+    QDBusConnection first = bus.connection("silent-first"), second = bus.connection("silent-second");
+    ASSERT_EQ(claimOrHandOver(first, &running, false, QString(), QString()), Claim::Run);
+
+    // The running Terminal is this thread, which answers nothing while it waits in the call below.
+    constexpr int kWaitMs = 300, kNever = 0, kAlways = 24 * 3600 * 1000;
+    QElapsedTimer took;
+    took.start();
+    EXPECT_EQ(claimOrHandOver(second, &late, false, QStringLiteral("/tmp"), QStringLiteral("t1"), kWaitMs, kNever), Claim::Silent);
+    EXPECT_GE(took.elapsed(), kWaitMs - 50);
+    EXPECT_LT(took.elapsed(), 5000) << "the wait given, not the bus's own";
+    EXPECT_EQ(claimOrHandOver(second, &late, true, QString(), QString(), kWaitMs, kNever), Claim::Silent) << "the drop-down too";
+    EXPECT_EQ(claimOrHandOver(second, &late, false, QStringLiteral("/tmp"), QStringLiteral("t2"), kWaitMs, kAlways), Claim::Leave) << "a Terminal that only just started";
+    // What was asked is queued for the running Terminal: it opens once it answers again.
+    EXPECT_TRUE(waitFor([&] { return asked.size() == 2; }));
+    EXPECT_EQ(asked, (QStringList{QStringLiteral("/tmp|t1"), QStringLiteral("/tmp|t2")}));
+
+    // The age the bus's owner is judged by: this process's, and none for a process that is not there.
+    const qint64 age = secondstart::processAgeMs(::getpid());
+    EXPECT_GE(age, 0);
+    EXPECT_LT(age, 3600 * 1000);
+    EXPECT_EQ(secondstart::processAgeMs(-1), -1);
+    EXPECT_EQ(secondstart::processAgeMs(0x3fffffff), -1);
+
+    // The notice: the app's name in the title, the entry that gives it its icon, never a server started for it.
+    const QDBusMessage notice = secondstart::notice(QStringLiteral("Terminal"), QStringLiteral("org.grassfield.Terminal"));
+    EXPECT_EQ(notice.service(), QStringLiteral("org.freedesktop.Notifications"));
+    EXPECT_EQ(notice.member(), QStringLiteral("Notify"));
+    EXPECT_FALSE(notice.autoStartService());
+    ASSERT_EQ(notice.arguments().size(), 8);
+    EXPECT_EQ(notice.arguments().at(3).toString(), QStringLiteral("Terminal is not answering"));
+    EXPECT_TRUE(notice.arguments().at(4).toString().contains(QStringLiteral("Stop an App")));
+    EXPECT_EQ(notice.arguments().at(6).toMap().value(QStringLiteral("desktop-entry")).toString(), QStringLiteral("org.grassfield.Terminal"));
+
+    // It reaches the session's notification server (here answered late: the server is this thread), and the start's status is
+    // not 0. A development session notifies nobody.
+    Desktop desktop;
+    QDBusConnection server = bus.connection("silent-server");
+    ASSERT_TRUE(server.registerObject(QStringLiteral("/org/freedesktop/Notifications"), &desktop, QDBusConnection::ExportScriptableContents));
+    ASSERT_TRUE(server.registerService(QStringLiteral("org.freedesktop.Notifications")));
+    const QByteArray dev = qgetenv("GRASSFIELD_DEV"), session = qgetenv("GRASSFIELD_SESSION");
+    qputenv("GRASSFIELD_DEV", "1");
+    qunsetenv("GRASSFIELD_SESSION");
+    EXPECT_EQ(secondstart::sayNotAnswering(second, QStringLiteral("Terminal"), QStringLiteral("org.grassfield.Terminal"), kWaitMs), secondstart::kExitNotAnswering);
+    qunsetenv("GRASSFIELD_DEV");
+    EXPECT_NE(secondstart::sayNotAnswering(second, QStringLiteral("Terminal"), QStringLiteral("org.grassfield.Terminal"), kWaitMs), 0);
+    EXPECT_TRUE(waitFor([&] { return !desktop.notices.isEmpty(); }));
+    waitFor([] { return false; }, 200);
+    ASSERT_EQ(desktop.notices.size(), 1) << "once, and not from the development session";
+    EXPECT_EQ(desktop.notices.first().title, QStringLiteral("Terminal is not answering"));
+    dev.isNull() ? qunsetenv("GRASSFIELD_DEV") : qputenv("GRASSFIELD_DEV", dev);
+    session.isNull() ? qunsetenv("GRASSFIELD_SESSION") : qputenv("GRASSFIELD_SESSION", session);
+}
+
 // --- shaders -------------------------------------------------------------------------------------------------------------
 
 TEST(Shader, AFileInTheKnownFormIsCompiledOnce)
@@ -658,6 +727,55 @@ TEST(Backend, KnowsWhenTheSessionIsEnding)
     ::close(fd);
     EXPECT_FALSE(TerminalApp::sessionEnding());
     qputenv("XDG_RUNTIME_DIR", before);
+}
+
+// ST-A07: a print takes the end of the text, a bounded number of lines, and its PDF is made away from the interface's thread.
+TEST(Backend, APrintTakesTheEndOfALongTextAndIsMadeOnAWorker)
+{
+    bool cut = true;
+    EXPECT_EQ(TerminalApp::printedText(QStringLiteral("one\ntwo  \n\n"), &cut), QStringLiteral("one\ntwo"));
+    EXPECT_FALSE(cut);
+    EXPECT_TRUE(TerminalApp::printedText(QStringLiteral(" \n\n")).isEmpty());
+    QString longText;
+    for (int i = 0; i < TerminalApp::kPrintLines + 500; ++i)
+        longText += QStringLiteral("line %1\n").arg(i);
+    const QString printed = TerminalApp::printedText(longText, &cut);
+    EXPECT_TRUE(cut);
+    EXPECT_EQ(printed.count(QLatin1Char('\n')), TerminalApp::kPrintLines - 1);
+    EXPECT_TRUE(printed.startsWith(QStringLiteral("line 500\n")));
+    EXPECT_TRUE(printed.endsWith(QStringLiteral("line %1").arg(TerminalApp::kPrintLines + 499)));
+    QString exact;
+    for (int i = 0; i < TerminalApp::kPrintLines; ++i)
+        exact += QStringLiteral("x\n");
+    TerminalApp::printedText(exact, &cut);
+    EXPECT_FALSE(cut) << "exactly the limit is whole";
+
+    // The PDF is made on a thread that is not this one.
+    QByteArray pdf;
+    std::thread maker([&pdf] { pdf = TerminalApp::printedPdf(QStringLiteral("first\nsecond"), QStringLiteral("a title")); });
+    maker.join();
+    EXPECT_TRUE(pdf.startsWith("%PDF-"));
+
+    // Asked of a pane: true at once, and the interface is told when the end only is printed. A development session sends
+    // nothing to the portal, which it says as a print that could not be made.
+    const QByteArray dev = qgetenv("GRASSFIELD_DEV"), session = qgetenv("GRASSFIELD_SESSION");
+    qputenv("GRASSFIELD_DEV", "1");
+    qunsetenv("GRASSFIELD_SESSION");
+    Backend b;
+    std::unique_ptr<Session> pane(b.app->newSession(QString(), false, QString()));
+    QStringList said;
+    QObject::connect(b.app.get(), &TerminalApp::failed, [&](const QString &message) { said << message; });
+    pane->setHistory(100000);
+    QByteArray rows;
+    for (int i = 0; i < TerminalApp::kPrintLines + 50; ++i)
+        rows += "r" + QByteArray::number(i) + "\r\n";
+    pane->feed(rows);
+    EXPECT_TRUE(b.app->printText(pane.get()));
+    EXPECT_FALSE(said.isEmpty());
+    EXPECT_TRUE(said.value(0).contains(QStringLiteral("20,000")) || said.value(0).contains(QStringLiteral("20000"))) << qPrintable(said.value(0));
+    EXPECT_TRUE(waitFor([&] { return said.size() >= 2; }, 60000)) << "the worker's answer comes back to this thread";
+    dev.isNull() ? qunsetenv("GRASSFIELD_DEV") : qputenv("GRASSFIELD_DEV", dev);
+    session.isNull() ? qunsetenv("GRASSFIELD_SESSION") : qputenv("GRASSFIELD_SESSION", session);
 }
 
 TEST(Backend, CopiedFilesArePastedAsPaths)

@@ -2,6 +2,7 @@
 
 #include "DBusObjects.h"
 #include "Log.h"
+#include "Penalties.h"
 
 #include <QDBusConnection>
 #include <QDBusMessage>
@@ -27,6 +28,31 @@ namespace gf::menubridge::screensaver {
             }
             out = out.simplified();
             return out.isEmpty() ? QStringLiteral("an application") : out;
+        }
+
+        constexpr char kFileHeader[]  = "grassfield-screensaver-cookies 1";
+        constexpr int  kMaxFileLines  = kMaxPerSender * kMaxSenders + 8;
+        constexpr int  kMaxBusId      = 64;
+
+        // ":1.42": what the bus gives a connection.
+        bool isUniqueName(const QString& name) {
+            if (name.size() < 4 || name.size() > 64 || !name.startsWith(u':'))
+                return false;
+            bool dot = false;
+            for (qsizetype i = 1; i < name.size(); ++i) {
+                const QChar c = name.at(i);
+                if (c == u'.' && i > 1 && i + 1 < name.size() && name.at(i - 1) != u'.')
+                    dot = true;
+                else if (!(c >= u'0' && c <= u'9'))
+                    return false;
+            }
+            return dot;
+        }
+
+        bool isBusId(const QString& id) {
+            if (id.isEmpty() || id.size() > kMaxBusId)
+                return false;
+            return std::all_of(id.cbegin(), id.cend(), [](QChar c) { return (c >= u'0' && c <= u'9') || (c >= u'a' && c <= u'f') || (c >= u'A' && c <= u'F'); });
         }
     } // namespace
 
@@ -86,6 +112,65 @@ namespace gf::menubridge::screensaver {
         return out;
     }
 
+    QList<Book::Saved> Book::saved() const {
+        QList<Saved> out;
+        out.reserve(m_entries.size());
+        for (auto it = m_entries.cbegin(); it != m_entries.cend(); ++it)
+            out.append({it.key(), it->sender, it->application});
+        std::sort(out.begin(), out.end(), [](const Saved& a, const Saved& b) { return a.cookie < b.cookie; });
+        return out;
+    }
+
+    bool Book::restore(const Saved& saved) {
+        const int held = m_perSender.value(saved.sender, 0);
+        if (saved.cookie == 0 || m_entries.contains(saved.cookie) || !isUniqueName(saved.sender) || held >= kMaxPerSender ||
+            (held == 0 && static_cast<int>(m_perSender.size()) >= kMaxSenders))
+            return false;
+        m_entries.insert(saved.cookie, Entry{saved.sender, cleanName(saved.application)});
+        m_perSender[saved.sender] = held + 1;
+        return true;
+    }
+
+    QByteArray cookiesFile(const QString& busId, qint64 aliveSec, const QList<Book::Saved>& entries) {
+        QByteArray out = QByteArray(kFileHeader) + "\nbus " + busId.toLatin1() + "\nalive " + QByteArray::number(aliveSec) + '\n';
+        for (const Book::Saved& e : entries)
+            out += "cookie " + QByteArray::number(e.cookie) + ' ' + e.sender.toLatin1() + ' ' + e.application.toUtf8().toPercentEncoding() + '\n';
+        return out;
+    }
+
+    std::optional<Stored> readCookiesFile(const QByteArray& data) {
+        const QList<QByteArray> lines = data.split('\n');
+        if (lines.size() < 4 || lines.size() > kMaxFileLines || lines.at(0) != kFileHeader || !lines.at(1).startsWith("bus ") || !lines.at(2).startsWith("alive ") ||
+            !lines.constLast().isEmpty())
+            return std::nullopt;
+        Stored stored;
+        bool   ok       = false;
+        stored.busId    = QString::fromLatin1(lines.at(1).mid(4));
+        stored.aliveSec = lines.at(2).mid(6).toLongLong(&ok);
+        if (!ok || stored.aliveSec < 0 || !isBusId(stored.busId))
+            return std::nullopt;
+        Book checked; // the caps, and no number twice
+        for (qsizetype i = 3; i + 1 < lines.size(); ++i) {
+            const QList<QByteArray> f = lines.at(i).split(' ');
+            if (f.size() != 4 || f.at(0) != "cookie")
+                return std::nullopt;
+            Book::Saved one;
+            one.cookie      = f.at(1).toUInt(&ok);
+            one.sender      = QString::fromLatin1(f.at(2));
+            one.application = QString::fromUtf8(QByteArray::fromPercentEncoding(f.at(3))).left(kMaxText);
+            if (!ok || QByteArray::number(one.cookie) != f.at(1) || !checked.restore(one))
+                return std::nullopt;
+            stored.entries.append(one);
+        }
+        return stored;
+    }
+
+    QList<Book::Saved> restorable(const Stored& stored, const QString& busId, qint64 nowSec) {
+        if (busId.isEmpty() || stored.busId != busId || stored.aliveSec > nowSec || nowSec - stored.aliveSec > kRestoreMaxGapSec)
+            return {};
+        return stored.entries;
+    }
+
     Answer handle(Book& book, const QString& member, const QString& signature, const QVariantList& args, const QString& sender) {
         Answer a;
         if (!sender.startsWith(u':')) { // answered, never dropped: the caller would wait out D-Bus's 25 s (ADR-0041 I-4)
@@ -141,7 +226,76 @@ namespace gf::menubridge::screensaver {
 )XML");
     }
 
-    ScreenSaverObject::ScreenSaverObject(Changed changed) : m_changed(std::move(changed)) {}
+    ScreenSaverObject::ScreenSaverObject(Changed changed) : m_changed(std::move(changed)) {
+        m_storeBeat.setInterval(kStoreBeatMs);
+        m_storeBeat.setTimerType(Qt::VeryCoarseTimer);
+        QObject::connect(&m_storeBeat, &QTimer::timeout, this, [this] { save(); });
+    }
+
+    void ScreenSaverObject::setStore(const QString& path, std::function<qint64()> clockSec) {
+        m_storePath = path;
+        m_clockSec  = std::move(clockSec);
+    }
+
+    void ScreenSaverObject::restore(const QDBusConnection& connection) {
+        if (m_storePath.isEmpty() || !m_clockSec)
+            return;
+        std::optional<Stored> stored;
+        QByteArray            data;
+        QString               why;
+        if (readStateFile(m_storePath, &data, &why)) {
+            stored = readCookiesFile(data);
+            if (!stored)
+                log(QStringLiteral("ignored %1: not a list of idle inhibitors").arg(m_storePath));
+        } else if (!why.isEmpty()) {
+            log(QStringLiteral("ignored %1: %2").arg(m_storePath, why));
+        }
+        // The bus's id, asked without waiting: nothing is taken back, and nothing written, before it is known.
+        QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"), QStringLiteral("org.freedesktop.DBus"),
+                                                           QStringLiteral("GetId"));
+        auto* w = new QDBusPendingCallWatcher(connection.asyncCall(call, kConfirmTimeoutMs), this);
+        QObject::connect(w, &QDBusPendingCallWatcher::finished, this, [this, connection, stored](QDBusPendingCallWatcher* reply) {
+            reply->deleteLater();
+            const QDBusMessage m = reply->reply();
+            if (m.type() != QDBusMessage::ReplyMessage || m.signature() != QLatin1String("s") || !isBusId(m.arguments().at(0).toString())) {
+                log(QStringLiteral("the bus does not say which bus it is: idle inhibitors are not kept across a restart of the bridge"));
+                return;
+            }
+            m_busId = m.arguments().at(0).toString();
+            if (stored) {
+                const QList<Book::Saved> back = restorable(*stored, m_busId, m_clockSec());
+                if (back.size() != stored->entries.size())
+                    log(QStringLiteral("%1 idle inhibitor(s) of an earlier run are not taken back (another bus, or the bridge was away for too long)").arg(stored->entries.size()));
+                for (const Book::Saved& one : back)
+                    m_pending[one.sender].append(one);
+                // As for a new holder (handleMessage): the watch first, then the question.
+                const QStringList senders = m_pending.keys();
+                for (const QString& sender : senders) {
+                    if (m_watcher)
+                        m_watcher->addWatchedService(sender);
+                    confirmPresent(connection, sender);
+                }
+            }
+            save();
+        });
+    }
+
+    // The file follows the book: the cookies held, and those read back that still wait for the bus's word.
+    void ScreenSaverObject::save() {
+        if (m_storePath.isEmpty() || m_busId.isEmpty() || !m_clockSec)
+            return;
+        QList<Book::Saved> all = m_book.saved();
+        for (const QList<Book::Saved>& waiting : std::as_const(m_pending))
+            all += waiting;
+        const bool written = writeStateFile(m_storePath, cookiesFile(m_busId, m_clockSec(), all));
+        if (!written && !m_storeFailed)
+            log(QStringLiteral("cannot write %1: idle inhibitors would not outlive a restart of the bridge").arg(m_storePath));
+        m_storeFailed = !written;
+        if (all.isEmpty())
+            m_storeBeat.stop();
+        else if (!m_storeBeat.isActive())
+            m_storeBeat.start();
+    }
 
     ScreenSaverObject::~ScreenSaverObject() = default;
 
@@ -168,6 +322,14 @@ namespace gf::menubridge::screensaver {
         if (answerForeignCall(message, connection, QLatin1String(kInterface)))
             return true;
         const QString sender = message.service();
+        // A cookie read back after a restart that its holder gives back before the bus confirmed the holder: it is not taken back.
+        bool forgotten = false;
+        if (const auto waiting = m_pending.find(sender); waiting != m_pending.end() && message.member() == QLatin1String("UnInhibit") && message.signature() == QLatin1String("u")) {
+            const quint32 cookie = message.arguments().value(0).toUInt();
+            forgotten            = waiting->removeIf([cookie](const Book::Saved& one) { return one.cookie == cookie; }) > 0;
+            if (waiting->isEmpty())
+                m_pending.erase(waiting);
+        }
         const bool   watchedBefore = m_book.holds(sender);
         const Answer a             = handle(m_book, message.member(), message.signature(), message.arguments(), sender);
         // A new holder: watch it, THEN ask the bus whether it is still there. A sender that left before the watch existed
@@ -183,6 +345,8 @@ namespace gf::menubridge::screensaver {
             sendReply(message, connection, a.values);
         else
             sendError(message, connection, a.error, a.message);
+        if (a.changed || forgotten)
+            save();
         if (a.changed)
             report();
         return true;
@@ -198,15 +362,30 @@ namespace gf::menubridge::screensaver {
             const QDBusMessage m       = reply->reply();
             const bool         present = m.type() == QDBusMessage::ReplyMessage && !m.arguments().isEmpty() && m.arguments().at(0).toBool();
             // Gone, or no answer (fail closed: an inhibitor nobody can be shown to hold is dropped; idle locking stays on).
-            if (!present)
+            if (!present) {
                 dropSender(sender);
+                return;
+            }
+            // Still there: the cookies it took before the bridge restarted are its cookies again.
+            if (const QList<Book::Saved> back = m_pending.take(sender); !back.isEmpty()) {
+                int taken = 0;
+                for (const Book::Saved& one : back)
+                    taken += m_book.restore(one) ? 1 : 0;
+                log(QStringLiteral("%1 idle inhibitor(s) of %2 taken back after a restart of the bridge").arg(taken).arg(sender));
+                save();
+                report();
+            }
         });
     }
 
     void ScreenSaverObject::dropSender(const QString& sender) {
+        const bool waited = m_pending.remove(sender) > 0;
+        const bool held   = m_book.senderGone(sender);
         if (m_watcher)
             m_watcher->removeWatchedService(sender);
-        if (m_book.senderGone(sender))
+        if (waited || held)
+            save();
+        if (held)
             report();
     }
 

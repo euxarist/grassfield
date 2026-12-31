@@ -1,5 +1,6 @@
 #include "Telephony.h"
 
+#include "DBusCast.h"
 #include "Device.h"
 
 #include <QDBusConnectionInterface>
@@ -185,7 +186,7 @@ namespace gf::connect {
     }
 
     void Telephony::onAdded(const QDBusMessage& message) {
-        take(message.arguments().value(0).value<QDBusObjectPath>().path(), qdbus_cast<Interfaces>(message.arguments().value(1)));
+        take(message.arguments().value(0).value<QDBusObjectPath>().path(), wire::interfacesOf(message.arguments().value(1)));
     }
 
     void Telephony::onRemoved(const QDBusMessage& message) {
@@ -197,7 +198,7 @@ namespace gf::connect {
 
     void Telephony::onProperties(const QDBusMessage& message) {
         const QString     interface = message.arguments().value(0).toString();
-        const QVariantMap changed   = qdbus_cast<QVariantMap>(message.arguments().value(1));
+        const QVariantMap changed   = wire::mapOf(message.arguments().value(1));
         if (interface == kCall ? m_calls.contains(message.path()) : m_gateways.contains(message.path()))
             take(message.path(), {{interface, changed}});
     }

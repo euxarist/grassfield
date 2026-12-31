@@ -252,6 +252,7 @@ Sheet {
             }
 
             TapHandler {
+                longPressThreshold: 0
                 onTapped: {
                     keyBox.forceActiveFocus();
                     root.record();

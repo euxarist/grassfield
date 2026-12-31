@@ -324,7 +324,11 @@ window, so it is not counted as evidence either way).
    one consumer, reads the event as a notice only and fetches the state on each notice with `on:true` while Stages is
    active; a notice with `on:false` needs no fetch. One fetch at a time, notices during it ask one more; a state older than
    the one shown is dropped; a failed or timed-out (2 s) fetch is retried three times, 200, 400 and 800 ms later, then no
-   state is shown and the strip hides rather than show a stale state as current; and whatever the retries, a notice that
+   state is shown and the strip hides rather than show a stale state as current, and the state is asked again every 5 s until
+   it is answered or Stages is no longer active (the plugin may hold windows in its groups all that time; `op:on`, refused six
+   times 250 ms apart, is sent again every 5 s in the same way); a state that is not known asks the plugin for nothing, and an
+   `op:on` equal to the last one is not sent again unless the plugin asks for it (`Tiers.worthSending`: else a compositor slower
+   than the fetch and the shell answer each other for ever); and whatever the retries, a notice that
    no successful fetch has answered within 3 s also means no state (a stream of notices restarts the retries, never that
    clock), unless a fetch is under way: its answer or its 2-s deadline decides (slow fetches never make the strip
    flicker; at worst 5 s). Pure logic `StagesState.js`, tests `tests/unit/tst_stages.qml`). State: `{"v":"gfc/1","type":"stages","gen":N,"on":bool,"monitors":[{"monitor":"GF-REF","workspace":2,"active":5,"hidden":false,"overlap":false,"front":{"address":"<hex, no 0x>","app":"<class>"},"stages":[{"id":5,"slot":-1,"windows":[{"address":"<hex, no 0x>"}]},{"id":7,"slot":0,"windows":[{"address":"…","x":…,"y":…,"w":…,"h":…}]}]}]}`
@@ -682,12 +686,15 @@ identifiers), `tests/unit/tst_stages.qml` (the wire: verb, state, fetch), `tests
   hides them again. The keyboard mode reveals them too, until it ends. With no group but the current one the tiers are hidden.
   The input region is never empty while Plateaus is on.
 - **Keyboard and assistive tech (R-8.3; docs/design-system.md section 11).** SUPER+ALT+P (`qs ipc call stages keyboard`, an
-  action of the IPC inventory, `docs/specs/security.md`) gives the plateaus of the focused output the keyboard (Exclusive,
-  revealed if hidden): the front tier takes the focus ring (3 px outside, keyboard only); Up and Tab go to the tier behind,
+  action of the IPC inventory, `docs/specs/security.md`) gives the plateaus of the focused output the keyboard (a focus grab on
+  an `OnDemand` layer: Hyprland drops every grab as a layer turns `Exclusive`; revealed if hidden): the front tier takes the focus ring (3 px outside, keyboard only); Up and Tab go to the tier behind,
   Down and Shift+Tab to the tier in front, Home and End to the ends; Return or Space brings the group forward, Shift+Return
   merges it into the current group; Escape gives the keyboard back. The plugin applies the swap at once and gives the group's
   front window the keyboard when the layer lets go (ST23). Refused over the lock (GF-116); the mode ends at the lock, a click,
-  Plateaus turning off or no group left. SUPER+ALT+1..4 (`stages activate n`: the group of the n-th tier, 1 = the front
+  Plateaus turning off or no group left; and, so that the keyboard of the session is never held by tiers nobody is looking at
+  (the stability audit of 2026-12-30, ST-V05), at a press anywhere else, which goes where it was aimed (`KeyboardGrab`, the
+  compositor's focus grab on the plateaus' surface), when another surface takes the keyboard (`FocusReturn.surfaceOpened`: Search,
+  a menu, the Overview) and after `keyboardIdleMs` (60 s) without a key (`tests/unit/tst_keyboardmodes.qml`). SUPER+ALT+1..4 (`stages activate n`: the group of the n-th tier, 1 = the front
   tier) and SUPER+ALT+S (`stages newStage`: the focused window becomes a group of its own) stay; the app switcher, the Dock
   and Search focus an app's window, which brings its group forward (ST10). Each tier is an `Accessible.Button` named by its
   group's name, described "2 windows, plateau 1 of 3" (fr « 2 fenêtres, plateau 1 sur 3 »), with a press action; the surface

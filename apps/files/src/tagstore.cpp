@@ -94,6 +94,19 @@ const Info &Cache::info(const QString &path)
     return entry.info;
 }
 
+const Info *Cache::kept(const QString &path) const
+{
+    const auto it = m_entries.constFind(path);
+    return it != m_entries.cend() && m_clock.elapsed() - it->stamp < m_ttlMs ? &it->info : nullptr;
+}
+
+void Cache::keep(const QString &path, const Info &info)
+{
+    if (m_entries.size() >= m_maxEntries)
+        m_entries.clear();
+    m_entries.insert(path, Entry{info, m_clock.elapsed()});
+}
+
 void Cache::invalidate(const QString &path)
 {
     m_entries.remove(path);

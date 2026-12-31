@@ -41,7 +41,7 @@ fi
 
 "$moc" "$here/src/Wake.h" -o "$out/connect-moc/moc_Wake.cpp"
 "$moc" "$bridge/BusLoss.h" -o "$out/connect-moc/moc_BusLoss.cpp"
-g++ "${cxxflags[@]}" -I"$here/src" -I"$bridge" -I"$root/ui/i18n" "$here/src/main.cpp" "${logic[@]}" \
+g++ "${cxxflags[@]}" -I"$here/src" -I"$bridge" -I"$root/ui/i18n" -I"$root/apps" "$here/src/main.cpp" "${logic[@]}" \
   "$out/connect-moc/moc_Wake.cpp" "$out/connect-moc/moc_BusLoss.cpp" "${qt[@]}" -o "$out/grassfield-connect"
 echo "built $out/grassfield-connect"
 

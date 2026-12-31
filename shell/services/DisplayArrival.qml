@@ -94,7 +94,8 @@ Item {
 
     Process {
         id: prepare
-        command: ["sh", "-c", "umask 077; mkdir -p -m 700 \"$1\"; chmod 700 \"$1\"; [ -e \"$2\" ] || install -m 600 /dev/null \"$2\"; chmod 600 \"$2\"", "sh", Mode.stateDir, root.seenPath]
+        // Bounded (stability audit ST-C07): what follows waits for its end. Cut, the file is read all the same (it fails: the defaults).
+        command: ["timeout", "-k", "1", "10", "sh", "-c", "umask 077; mkdir -p -m 700 \"$1\"; chmod 700 \"$1\"; [ -e \"$2\" ] || install -m 600 /dev/null \"$2\"; chmod 600 \"$2\"", "sh", Mode.stateDir, root.seenPath]
         onRunningChanged: {
             if (!running)
                 seenFile.path = root.seenPath;

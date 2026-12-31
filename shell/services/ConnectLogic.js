@@ -24,6 +24,37 @@ const callees = 5;
 const itemKinds = ["app", "file", "folder", "url"];
 const standings = ["here", "copy", "absent"];
 
+// Stability audit ST-C12. What was asked with a callback (people, a session, a page) waited for its answer without an end: a
+// service that is there and says nothing kept the panel that asked "asking" for good, and its callback in memory. The service
+// answers by itself within 12 s at the latest (its own kAnswerMs): after answerSeconds without an answer the callback gets
+// what it gets when the service goes away ("failed"; nobody, for people).
+const answerSeconds = 30;
+// And a link that was lost while the service says it is there (its file) was never tried again: the shell that restarts while
+// the service still holds the socket of the one before is turned away, and stayed without Connect until the service restarted.
+// It is tried again after reconnectFirstMs, then twice as long each time, up to reconnectMaxMs.
+const reconnectFirstMs = 2000;
+const reconnectMaxMs = 60000;
+
+// One second passed. `ages`: {seq: the seconds it has waited}; `waiting`: the seqs that still wait. -> {ages (of those, one
+// second older), late: [seq] that waited `limit` seconds}.
+function tick(ages, waiting, limit) {
+    const next = {};
+    const late = [];
+    for (const seq of waiting || []) {
+        const age = (Number(ages && ages[seq]) || 0) + 1;
+        if (age >= limit)
+            late.push(Number(seq));
+        else
+            next[seq] = age;
+    }
+    return {ages: next, late: late};
+}
+
+// The pause before the next try, after one that did not connect.
+function reconnectAfter(ms) {
+    return Math.min(reconnectMaxMs, Math.max(reconnectFirstMs, ms * 2));
+}
+
 function isDevice(id) {
     return typeof id === "string" && /^[A-Za-z0-9_-]{32,38}$/.test(id);
 }

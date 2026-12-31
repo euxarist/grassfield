@@ -1413,15 +1413,19 @@ namespace {
         wl_client_for_each_resource(
             client,
             [](wl_resource* resource, void* data) -> wl_iterator_result {
-                const char* cls = resource ? wl_resource_get_class(resource) : nullptr;
-                if (cls && std::string_view{cls} == wl_seat_interface.name) {
-                    if (const auto seatResource = CWLSeatResource::fromResource(resource)) {
-                        for (const auto& k : seatResource->m_keyboards) {
-                            if (!k.expired())
-                                static_cast<std::vector<WP<CWLKeyboardResource>>*>(data)->push_back(k);
+                // libwayland's own frames are under this one (C code): nothing may leave it, and the list's growth can throw
+                // (ST-P11).
+                gf::guarded("stages keyboards of the focus client", [&] {
+                    const char* cls = resource ? wl_resource_get_class(resource) : nullptr;
+                    if (cls && std::string_view{cls} == wl_seat_interface.name) {
+                        if (const auto seatResource = CWLSeatResource::fromResource(resource)) {
+                            for (const auto& k : seatResource->m_keyboards) {
+                                if (!k.expired())
+                                    static_cast<std::vector<WP<CWLKeyboardResource>>*>(data)->push_back(k);
+                            }
                         }
                     }
-                }
+                });
                 return WL_ITERATOR_CONTINUE;
             },
             &out);

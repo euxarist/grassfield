@@ -961,7 +961,13 @@ bool seedSessionDefaults(const QString &configDir, const QStringList &applicatio
     QSaveFile out(path);
     if (!out.open(QIODevice::WriteOnly))
         return false;
-    out.write(next.toUtf8());
+    // All of the list, or the file as it was (stability audit 2026-12-30, ST-F10): a disk that takes only a part of a text larger than
+    // Qt's buffer reports no error, and commit() then put the cut list in place of the whole one.
+    const QByteArray bytes = next.toUtf8();
+    if (out.write(bytes) != bytes.size()) {
+        out.cancelWriting();
+        return false;
+    }
     return out.commit();
 }
 } // namespace DefaultApps
@@ -1155,7 +1161,12 @@ bool writeWhole(const QString &path, const QString &text)
     QSaveFile out(path);
     if (!out.open(QIODevice::WriteOnly))
         return false;
-    out.write(text.toUtf8());
+    // All of the text, or the file as it was (seedSessionDefaults above says why).
+    const QByteArray bytes = text.toUtf8();
+    if (out.write(bytes) != bytes.size()) {
+        out.cancelWriting();
+        return false;
+    }
     return out.commit();
 }
 } // namespace
@@ -1418,7 +1429,15 @@ bool writeSessionDefaults(const QString &path, const QStringList &types, const Q
     if (!QDir().mkpath(QFileInfo(path).absolutePath()))
         return false;
     QSaveFile out(path);
-    return out.open(QIODevice::WriteOnly) && out.write(next.toUtf8()) >= 0 && out.commit();
+    if (!out.open(QIODevice::WriteOnly))
+        return false;
+    // All of the list, or the file as it was (seedSessionDefaults says why).
+    const QByteArray bytes = next.toUtf8();
+    if (out.write(bytes) != bytes.size()) {
+        out.cancelWriting();
+        return false;
+    }
+    return out.commit();
 }
 
 QString terminalListText(const QString &desktopId)

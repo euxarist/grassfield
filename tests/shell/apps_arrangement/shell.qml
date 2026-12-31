@@ -51,7 +51,7 @@ ShellRoot {
         c.groups = {all: recs.map(r => cache[r.id]), utilities: recs.slice(0, 4).map(r => cache[r.id]), games: [cache["app.e"]]};
         c.chips = ["all", "utilities", "games"];
         c.rebuildItems();
-        check("by name at first", ids() === "app.a app.b app.c app.d app.e");
+        check("by name at first: " + ids(), ids() === "app.a app.b app.c app.d app.e");
         choose("app.d", "first");
         check("first from its menu", ids() === "app.d app.a app.b app.c app.e");
         choose("app.d", "later");

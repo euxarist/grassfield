@@ -1,11 +1,60 @@
 import QtQuick
 import QtTest
 import "../../shell/platform/WindowTiling.js" as WindowTiling
+import "../../shell/platform/Minimized.js" as Minimized
 
 // The tiling popover's link to the compositor (shell/platform/WindowTiling.js, docs/specs/tiling.md TL22-TL26): the plugin's
 // tile-hover event, where the popover opens, the outputs a window can move to.
 TestCase {
     name: "WindowTiling"
+
+    // One parser per plugin event (stability audit of 2026-12-30, ST-C10): Compositor reads the message's type once
+    // (Minimized.eventType) and runs the parser of that type alone. That is the same as running all seven only if each parser
+    // takes its own type and no other: every sample is taken by exactly the parser its type names.
+    function test_onePluginEventOneParser() {
+        const samples = {
+            "minimize-request": '{"v":"gfc/1","type":"minimize-request","address":"55AB"}',
+            "tile-hover": '{"v":"gfc/1","type":"tile-hover","address":"55AB","state":"enter","x":120.5,"y":40,"w":14,"h":14,"tileable":true}',
+            "titlebar-menu": '{"v":"gfc/1","type":"titlebar-menu","address":"55ab","x":10,"y":20}',
+            "layout-strip": '{"v":"gfc/1","type":"layout-strip","state":"closed"}',
+            "kept": '{"v":"gfc/1","type":"kept","windows":["55ab"]}',
+            "tiling": '{"v":"gfc/1","type":"tiling","gen":3,"reason":"tile"}',
+            "titlebar-reveal": '{"v":"gfc/1","type":"titlebar-reveal","output":"DP-1","revealed":true}'
+        };
+        const parsers = {
+            "minimize-request": data => Minimized.minimizeRequestAddress(data) !== "",
+            "tile-hover": data => WindowTiling.parseHover(data) !== null,
+            "titlebar-menu": data => WindowTiling.parseTitlebarMenu(data) !== null,
+            "layout-strip": data => WindowTiling.parseLayoutStrip(data) !== null,
+            "kept": data => WindowTiling.parseKept(data) !== null,
+            "tiling": data => WindowTiling.parseNotice(data) !== null,
+            "titlebar-reveal": data => WindowTiling.parseTitlebarReveal(data) !== null
+        };
+        for (const type in samples) {
+            compare(Minimized.eventType(samples[type]), type);
+            for (const other in parsers)
+                compare(parsers[other](samples[type]), other === type, other + " on a " + type + " message");
+        }
+        // Not a message of the protocol: no parser runs, as none took it before.
+        for (const data of ["", "not json", "null", "[]", '{"v":"gfc/2","type":"kept","windows":[]}', '{"v":"gfc/1","type":7}', '{"v":"gfc/1"}']) {
+            compare(Minimized.eventType(data), "", data);
+            for (const other in parsers)
+                verify(!parsers[other](data), other + " on " + data);
+        }
+        // The types of other listeners (Capabilities, the menu bridge, Stages) reach none of Compositor's seven.
+        compare(Minimized.eventType('{"v":"gfc/1","type":"capabilities","features":[]}'), "capabilities");
+        // Compositor's handler: the switch, and every parser still called on the event's data.
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/platform/Compositor.qml"), false);
+        xhr.send();
+        const compositor = xhr.responseText;
+        verify(compositor.indexOf("switch (Minimized.eventType(event.data)) {") > 0);
+        for (const type in samples)
+            verify(compositor.indexOf('case "' + type + '":') > 0, type);
+        for (const call of ["Minimized.minimizeRequestAddress(event.data)", "WindowTiling.parseHover(event.data)", "WindowTiling.parseTitlebarMenu(event.data)",
+            "WindowTiling.parseLayoutStrip(event.data)", "WindowTiling.parseKept(event.data)", "WindowTiling.parseNotice(event.data)", "WindowTiling.parseTitlebarReveal(event.data)"])
+            compare(compositor.split(call).length - 1, 1, call);
+    }
 
     function test_parseHoverReadsEnterOpenAndLeave() {
         const enter = WindowTiling.parseHover('{"v":"gfc/1","type":"tile-hover","address":"55AB","state":"enter","x":120.5,"y":40,"w":14,"h":14,"tileable":true}');

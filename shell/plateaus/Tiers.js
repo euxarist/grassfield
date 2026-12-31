@@ -155,6 +155,15 @@ function onRequest(strips, durationMs, curve) {
     return {op: "on", durationMs: durationMs, curve: curve, strips: strips};
 }
 
+// Whether a change of the shell's side is worth an `op:on`. `known`: the shell has the plugin's state; `sent`: the last request
+// sent, as text ("": none since Stages came on, or the plugin asked for it again); `next`: the one to send now. A state that is
+// not known says nothing of the groups: a request made from it would take every tier away, the plugin would announce that, and
+// on a compositor slower than the fetch's deadline the shell and the plugin answered each other for ever (seen on the bench of
+// 2026-12-30: the generation grew by one every few seconds with nobody at the computer).
+function worthSending(known, sent, next) {
+    return sent === "" || (known && next !== sent);
+}
+
 // Click on tier `slot` of a monitor state (StagesState.parse monitors entry): its group comes forward; Shift merges it into
 // the current group.
 function clickRequest(monitor, slot, shift) {

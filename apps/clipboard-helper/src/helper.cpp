@@ -130,7 +130,7 @@ Helper::Helper(Options options, Output output, Quit quit, QObject *parent)
     , m_options(std::move(options))
     , m_output(std::move(output))
     , m_quit(std::move(quit))
-    , m_pinnedDisk(m_options.stateDir + QStringLiteral("/pinned"))
+    , m_pinnedDisk(m_options.stateDir + QStringLiteral("/pinned"), DiskStore::Broken::SetAside)
     , m_historyDisk(m_options.stateDir + QStringLiteral("/history"))
     , m_bootId(readBootId())
 {
@@ -296,10 +296,17 @@ void Helper::openHistory()
 
     // The pinned items always (Q5), the history only with the opt-in store (Q2).
     const DiskStore::Loaded pinned = m_pinnedDisk.load();
-    if (pinned.status == DiskStore::Status::Deleted)
-        log("the pinned store broke a rule and was deleted");
-    if (pinned.dropped)
-        log("pinned items whose files broke a rule were deleted");
+    // Nothing pinned is erased for a rule it breaks (ST-A01): it is set aside, unread, beside the store. The log names that
+    // directory by its own name only (a date), never its path.
+    const QByteArray aside = pinned.aside.section(QLatin1Char('/'), -1).toUtf8();
+    if (pinned.status == DiskStore::Status::SetAside && aside.isEmpty())
+        log("the pinned store could not be read or set aside: left as it is, pins made now are not kept");
+    else if (pinned.status == DiskStore::Status::SetAside)
+        log(("the pinned store could not be read and was set aside as " + aside).constData());
+    else if (pinned.dropped)
+        log(("pinned items whose files could not be read were set aside in " + aside).constData());
+    else if (m_pinnedDisk.readOnly() && pinned.status == DiskStore::Status::Empty)
+        log("the pinned store was not read this time: left as it is, pins made now are not kept");
     if (pinned.orphans)
         log("files of the pinned store that its index did not name were deleted");
     m_store.loadPinned(pinned.items);
@@ -341,8 +348,9 @@ void Helper::closeHistory()
 
 int Helper::clearPinned(const QString &stateDir)
 {
-    DiskStore store(stateDir + QStringLiteral("/pinned"));
+    DiskStore store(stateDir + QStringLiteral("/pinned"), DiskStore::Broken::SetAside);
     store.deleteAll();
+    store.deleteSetAside();
     return 0;
 }
 
@@ -359,17 +367,22 @@ DiskStore::Clears Helper::applyClears(const QString &stateDir, qint64 clearedAtM
     DiskStore::Clears next = record;
     next.known = true;
     const auto carryOut = [&](const char *name, qint64 asked, qint64 applied, bool pinned, qint64 *slot) {
-        DiskStore store(stateDir + QLatin1Char('/') + QLatin1String(name));
+        // The pinned store is never erased for a rule it breaks (ST-A01); what a load set aside goes with a clear of the pins.
+        DiskStore store(stateDir + QLatin1Char('/') + QLatin1String(name), pinned ? DiskStore::Broken::SetAside : DiskStore::Broken::Delete);
         switch (ClipLogic::clearAction(asked, applied, record.known)) {
         case ClipLogic::ClearAction::Keep:
             break;
         case ClipLogic::ClearAction::DeleteAll:
             store.deleteAll();
+            store.deleteSetAside();
             std::fprintf(stderr, "grassfield-clipboard: a clear asked while no helper ran was carried out (the %s store)\n", name);
             break;
         case ClipLogic::ClearAction::DropOlder: {
             // No record: only what was there when the clear was asked goes.
             const DiskStore::Loaded loaded = store.load();
+            // What was set aside before the clear was asked held only items from before it. What this load could not read is of
+            // an unknown date: it goes too (never fewer deletions, ADR-0034 §6).
+            store.deleteSetAside(loaded.aside.isEmpty() ? asked : std::numeric_limits<qint64>::max());
             if (loaded.status != DiskStore::Status::Loaded || store.readOnly())
                 break;
             const QList<ClipLogic::Item> kept = ClipLogic::keptAfterClear(loaded.items, asked, pinned);
@@ -1090,6 +1103,7 @@ void Helper::clearPinnedItems()
     cancelNewImages();
     const QList<QByteArray> ids = m_store.clearPinned();
     m_pinnedDisk.deleteAll();
+    m_pinnedDisk.deleteSetAside();
     emitRemoved(ids);
 }
 

@@ -207,6 +207,10 @@ TestCase {
         compare(Logic.wakeArgs(dev, null), ["p", "wake", "--dry-run", "--state", "/s/app-energy.json", "--all"]);
         compare(Logic.wakeArgs(dev, [4, 0, -1, 9]), ["p", "wake", "--dry-run", "--state", "/s/app-energy.json", "--pid", "4", "--pid", "9"]);
         compare(Logic.resetArgs(dev), ["p", "reset", "--dry-run", "--state", "/s/app-energy.json"]);
+        // Stability audit ST-C07: the three commands the shell waits for are bounded (a helper that never ended held every later
+        // round and wake back); the helper's own calls are cut after 5 s, so the bound is far above a healthy run.
+        compare(Logic.bounded(Logic.resetArgs(dev)), ["timeout", "-k", "2", String(Logic.helperLimitSec), "p", "reset", "--dry-run", "--state", "/s/app-energy.json"]);
+        verify(Logic.helperLimitSec >= 30 && Logic.helperLimitSec <= 120);
     }
 
     function test_nextRun() {

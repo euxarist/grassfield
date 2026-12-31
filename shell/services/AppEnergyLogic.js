@@ -219,6 +219,18 @@ function resetArgs(base) {
     return base.slice(0, 1).concat(["reset"]).concat(base.slice(1));
 }
 
+// The longest the helper may take for one command (s). The shell waits for the end of the reset before it judges anything, of a
+// round before the next round and of a wake before the next wake: a helper that never ended (the lock of a run that is stuck, a
+// systemctl that does not answer) held them back for good, and an app that came forward kept its limits (stability audit
+// ST-C07). The helper cuts its own calls after 5 s each, so a healthy run is far below this. Cut, a reset counts as done, a
+// round's empty answer asks again (nextRunMs) and the next wake starts.
+const helperLimitSec = 60;
+
+// `limitSec`: tests only.
+function bounded(argv, limitSec) {
+    return ["timeout", "-k", "2", String(limitSec === undefined ? helperLimitSec : limitSec)].concat(argv);
+}
+
 // The helper's answer to a round: milliseconds until it wants to run again (0: not needed), bounded by maxTickMs; a reply
 // that cannot be read asks again at maxTickMs (when unsure, keep checking rather than leave a limit unattended).
 function nextRunMs(text) {

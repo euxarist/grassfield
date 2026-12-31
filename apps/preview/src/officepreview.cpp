@@ -1,6 +1,7 @@
 #include "officepreview.h"
 
 #include "confine.h"
+#include "diskanswer.h"
 #include "runmode.h"
 
 #include <QDebug>
@@ -73,8 +74,10 @@ int OfficePreview::request(const QString &path)
 {
     cancel();
     m_waited = true;
+    // Asked here and before the document is opened (start): a disk that does not answer would hold the window (ST-A09).
     const QFileInfo info(path);
-    m_current = {path, info.lastModified(), info.size(), {}};
+    const bool answers = grassfield::apps::fileAnswers(path);
+    m_current = {path, answers ? info.lastModified() : QDateTime(), answers ? info.size() : -1, {}};
     m_settle.start(m_means.settleMs);
     return ++m_request;
 }
@@ -118,6 +121,10 @@ void OfficePreview::start()
         }
     }
     const QString broken = tr("This document can’t be shown. It may be damaged, or protected by a password.");
+    if (!grassfield::apps::fileAnswers(m_current.path)) {
+        end({}, tr("This file cannot be read."));
+        return;
+    }
     // The document as it is now: its name is never read again.
     Descriptors fds;
     fds.document = ::open(QFile::encodeName(m_current.path).constData(), O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOCTTY);

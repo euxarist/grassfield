@@ -247,20 +247,127 @@ DestinationFacts destinationFacts(const QUrl &destination, const QList<QUrl> &so
     return facts;
 }
 
-// Runs `then` with the destination's facts: at once for a few items, after a worker found them for a big batch (one listing
-// of a folder of 20,000 entries and a mount table read per folder of the items, never on the GUI thread then). Nothing runs
-// when `context` is gone by then.
-void withDestination(QObject *context, const QUrl &destination, const QList<QUrl> &sources, bool volumes,
+// The folder whose answer a read of the local `url` waits for (Workers::within, Workers::answer): the one it is in.
+QString folderKey(const QUrl &url)
+{
+    return url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash).toLocalFile();
+}
+
+// The folder a read of `urls` waits for off the GUI thread: the one of the first local item that is not known to be on a local
+// disk (FsKind); nothing when every item is, and only those are read on the GUI thread (docs/specs/files.md, "Responsiveness
+// and shared state"). An item that is itself where another file system is mounted (a share in /mnt, a stick in /run/media) is
+// read on that file system, not on its folder's: its own kind counts, and it is its own key.
+std::optional<QString> offDisk(const QList<QUrl> &urls)
+{
+    FsKindCache *kinds = FsKindCache::instance();
+    QString folder;
+    bool disk = true;
+    for (const QUrl &url : urls) {
+        if (!url.isLocalFile())
+            continue;
+        const QString in = folderKey(url);
+        if (in != folder) {
+            folder = in;
+            disk = kinds->kindOf(folder) == FsKind::Kind::Disk;
+        }
+        if (!disk)
+            return folder;
+        const QString path = QDir::cleanPath(url.toLocalFile());
+        if (PlacesModel::isMountPoint(path) && kinds->kindOf(path) != FsKind::Kind::Disk)
+            return path;
+    }
+    return std::nullopt;
+}
+
+// The key of a worker's read of the local item `url` itself (not of its folder's names): the folder it is in, or the item
+// where a file system that is no local disk is mounted on it, as offDisk has it. A share that does not answer is then the one
+// said not to answer, not the folder of the disk it is mounted in.
+QString itemKey(const QUrl &url)
+{
+    const QString path = QDir::cleanPath(url.toLocalFile());
+    return PlacesModel::isMountPoint(path) && FsKindCache::instance()->kindOf(path) != FsKind::Kind::Disk ? path : folderKey(url);
+}
+
+// What a menu, a selection or the start of an operation needs to know of `urls` from the disk (stability audit ST-F02, ST-F03):
+// read here when every item is on a local disk, as it always was; otherwise (a network share, a FUSE mount, a folder whose file
+// system is not known yet) on a worker that is waited for Workers::kQuickMs. Nothing when it did not answer in time: the caller
+// offers what needs no answer, or says FilesApp::notAnswering().
+template <typename T, typename Read>
+std::optional<T> readOf(const QList<QUrl> &urls, Read &&read)
+{
+    const std::optional<QString> key = offDisk(urls);
+    if (!key)
+        return read();
+    return Workers::readNow<T>(*key, std::forward<Read>(read));
+}
+
+// Runs `then` with the destination's facts, which a worker finds (stability audit ST-F02: a local folder may be a network
+// share that stopped answering, and the listing used to be read on the GUI thread for a few items). For a few items `then`
+// runs before this returns when the folder answered within Workers::kQuickMs, as it always did; a big batch (one listing of
+// a folder of 20,000 entries and a mount table read per folder of the items) is not waited for. A folder that has not answered
+// after Workers::kAnswerMs is said (FilesApp::notAnswering) and nothing is copied or moved. Nothing runs when `app` is gone
+// by then.
+void withDestination(FilesApp *app, const QUrl &destination, const QList<QUrl> &sources, bool volumes,
                      const std::function<void(const DestinationFacts &)> &then)
 {
-    if (sources.size() < kBigBatch || !destination.isLocalFile()) {
-        then(destinationFacts(destination, sources, volumes));
+    if (!destination.isLocalFile()) {
+        then(destinationFacts(destination, sources, volumes)); // nothing of it is read
         return;
     }
     auto facts = std::make_shared<DestinationFacts>();
-    Workers::run(
-        context, [facts, destination, sources, volumes] { *facts = destinationFacts(destination, sources, volumes); },
-        [facts, then] { then(*facts); });
+    Workers::answer(
+        app, destination.toLocalFile(), [facts, destination, sources, volumes] { *facts = destinationFacts(destination, sources, volumes); },
+        [app, facts, then](bool answered) {
+            if (answered)
+                then(*facts);
+            else
+                emit app->operationFailed(FilesApp::notAnswering());
+        },
+        sources.size() < kBigBatch ? -1 : 0);
+}
+
+// Runs `then` with the names of `directory` (folderIndex), which a worker lists (stability audit ST-F02): what a new item is
+// named after, read on the GUI thread before. As withDestination: before this returns when the folder answered within
+// Workers::kQuickMs, later when it is slow, and FilesApp::notAnswering with nothing made when it has not answered after
+// Workers::kAnswerMs. Nothing runs when `app` is gone by then.
+void withNames(FilesApp *app, const QUrl &directory, const std::function<void(const FileLogic::NameIndex &)> &then)
+{
+    if (!directory.isLocalFile()) {
+        then(folderIndex(directory)); // nothing of it is read
+        return;
+    }
+    auto names = std::make_shared<FileLogic::NameIndex>();
+    Workers::answer(app, directory.toLocalFile(), [names, directory] { *names = folderIndex(directory); }, [app, names, then](bool answered) {
+        if (answered)
+            then(*names);
+        else
+            emit app->operationFailed(FilesApp::notAnswering());
+    });
+}
+
+// Whether the local items of `urls` answer now: asked (one lstat each, readOf) before what goes on to read them on the GUI
+// thread, as the launch rules do (LaunchGuard::inspect opens each item). False after saying FilesApp::notAnswering when an
+// item's folder is not a local disk and did not answer within Workers::kQuickMs (stability audit ST-F02). It decides nothing
+// else: what follows reads the items as it always did.
+bool answers(const QList<QUrl> &urls)
+{
+    const auto seen = readOf<bool>(urls, [urls] {
+        for (const QUrl &url : urls) {
+            struct stat st{};
+            if (url.isLocalFile())
+                (void)::lstat(QFile::encodeName(url.toLocalFile()).constData(), &st);
+        }
+        return true;
+    });
+    return seen.has_value();
+}
+
+bool answering(FilesApp *app, const QList<QUrl> &urls)
+{
+    const bool seen = answers(urls);
+    if (!seen)
+        emit app->operationFailed(FilesApp::notAnswering());
+    return seen;
 }
 
 // Scripted scenarios set GRASSFIELD_FILES_NO_LAUNCH=1: opening reports an error instead of starting
@@ -981,20 +1088,24 @@ void FilesApp::keepWidth(const QString &key, int width)
 
 QList<QUrl> FilesApp::rotatableImages(const QList<QUrl> &urls) const
 {
-    QList<QUrl> out;
     if (urls.size() > kMaxQuickActionItems)
-        return out;
-    static const QMimeDatabase mimes;
-    for (const QUrl &url : urls) {
-        if (!url.isLocalFile())
-            continue;
-        const QFileInfo fi(url.toLocalFile());
-        if (fi.isSymLink() || !fi.isFile() || !fi.isWritable())
-            continue;
-        if (ImageRotate::methodFor(mimes.mimeTypeForFile(fi).name().toLatin1()) != ImageRotate::Method::None)
-            out.append(url);
-    }
-    return out;
+        return {};
+    // Asked at every selection, for the menus: never of a folder that does not answer (readOf, ST-F03).
+    return readOf<QList<QUrl>>(urls, [urls] {
+               QList<QUrl> out;
+               const QMimeDatabase mimes;
+               for (const QUrl &url : urls) {
+                   if (!url.isLocalFile())
+                       continue;
+                   const QFileInfo fi(url.toLocalFile());
+                   if (fi.isSymLink() || !fi.isFile() || !fi.isWritable())
+                       continue;
+                   if (ImageRotate::methodFor(mimes.mimeTypeForFile(fi).name().toLatin1()) != ImageRotate::Method::None)
+                       out.append(url);
+               }
+               return out;
+           })
+        .value_or(QList<QUrl>());
 }
 
 void FilesApp::rotateImages(const QList<QUrl> &urls, bool clockwise)
@@ -1043,28 +1154,39 @@ void FilesApp::turnPictures(const QList<QUrl> &todo, bool clockwise, const std::
 
 QList<QUrl> FilesApp::copiablePictures(const QList<QUrl> &urls) const
 {
-    QList<QUrl> out;
     if (urls.size() > kMaxQuickActionItems)
-        return out;
-    static const QMimeDatabase mimes;
-    for (const QUrl &url : urls) {
-        if (!url.isLocalFile())
-            continue;
-        const QFileInfo fi(url.toLocalFile());
-        if (fi.isFile() && PictureCopy::reads(mimes.mimeTypeForFile(fi).name()))
-            out.append(url);
-    }
-    return out;
+        return {};
+    // Asked at every selection, for the menus: never of a folder that does not answer (readOf, ST-F03).
+    return readOf<QList<QUrl>>(urls, [urls] {
+               QList<QUrl> out;
+               const QMimeDatabase mimes;
+               for (const QUrl &url : urls) {
+                   if (!url.isLocalFile())
+                       continue;
+                   const QFileInfo fi(url.toLocalFile());
+                   if (fi.isFile() && PictureCopy::reads(mimes.mimeTypeForFile(fi).name()))
+                       out.append(url);
+               }
+               return out;
+           })
+        .value_or(QList<QUrl>());
 }
 
 QString FilesApp::pictureCopyName(const QUrl &url, const QString &format) const
 {
     const QFileInfo original(url.toLocalFile());
     const QString folder = original.absolutePath() + QLatin1Char('/');
-    return PictureCopy::copyName(original.fileName(), PictureCopy::formatNamed(format), [&folder](const QString &name) {
-        const QFileInfo fi(folder + name);
-        return fi.exists() || fi.isSymLink();
+    const QString name = original.fileName();
+    const PictureCopy::Format made = PictureCopy::formatNamed(format);
+    // The sheet's example, asked while it shows: which names are taken is read with a deadline (readOf, stability audit ST-F02),
+    // and a folder that does not answer gives the name as if none were (the copy itself looks again when it is made).
+    const auto free = readOf<QString>({url}, [folder, name, made] {
+        return PictureCopy::copyName(name, made, [&folder](const QString &taken) {
+            const QFileInfo fi(folder + taken);
+            return fi.exists() || fi.isSymLink();
+        });
     });
+    return free ? *free : PictureCopy::copyName(name, made, [](const QString &) { return false; });
 }
 
 void FilesApp::recordPictures(const QList<QUrl> &urls, const PictureCopy::Order &order, QObject *folder, const std::function<void(const QList<QUrl> &)> &then)
@@ -1502,11 +1624,17 @@ bool FilesApp::defaultDescending(int sortKey) const
 
 QString FilesApp::uriList(const QList<QUrl> &urls) const
 {
-    QStringList lines;
-    for (const QUrl &u : urls) {
-        if (!stagingItem(u)) // a drag never carries what an Expand is still writing (m-c)
-            lines << QString::fromUtf8(u.toEncoded());
-    }
+    // A drag never carries what an Expand is still writing (m-c). Looking through a link reads the disk: with a deadline when an
+    // item is not on a local disk (readOf, ST-F02), and a drag from a folder that does not answer carries nothing.
+    const QStringList lines = readOf<QStringList>(urls, [urls] {
+                                  QStringList out;
+                                  for (const QUrl &u : urls) {
+                                      if (!stagingItem(u))
+                                          out << QString::fromUtf8(u.toEncoded());
+                                  }
+                                  return out;
+                              })
+                                  .value_or(QStringList());
     return lines.join(QStringLiteral("\r\n")) + QStringLiteral("\r\n");
 }
 
@@ -1518,6 +1646,8 @@ QVariantMap FilesApp::dragData(const QList<QUrl> &urls) const
 
 QList<QUrl> FilesApp::droppedUrls(const QList<QUrl> &urls) const
 {
+    // Never waits for the documents portal (stability audit ST-F12): what a drop does goes through withDropped, which comes
+    // back here once the portal has named the items (drop, dropInSidebar, dropOnTag, dropInPanel).
     if (!m_dropped.isEmpty())
         return m_dropped;
     QList<QUrl> items = urls;
@@ -1525,9 +1655,56 @@ QList<QUrl> FilesApp::droppedUrls(const QList<QUrl> &urls) const
     return items;
 }
 
+void FilesApp::withDropped(const QList<QUrl> &given, std::function<void(const QList<QUrl> &)> go)
+{
+    if (m_dropAnswer) {
+        // The portal has not said yet which files these are (readDrop): it goes on when it has, or when its time is up.
+        m_dropsWaiting.append([this, given, go = std::move(go)] { go(droppedUrls(given)); });
+        return;
+    }
+    go(droppedUrls(given));
+}
+
+void FilesApp::dropInSidebar(const QList<QUrl> &urls, int position, const QUrl &fallback, const QString &token)
+{
+    withDropped(urls, [this, position, fallback, token](const QList<QUrl> &items) { addToSidebar(items, position, fallback, token); });
+}
+
+void FilesApp::dropOnTag(const QList<QUrl> &urls, const QString &tag)
+{
+    withDropped(urls, [this, tag](const QList<QUrl> &items) {
+        if (!items.isEmpty())
+            addTag(items, tag);
+    });
+}
+
+void FilesApp::dropInPanel(const QList<QUrl> &urls, QObject *panel)
+{
+    withDropped(urls, [target = QPointer<QObject>(panel)](const QList<QUrl> &items) {
+        // The panel's own function (FilePanel.qml): shows the first item in its folder, selected.
+        if (target && !items.isEmpty())
+            QMetaObject::invokeMethod(target, "reveal", Q_ARG(QVariant, QVariant::fromValue(items)));
+    });
+}
+
+QList<QUrl> FilesApp::portalItems(const QDBusPendingCall &call)
+{
+    QList<QUrl> items;
+    const QDBusPendingReply<QStringList> reply = call;
+    if (reply.isError())
+        return items;
+    const QStringList paths = reply.value();
+    for (const QString &path : paths)
+        items.append(QUrl::fromLocalFile(path));
+    return items;
+}
+
 void FilesApp::readDrop(const QMimeData *data)
 {
     m_dropped.clear();
+    // Another drop: the one before it, if its answer never came, is not waited for any more.
+    m_dropAnswer = nullptr;
+    m_dropsWaiting.clear();
     if (!data || !data->hasUrls())
         return;
     if (data->hasFormat(kOwnUriList)) {
@@ -1535,14 +1712,28 @@ void FilesApp::readDrop(const QMimeData *data)
         own.setData(QStringLiteral("text/uri-list"), data->data(kOwnUriList));
         m_dropped = own.urls();
     } else if (data->hasFormat(kPortalTransfer)) {
-        // Another app's files, by the documents portal: asked here with the time a busy computer needs (Qt waits 10 ms).
+        // Another app's files, by the documents portal: asked here with the time a busy computer needs (Qt waits 10 ms), and not
+        // waited for on this thread (stability audit ST-F12: a portal slow to answer held every window for that time). The drop
+        // that is being delivered goes on when the portal has answered (drop(), m_dropsWaiting).
         const QString key = QString::fromUtf8(data->data(kPortalTransfer)).remove(QChar(u'\0')).trimmed();
         QDBusMessage call = QDBusMessage::createMethodCall(QStringLiteral("org.freedesktop.portal.Documents"), QStringLiteral("/org/freedesktop/portal/documents"),
                                                            QStringLiteral("org.freedesktop.portal.FileTransfer"), QStringLiteral("RetrieveFiles"));
         call << key << QVariantMap();
-        const QDBusReply<QStringList> reply = QDBusConnection::sessionBus().call(call, QDBus::Block, kPortalTransferMs);
-        for (const QString &path : reply.value())
-            m_dropped.append(QUrl::fromLocalFile(path));
+        auto *answer = new QDBusPendingCallWatcher(QDBusConnection::sessionBus().asyncCall(call, kPortalTransferMs), this);
+        m_dropAnswer = answer;
+        connect(answer, &QDBusPendingCallWatcher::finished, this, [this, answer] {
+            answer->deleteLater();
+            if (m_dropAnswer != answer)
+                return; // another drop came meanwhile
+            m_dropAnswer = nullptr;
+            m_dropped = portalItems(*answer);
+            const auto waiting = std::exchange(m_dropsWaiting, {});
+            for (const auto &go : waiting)
+                go();
+            // For this delivery only.
+            m_dropped.clear();
+        });
+        return;
     }
     // For this delivery only.
     QTimer::singleShot(0, this, [this] { m_dropped.clear(); });
@@ -1574,8 +1765,13 @@ QUrl FilesApp::resolveLocation(const QString &text, const QUrl &base) const
     const QUrl url = locationUrl(text, base);
     if (!url.isLocalFile())
         return url;
-    const QFileInfo info(url.toLocalFile());
-    return info.isDir() ? QUrl::fromLocalFile(info.absoluteFilePath()) : QUrl();
+    // Asked of the disk on a worker, with a deadline (stability audit ST-F02): a folder that does not answer is not there for now.
+    const QString path = url.toLocalFile();
+    const auto found = Workers::readNow<QString>(itemKey(url), [path] {
+        const QFileInfo info(path);
+        return info.isDir() ? info.absoluteFilePath() : QString();
+    });
+    return found && !found->isEmpty() ? QUrl::fromLocalFile(*found) : QUrl();
 }
 
 QUrl FilesApp::locationUrl(const QString &text, const QUrl &base) const
@@ -1739,6 +1935,9 @@ void FilesApp::open(const QList<QUrl> &urlsIn)
     QString refusedName;
     LaunchGuard::Verdict refusedKind = LaunchGuard::Verdict::Open;
     int refused = 0;
+    // The rules read each item here: not of a folder that does not answer (answering, ST-F02).
+    if (!answering(this, urls))
+        return;
     for (const QUrl &url : urls) {
         const LaunchGuard::Facts facts = LaunchGuard::inspect(url);
         const LaunchGuard::Verdict v = LaunchGuard::verdict(facts);
@@ -2050,6 +2249,8 @@ void FilesApp::requestRun(const QUrl &url, const LaunchGuard::Facts &facts)
             return;
         }
         // Decided on what the sheet showed: the file must still be that file (and still a program for this computer).
+        if (!answering(this, {url}))
+            return;
         const LaunchGuard::Facts now = LaunchGuard::inspect(url);
         if (LaunchGuard::verdict(now) != LaunchGuard::Verdict::RunProgram || !sameFile(now, facts)) {
             logDecision("changed", LaunchGuard::Verdict::RunProgram, facts);
@@ -2227,6 +2428,8 @@ void FilesApp::explainForeign(const QUrl &url, const LaunchGuard::Facts &facts, 
             logDecision("canceled", verdict, facts);
             return;
         }
+        if (!answering(this, {url}))
+            return;
         const LaunchGuard::Facts now = LaunchGuard::inspect(url);
         if (LaunchGuard::verdict(now) != verdict || !sameFile(now, facts)) {
             m_prompts->tell(tr("“%1” wasn’t opened.").arg(FileLogic::displayName(name)), approvalProblem(ProgramLaunch::Approval::Changed));
@@ -2261,6 +2464,8 @@ void FilesApp::openInTextEditor(const QUrl &url)
 
 void FilesApp::runInTerminal(const QUrl &url)
 {
+    if (!answering(this, {url}))
+        return;
     const LaunchGuard::Facts facts = LaunchGuard::inspect(url);
     const QString name = FileLogic::displayName(facts.fileName.isEmpty() ? url.fileName() : facts.fileName);
     if (LaunchGuard::verdict(facts) != LaunchGuard::Verdict::OpenScript) {
@@ -2295,6 +2500,8 @@ void FilesApp::runInTerminal(const QUrl &url)
             logDecision("canceled", LaunchGuard::Verdict::OpenScript, facts);
             return;
         }
+        if (!answering(this, {url}))
+            return;
         const LaunchGuard::Facts now = LaunchGuard::inspect(url);
         if (LaunchGuard::verdict(now) != LaunchGuard::Verdict::OpenScript || !sameFile(now, facts)) {
             m_prompts->tell(tr("“%1” wasn’t opened.").arg(FileLogic::displayName(name)), approvalProblem(ProgramLaunch::Approval::Changed));
@@ -2363,12 +2570,20 @@ const FilesApp::MenuFacts &FilesApp::menuFacts(const QUrl &url) const
     // Kept for a moment: one menu asks several times, a menu opened again on the same item asks again. Never used to open
     // anything (open() and openWith() inspect the item as it is then).
     // The item as it is now (one lstat): a change of its mode, size or contents (its status time) asks again.
+    // Asked at every selection (the menu bar's Open With): an item whose folder is known not to be on a local disk is not read at
+    // all, and one whose folder is not known yet is read on a worker that is waited for Workers::kQuickMs (readOf, ST-F03).
+    const QString path = url.toLocalFile();
+    const bool asked = url.isLocalFile() && FsKindCache::instance()->kindOf(QFileInfo(path).absolutePath()) != FsKind::Kind::Other;
     QByteArray signature;
-    if (url.isLocalFile()) {
-        struct stat st{};
-        if (::lstat(QFile::encodeName(url.toLocalFile()).constData(), &st) == 0)
-            signature = QByteArray::number(qulonglong(st.st_ino)) + ':' + QByteArray::number(qlonglong(st.st_ctim.tv_sec)) + '.'
-                + QByteArray::number(qlonglong(st.st_ctim.tv_nsec)) + ':' + QByteArray::number(uint(st.st_mode));
+    if (asked) {
+        signature = readOf<QByteArray>({url}, [path]() -> QByteArray {
+                        struct stat st{};
+                        if (::lstat(QFile::encodeName(path).constData(), &st) != 0)
+                            return QByteArray();
+                        return QByteArray::number(qulonglong(st.st_ino)) + ':' + QByteArray::number(qlonglong(st.st_ctim.tv_sec)) + '.'
+                            + QByteArray::number(qlonglong(st.st_ctim.tv_nsec)) + ':' + QByteArray::number(uint(st.st_mode));
+                    })
+                        .value_or(QByteArray());
     }
     auto it = m_menuFacts.find(url);
     if (it != m_menuFacts.end() && !it->fresh.hasExpired() && it->signature == signature)
@@ -2380,12 +2595,21 @@ const FilesApp::MenuFacts &FilesApp::menuFacts(const QUrl &url) const
     facts.signature = signature;
     QMimeDatabase db;
     if (url.isLocalFile()) {
-        const QString path = url.toLocalFile();
         // A folder known not to be a local disk is not read; one not probed yet is (a menu is opened on an item of a listed
-        // folder, whose probe has answered: an unknown kind is a folder Files has not shown, asked about directly).
-        const bool onDisk = FsKindCache::instance()->kindOf(QFileInfo(path).absolutePath()) != FsKind::Kind::Other;
-        facts.mimeType = db.mimeTypeForFile(path, onDisk ? QMimeDatabase::MatchDefault : QMimeDatabase::MatchExtension).name();
-        facts.openScript = onDisk && LaunchGuard::verdict(LaunchGuard::inspect(url)) == LaunchGuard::Verdict::OpenScript;
+        // folder, whose probe has answered: an unknown kind is a folder Files has not shown, asked about directly, with a deadline).
+        struct Seen {
+            QString mimeType;
+            bool openScript = false;
+        };
+        std::optional<Seen> found;
+        if (asked) {
+            found = readOf<Seen>({url}, [url, path] {
+                return Seen{QMimeDatabase().mimeTypeForFile(path, QMimeDatabase::MatchDefault).name(),
+                            LaunchGuard::verdict(LaunchGuard::inspect(url)) == LaunchGuard::Verdict::OpenScript};
+            });
+        }
+        facts.mimeType = found ? found->mimeType : db.mimeTypeForFile(path, QMimeDatabase::MatchExtension).name();
+        facts.openScript = found && found->openScript;
     } else {
         facts.mimeType = db.mimeTypeForUrl(url).name();
     }
@@ -2427,6 +2651,8 @@ void FilesApp::openWithChecked(const QString &storageId, const QList<QUrl> &urls
     // AppImageLauncher for AppImages, a terminal registered for scripts, Wine or Bottles, java): the open rule applies
     // (ADR-0011 amendment; reviews of 48475cf6 and fd5823de): never as root, never from a server or from a staging name, and
     // a downloaded one only after Open in its sheet, unless it was approved as it is now. One sheet per such item, in turn.
+    if (!answering(this, urls))
+        return;
     for (const QUrl &u : urls) {
         if (consented.contains(u))
             continue;
@@ -2471,6 +2697,8 @@ void FilesApp::openWithChecked(const QString &storageId, const QList<QUrl> &urls
                 logDecision("canceled", v, facts);
                 return;
             }
+            if (!answering(this, {u}))
+                return;
             const LaunchGuard::Facts now = LaunchGuard::inspect(u);
             if (LaunchGuard::verdict(now) != v || !sameFile(now, facts)) {
                 m_prompts->tell(tr("“%1” wasn’t opened.").arg(FileLogic::displayName(name)), approvalProblem(ProgramLaunch::Approval::Changed));
@@ -2734,6 +2962,11 @@ void FilesApp::setGlanceOwner(QObject *owner)
     emit glanceOwnerChanged();
 }
 
+QString FilesApp::notAnswering()
+{
+    return tr("This folder is not answering.");
+}
+
 // The Applications location is read-only (Finder: the apps of /Applications cannot be renamed, moved or deleted by the
 // user): its items are never copied, moved, trashed or renamed, nothing is dropped or pasted into it, and the reason is
 // the one Finder gives (no permission).
@@ -2748,9 +2981,22 @@ bool FilesApp::refuseApplicationItems(const QList<QUrl> &urls)
     // What a Compress or an Expand is still writing (".grassfield-expand-…", or through a link): never renamed, copied, moved,
     // trashed, dropped, given other permissions or used as a destination from Files, so its unmarked programs can't be taken
     // out from under the staging name (third counter-review of fd5823de, m-c).
-    for (const QUrl &u : urls) {
-        if (!stagingItem(u))
-            continue;
+    // Looking through a link reads the disk (stagingItem): asked with a deadline when an item is not on a local disk (readOf;
+    // stability audit ST-F02). Every operation passes here first, so one on a folder that stopped answering is refused here,
+    // with the reason, before it reads anything else of that folder. The check itself is the same, and is never skipped.
+    const auto staging = readOf<qsizetype>(urls, [urls]() -> qsizetype {
+        for (qsizetype i = 0; i < urls.size(); ++i) {
+            if (stagingItem(urls.at(i)))
+                return i;
+        }
+        return -1;
+    });
+    if (!staging) {
+        emit operationFailed(notAnswering());
+        return true;
+    }
+    if (*staging >= 0) {
+        const QUrl &u = urls.at(*staging);
         qInfo("grassfield-files: refused on a staging item: \"%s\"", qPrintable(LaunchGuard::logName(u.fileName())));
         emit operationFailed(tr("“%1” can’t be used while Files is still expanding or compressing it.").arg(FileLogic::displayName(u.fileName())));
         return true;
@@ -2866,22 +3112,23 @@ void FilesApp::pasteContent(const QUrl &destination, QObject *folder)
         return;
     }
     // The desktop's names (shell/desktop/DesktopFiles.qml), a free one: nothing is ever written over. The person's alone, as there.
-    const FileLogic::NameIndex names = folderIndex(destination);
-    const QString name = FileLogic::uniqueName(picture ? tr("Pasted picture") + QStringLiteral(".png") : tr("Pasted text") + QStringLiteral(".txt"),
-                                               [&names](const QString &n) { return names.taken(n); });
-    const QUrl url = childUrl(destination, name);
-    KIO::StoredTransferJob *job = KIO::storedPut(bytes, url, 0600, KIO::HideProgressInfo);
-    attachDelegate(job);
-    KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Put, {}, url, job);
     QPointer<QObject> target = folder;
-    connect(job, &KJob::result, this, [this, job, url, target] {
-        if (job->error()) {
-            if (job->error() != KIO::ERR_USER_CANCELED)
-                emit operationFailed(job->errorString());
-            return;
-        }
-        if (auto *f = asFolder(target))
-            f->expect(url, true);
+    withNames(this, destination, [this, destination, picture, bytes, target](const FileLogic::NameIndex &names) {
+        const QString name = FileLogic::uniqueName(picture ? tr("Pasted picture") + QStringLiteral(".png") : tr("Pasted text") + QStringLiteral(".txt"),
+                                                   [&names](const QString &n) { return names.taken(n); });
+        const QUrl url = childUrl(destination, name);
+        KIO::StoredTransferJob *job = KIO::storedPut(bytes, url, 0600, KIO::HideProgressInfo);
+        attachDelegate(job);
+        KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Put, {}, url, job);
+        connect(job, &KJob::result, this, [this, job, url, target] {
+            if (job->error()) {
+                if (job->error() != KIO::ERR_USER_CANCELED)
+                    emit operationFailed(job->errorString());
+                return;
+            }
+            if (auto *f = asFolder(target))
+                f->expect(url, true);
+        });
     });
 }
 
@@ -3027,58 +3274,123 @@ void FilesApp::originalsOf(const QList<QUrl> &trashed, const std::function<void(
 void FilesApp::restoreItems(const QList<QUrl> &trashed, const std::function<void(const QList<QUrl> &)> &then)
 {
     originalsOf(trashed, [this, trashed, then](const QHash<QUrl, QString> &originals) {
-        QList<QPair<QUrl, QString>> items;
-        QStringList gone; // folders that are not there any more
-        QHash<QUrl, FileLogic::NameIndex> indexes; // one listing per folder put back into
+        // The folders the items go back to are listed and looked at on a worker, with a deadline (stability audit ST-F02): one of
+        // them may be on a share that stopped answering. One listing per folder put back into.
+        struct Place {
+            FileLogic::NameIndex names;
+            bool there = false;
+        };
+        QStringList folders;
         for (const QUrl &url : trashed) {
             const QString original = originals.value(url);
             if (original.isEmpty())
                 continue; // taken out of the Trash meanwhile
             const QString folder = QFileInfo(original).absolutePath();
-            // Put Back also refuses to land next to an NFC/NFD twin of the original name.
-            if (refuseTwin(this, indexFor(indexes, QUrl::fromLocalFile(folder)), {QUrl::fromLocalFile(original)}))
-                return;
-            if (!QFileInfo(folder).isDir() && !gone.contains(folder))
-                gone << folder;
-            items.append({url, original});
+            if (!folders.contains(folder))
+                folders << folder;
         }
-        if (items.isEmpty()) {
-            emit operationFailed(tr("This isn’t in the Trash any more."));
-            return;
-        }
-        if (gone.isEmpty()) {
-            restoreTo(items, then);
-            return;
-        }
-        m_prompts->ask({{QStringLiteral("kind"), QStringLiteral("folderGone")},
-                        {QStringLiteral("name"), FileLogic::displayName(QFileInfo(items.first().second).fileName())},
-                        {QStringLiteral("count"), items.size()},
-                        {QStringLiteral("folder"), FileLogic::displayName(QFileInfo(gone.first()).fileName())},
-                        {QStringLiteral("inside"), FileLogic::displayName(QFileInfo(QFileInfo(gone.first()).absolutePath()).fileName())}},
-                       nullptr, [this, items, gone, then](const QVariantMap &reply) {
-                           if (reply.value(QStringLiteral("button")).toString() != QLatin1String("make"))
-                               return;
-                           for (const QString &folder : gone) {
-                               if (!QDir().mkpath(folder)) {
-                                   emit operationFailed(tr("The folder “%1” can’t be made again: the disk it was on isn’t there, or you don’t have permission. Drag the items out of the Trash to another folder.")
-                                                            .arg(FileLogic::displayName(QFileInfo(folder).fileName())));
-                                   return;
-                               }
-                           }
-                           restoreTo(items, then);
-                       });
+        auto places = std::make_shared<QHash<QString, Place>>();
+        Workers::answer(
+            this, folders.value(0),
+            [places, folders] {
+                for (const QString &folder : folders)
+                    places->insert(folder, Place{folderIndex(QUrl::fromLocalFile(folder)), QFileInfo(folder).isDir()});
+            },
+            [this, trashed, originals, then, places](bool answered) {
+                if (!answered) {
+                    emit operationFailed(notAnswering());
+                    return;
+                }
+                QList<QPair<QUrl, QString>> items;
+                QStringList gone; // folders that are not there any more
+                for (const QUrl &url : trashed) {
+                    const QString original = originals.value(url);
+                    if (original.isEmpty())
+                        continue;
+                    const QString folder = QFileInfo(original).absolutePath();
+                    const Place place = places->value(folder);
+                    // Put Back also refuses to land next to an NFC/NFD twin of the original name.
+                    if (refuseTwin(this, place.names, {QUrl::fromLocalFile(original)}))
+                        return;
+                    if (!place.there && !gone.contains(folder))
+                        gone << folder;
+                    items.append({url, original});
+                }
+                if (items.isEmpty()) {
+                    emit operationFailed(tr("This isn’t in the Trash any more."));
+                    return;
+                }
+                if (gone.isEmpty()) {
+                    restoreTo(items, then);
+                    return;
+                }
+                m_prompts->ask({{QStringLiteral("kind"), QStringLiteral("folderGone")},
+                                {QStringLiteral("name"), FileLogic::displayName(QFileInfo(items.first().second).fileName())},
+                                {QStringLiteral("count"), items.size()},
+                                {QStringLiteral("folder"), FileLogic::displayName(QFileInfo(gone.first()).fileName())},
+                                {QStringLiteral("inside"), FileLogic::displayName(QFileInfo(QFileInfo(gone.first()).absolutePath()).fileName())}},
+                               nullptr, [this, items, gone, then](const QVariantMap &reply) {
+                                   if (reply.value(QStringLiteral("button")).toString() != QLatin1String("make"))
+                                       return;
+                                   // Made on a worker, with a deadline (ST-F02): the question may have waited long, and the
+                                   // disk the folder was on may answer no more. The first that cannot be made is said.
+                                   auto failed = std::make_shared<QString>();
+                                   Workers::answer(
+                                       this, QFileInfo(gone.constFirst()).absolutePath(),
+                                       [failed, gone] {
+                                           for (const QString &folder : gone) {
+                                               if (!QDir().mkpath(folder)) {
+                                                   *failed = folder;
+                                                   return;
+                                               }
+                                           }
+                                       },
+                                       [this, items, then, failed](bool answered) {
+                                           if (!answered) {
+                                               emit operationFailed(notAnswering());
+                                               return;
+                                           }
+                                           if (!failed->isEmpty()) {
+                                               emit operationFailed(tr("The folder “%1” can’t be made again: the disk it was on isn’t there, or you don’t have permission. Drag the items out of the Trash to another folder.")
+                                                                        .arg(FileLogic::displayName(QFileInfo(*failed).fileName())));
+                                               return;
+                                           }
+                                           restoreTo(items, then);
+                                       });
+                               });
+            });
     });
 }
 
 void FilesApp::restoreTo(const QList<QPair<QUrl, QString>> &items, const std::function<void(const QList<QUrl> &)> &then)
 {
+    // Whether each place is free is asked of the disk on a worker, with a deadline (stability audit ST-F02): the folder may have
+    // stopped answering since it was listed, or since the person was asked whether to make it again.
+    auto there = std::make_shared<QList<bool>>();
+    Workers::answer(
+        this, items.isEmpty() ? QString() : QFileInfo(items.constFirst().second).absolutePath(),
+        [there, items] {
+            for (const auto &item : items)
+                there->append(QFileInfo::exists(item.second) || QFileInfo(item.second).isSymLink());
+        },
+        [this, items, then, there](bool answered) {
+            if (answered)
+                restoreWhere(items, *there, then);
+            else
+                emit operationFailed(notAnswering());
+        });
+}
+
+void FilesApp::restoreWhere(const QList<QPair<QUrl, QString>> &items, const QList<bool> &there, const std::function<void(const QList<QUrl> &)> &then)
+{
     // What has its place free goes back at once. A taken name asks as a copy does (Keep Both, Replace, Skip): a move to that place.
     QList<QUrl> free;
     QList<QUrl> places;
     QList<QPair<QUrl, QUrl>> taken;
-    for (const auto &item : items) {
+    for (qsizetype i = 0; i < items.size(); ++i) {
+        const auto &item = items.at(i);
         const QUrl place = QUrl::fromLocalFile(item.second);
-        if (QFileInfo::exists(item.second) || QFileInfo(item.second).isSymLink()) {
+        if (there.value(i)) {
             taken.append({item.first, place});
         } else {
             free << item.first;
@@ -3222,7 +3534,7 @@ void FilesApp::emptyTrash()
 
 bool FilesApp::isPicture(const QUrl &url) const
 {
-    return url.isLocalFile() && QMimeDatabase().mimeTypeForUrl(url).name().startsWith(QLatin1String("image/"));
+    return url.isLocalFile() && mimeTypeOf(url).startsWith(QLatin1String("image/"));
 }
 
 void FilesApp::useAsWallpaper(const QUrl &url) const
@@ -3326,26 +3638,27 @@ void FilesApp::newFolder(const QUrl &directory, QObject *folder)
 {
     if (refuseApplicationItems({directory}))
         return;
-    const FileLogic::NameIndex names = folderIndex(directory);
-    const QString name = FileLogic::uniqueName(tr("untitled folder"), [&names](const QString &n) { return names.taken(n); });
-    const QUrl url = childUrl(directory, name);
-    KIO::MkdirJob *job = KIO::mkdir(url);
-    attachDelegate(job);
-    KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Mkdir, {}, url, job);
-    m_book->describe(job, UndoBook::Kind::NewFolder, {url}, {directory});
     QPointer<QObject> target = folder;
-    connect(job, &KJob::result, this, [this, job, url, target] {
-        if (job->error()) {
-            // Stop in a conflict sheet is the user's own answer, not an error to show (as track()).
-            if (job->error() != KIO::ERR_USER_CANCELED)
-                reportFailure(job, OperationError::placeOf(url));
-            return;
-        }
-        // A look left at this path by a folder that went away outside Files must not apply to the new folder.
-        if (url.isLocalFile())
-            m_folderStyles.dropEntry(url.toLocalFile());
-        if (auto *f = asFolder(target))
-            f->expect(url, true);
+    withNames(this, directory, [this, directory, target](const FileLogic::NameIndex &names) {
+        const QString name = FileLogic::uniqueName(tr("untitled folder"), [&names](const QString &n) { return names.taken(n); });
+        const QUrl url = childUrl(directory, name);
+        KIO::MkdirJob *job = KIO::mkdir(url);
+        attachDelegate(job);
+        KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Mkdir, {}, url, job);
+        m_book->describe(job, UndoBook::Kind::NewFolder, {url}, {directory});
+        connect(job, &KJob::result, this, [this, job, url, target] {
+            if (job->error()) {
+                // Stop in a conflict sheet is the user's own answer, not an error to show (as track()).
+                if (job->error() != KIO::ERR_USER_CANCELED)
+                    reportFailure(job, OperationError::placeOf(url));
+                return;
+            }
+            // A look left at this path by a folder that went away outside Files must not apply to the new folder.
+            if (url.isLocalFile())
+                m_folderStyles.dropEntry(url.toLocalFile());
+            if (auto *f = asFolder(target))
+                f->expect(url, true);
+        });
     });
 }
 
@@ -3364,27 +3677,28 @@ void FilesApp::newFile(const QUrl &directory, const QString &file, QObject *fold
     }
     const QString name = file.isEmpty() ? tr("untitled.txt") : file;
     const QString extension = name.mid(FileLogic::baseNameLength(name, false));
-    const FileLogic::NameIndex names = folderIndex(directory);
-    const QUrl url = childUrl(directory, FileLogic::uniqueName(name.chopped(extension.size()), [&](const QString &n) {
-                         // A name given to a file that is not made yet is taken too (as duplicate()).
-                         return names.taken(n + extension) || m_namesOnTheirWay.contains(childUrl(directory, n + extension));
-                     }) + extension);
-    m_namesOnTheirWay.insert(url);
-    // Neither replaces a file that took the name meanwhile.
-    KIO::Job *job = file.isEmpty() ? static_cast<KIO::Job *>(KIO::storedPut(QByteArray(), url, -1, KIO::HideProgressInfo))
-                                   : static_cast<KIO::Job *>(KIO::file_copy(QUrl::fromLocalFile(original), url, -1, KIO::HideProgressInfo));
-    attachDelegate(job);
-    // Undo moves it to the Trash, with what was written in it since; Redo brings it back.
-    KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Put, {}, url, job);
-    m_book->describe(job, UndoBook::Kind::Create, {url}, {directory});
-    connect(job, &KJob::result, this, [this, job, url, target = QPointer<QObject>(folder)] {
-        m_namesOnTheirWay.remove(url);
-        if (job->error()) {
-            reportFailure(job, OperationError::placeOf(url));
-            return;
-        }
-        if (auto *f = asFolder(target))
-            f->expect(url, true);
+    withNames(this, directory, [this, directory, file, original, name, extension, target = QPointer<QObject>(folder)](const FileLogic::NameIndex &names) {
+        const QUrl url = childUrl(directory, FileLogic::uniqueName(name.chopped(extension.size()), [&](const QString &n) {
+                             // A name given to a file that is not made yet is taken too (as duplicate()).
+                             return names.taken(n + extension) || m_namesOnTheirWay.contains(childUrl(directory, n + extension));
+                         }) + extension);
+        m_namesOnTheirWay.insert(url);
+        // Neither replaces a file that took the name meanwhile.
+        KIO::Job *job = file.isEmpty() ? static_cast<KIO::Job *>(KIO::storedPut(QByteArray(), url, -1, KIO::HideProgressInfo))
+                                       : static_cast<KIO::Job *>(KIO::file_copy(QUrl::fromLocalFile(original), url, -1, KIO::HideProgressInfo));
+        attachDelegate(job);
+        // Undo moves it to the Trash, with what was written in it since; Redo brings it back.
+        KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Put, {}, url, job);
+        m_book->describe(job, UndoBook::Kind::Create, {url}, {directory});
+        connect(job, &KJob::result, this, [this, job, url, target] {
+            m_namesOnTheirWay.remove(url);
+            if (job->error()) {
+                reportFailure(job, OperationError::placeOf(url));
+                return;
+            }
+            if (auto *f = asFolder(target))
+                f->expect(url, true);
+        });
     });
 }
 
@@ -3423,7 +3737,8 @@ QVariantList FilesApp::userActions(const QList<QUrl> &urls, QObject *folder) con
         if (!url.isLocalFile() || LaunchGuard::insideStaging(url.toLocalFile()))
             return out;
         const KFileItem item = listing ? listing->itemAt(listing->rowForUrl(url)) : KFileItem();
-        if (item.isNull() ? QFileInfo(url.toLocalFile()).isDir() : item.isDir()) {
+        // An item the listing does not know is asked of the disk with a deadline (readOf, ST-F03): no folder when it does not answer.
+        if (item.isNull() ? readOf<bool>({url}, [path = url.toLocalFile()] { return QFileInfo(path).isDir(); }).value_or(false) : item.isDir()) {
             types.insert(QStringLiteral("inode/directory"));
             continue;
         }
@@ -3572,43 +3887,70 @@ void FilesApp::makeAlias(const QList<QUrl> &urls, QObject *folder)
     if (refuseApplicationItems(urls))
         return;
     QPointer<QObject> target = folder;
-    // One command, one undo step: the aliases made are kept together (one that cannot be made is told, the others stay).
-    BatchOps::Steps made;
-    for (const QUrl &url : urls) {
-        if (!url.isLocalFile()) {
-            emit operationFailed(tr("Links can only be made to items on this computer."));
-            continue;
-        }
-        const QFileInfo info(url.toLocalFile());
-        const QString dir = info.absolutePath();
-        // The Finder's "report.txt alias", "report.txt alias 2"… The new file's own name (not a message: kept exactly as the
-        // original's, never cleaned for display).
-        const QString original = info.fileName();
-        const QString name = FileLogic::uniqueName(tr("%1 link").arg(original), [&dir](const QString &n) {
-            return QFileInfo::exists(dir + QLatin1Char('/') + n) || QFileInfo(dir + QLatin1Char('/') + n).isSymLink();
+    // The names of the folders the links are made in are listed on a worker, with a deadline (stability audit ST-F02): each
+    // name was asked of the disk on the GUI thread before. One listing per folder; the links themselves are made here once
+    // the folder has answered (BatchOps, one undo step).
+    auto listed = std::make_shared<QHash<QUrl, FileLogic::NameIndex>>();
+    const auto first = std::find_if(urls.cbegin(), urls.cend(), [](const QUrl &url) { return url.isLocalFile(); });
+    Workers::answer(
+        this, first == urls.cend() ? QString() : folderKey(*first),
+        [listed, urls] {
+            for (const QUrl &url : urls) {
+                if (url.isLocalFile())
+                    indexFor(*listed, url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash));
+            }
+        },
+        [this, urls, target, listed](bool answered) {
+            if (!answered) {
+                emit operationFailed(notAnswering());
+                return;
+            }
+            QHash<QUrl, FileLogic::NameIndex> indexes = *listed;
+            // One command, one undo step: the aliases made are kept together (one that cannot be made is told, the others stay).
+            BatchOps::Steps made;
+            for (const QUrl &url : urls) {
+                if (!url.isLocalFile()) {
+                    emit operationFailed(tr("Links can only be made to items on this computer."));
+                    continue;
+                }
+                const QFileInfo info(url.toLocalFile());
+                const QString dir = info.absolutePath();
+                // The Finder's "report.txt alias", "report.txt alias 2"… The new file's own name (not a message: kept exactly as the
+                // original's, never cleaned for display). A name given in this command is taken for the next one.
+                const QString original = info.fileName();
+                FileLogic::NameIndex &names = indexes[url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash)];
+                const QString name = FileLogic::uniqueName(tr("%1 link").arg(original), [&names](const QString &n) { return names.taken(n); });
+                const QString link = dir + QLatin1Char('/') + name;
+                const BatchOps::Step step{BatchOps::Step::Kind::Link, info.absoluteFilePath(), link};
+                if (!BatchOps::apply({step})) {
+                    emit operationFailed(tr("The link to “%1” couldn’t be made here.").arg(FileLogic::displayName(info.fileName())));
+                    continue;
+                }
+                names.add(name);
+                made.append(step);
+                if (auto *f = asFolder(target))
+                    f->expect(QUrl::fromLocalFile(link), false);
+            }
+            recordCustom(made.size() == 1 ? tr("Make Link") : tr("Make Links"), made);
         });
-        const QString link = dir + QLatin1Char('/') + name;
-        const BatchOps::Step step{BatchOps::Step::Kind::Link, info.absoluteFilePath(), link};
-        if (!BatchOps::apply({step})) {
-            emit operationFailed(tr("The link to “%1” couldn’t be made here.").arg(FileLogic::displayName(info.fileName())));
-            continue;
-        }
-        made.append(step);
-        if (auto *f = asFolder(target))
-            f->expect(QUrl::fromLocalFile(link), false);
-    }
-    recordCustom(made.size() == 1 ? tr("Make Link") : tr("Make Links"), made);
 }
 
 QUrl FilesApp::linkTarget(const QUrl &url) const
 {
     if (!url.isLocalFile())
         return {};
-    const QFileInfo info(url.toLocalFile());
-    if (!info.isSymLink())
+    // Read with a deadline (readOf, stability audit ST-F02): a link whose folder, or whose target, does not answer has no target
+    // to show for now.
+    const QString path = url.toLocalFile();
+    const auto found = readOf<QString>({url}, [path] {
+        const QFileInfo info(path);
+        return info.isSymLink() ? info.symLinkTarget() : QString();
+    });
+    if (!found || found->isEmpty())
         return {};
-    const QString target = info.symLinkTarget();
-    return !target.isEmpty() && QFileInfo::exists(target) ? QUrl::fromLocalFile(target) : QUrl();
+    const QString target = *found;
+    const auto there = readOf<bool>({QUrl::fromLocalFile(target)}, [target] { return QFileInfo::exists(target); });
+    return there && *there ? QUrl::fromLocalFile(target) : QUrl();
 }
 
 void FilesApp::newFolderWithItems(const QList<QUrl> &urls, const QUrl &directory, QObject *folder)
@@ -3621,71 +3963,72 @@ void FilesApp::newFolderWithItems(const QList<QUrl> &urls, const QUrl &directory
             return;
         }
     }
-    const FileLogic::NameIndex names = folderIndex(directory);
-    const QString name = FileLogic::uniqueName(tr("New Folder With Items"), [&names](const QString &n) { return names.taken(n); });
-    const QUrl url = childUrl(directory, name);
     QPointer<QObject> target = folder;
-    bool local = directory.isLocalFile();
-    for (const QUrl &u : urls)
-        local = local && u.isLocalFile();
-    if (local) {
-        // The folder and the moves are ONE command: made together or not at all, undone with one step (the Finder's).
-        BatchOps::Steps steps{{BatchOps::Step::Kind::Mkdir, QString(), url.toLocalFile()}};
-        QList<QPair<QUrl, QUrl>> pairs;
-        for (const QUrl &u : urls) {
-            const QUrl to = childUrl(url, u.fileName());
-            steps.append({BatchOps::Step::Kind::Rename, u.toLocalFile(), to.toLocalFile()});
-            pairs.append({u, to});
-        }
-        // A look left at this path by a folder that went away outside Files must not apply to the new folder.
-        m_folderStyles.dropEntry(url.toLocalFile());
-        const QStringList pending = beginStyleMoves(urls);
-        BatchOps::Failure failure;
-        if (!BatchOps::apply(steps, &failure)) {
-            // A revert that failed leaves part of it done: the folders that did move keep their look, and that part is a command
-            // of its own, so Undo can put it back.
-            QList<QPair<QUrl, QUrl>> kept;
-            for (const auto &pair : std::as_const(pairs)) {
-                for (const BatchOps::Step &step : std::as_const(failure.applied)) {
-                    if (step.from == pair.first.toLocalFile())
-                        kept.append(pair);
-                }
+    withNames(this, directory, [this, urls, directory, target](const FileLogic::NameIndex &names) {
+        const QString name = FileLogic::uniqueName(tr("New Folder With Items"), [&names](const QString &n) { return names.taken(n); });
+        const QUrl url = childUrl(directory, name);
+        bool local = directory.isLocalFile();
+        for (const QUrl &u : urls)
+            local = local && u.isLocalFile();
+        if (local) {
+            // The folder and the moves are ONE command: made together or not at all, undone with one step (the Finder's).
+            BatchOps::Steps steps{{BatchOps::Step::Kind::Mkdir, QString(), url.toLocalFile()}};
+            QList<QPair<QUrl, QUrl>> pairs;
+            for (const QUrl &u : urls) {
+                const QUrl to = childUrl(url, u.fileName());
+                steps.append({BatchOps::Step::Kind::Rename, u.toLocalFile(), to.toLocalFile()});
+                pairs.append({u, to});
             }
-            styleMovedAll(kept);
-            endStyleMoves(pending);
-            recordCustom(tr("New Folder with Selection"), failure.applied);
-            emit operationFailed(tr("“%1” couldn’t be moved into a new folder.").arg(FileLogic::displayName(QFileInfo(failure.path).fileName())) + QLatin1Char(' ') + rollbackNote(failure.applied));
-            return;
-        }
-        styleMovedAll(pairs);
-        endStyleMoves(pending);
-        recordCustom(tr("New Folder with Selection"), steps);
-        if (auto *f = asFolder(target))
-            f->expect(url, true);
-        return;
-    }
-    KIO::MkdirJob *mkdir = KIO::mkdir(url);
-    attachDelegate(mkdir);
-    KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Mkdir, {}, url, mkdir);
-    m_book->describe(mkdir, UndoBook::Kind::NewFolder, {url}, {directory});
-    connect(mkdir, &KJob::result, this, [this, mkdir, urls, url, target] {
-        if (mkdir->error()) {
-            if (mkdir->error() != KIO::ERR_USER_CANCELED)
-                reportFailure(mkdir);
-            return;
-        }
-        if (url.isLocalFile())
+            // A look left at this path by a folder that went away outside Files must not apply to the new folder.
             m_folderStyles.dropEntry(url.toLocalFile());
-        KIO::CopyJob *move = KIO::move(urls, url);
-        attachDelegate(move);
-        KIO::FileUndoManager::self()->recordCopyJob(move);
-        m_book->describe(move, UndoBook::Kind::Move, urls, foldersOf(urls) + QList<QUrl>{folderOf(url)});
-        track(move, tr("Moving…"));
-        connect(move, &KJob::result, this, [move, url, target] {
-            if (!move->error()) {
-                if (auto *f = asFolder(target))
-                    f->expect(url, true);
+            const QStringList pending = beginStyleMoves(urls);
+            BatchOps::Failure failure;
+            if (!BatchOps::apply(steps, &failure)) {
+                // A revert that failed leaves part of it done: the folders that did move keep their look, and that part is a command
+                // of its own, so Undo can put it back.
+                QList<QPair<QUrl, QUrl>> kept;
+                for (const auto &pair : std::as_const(pairs)) {
+                    for (const BatchOps::Step &step : std::as_const(failure.applied)) {
+                        if (step.from == pair.first.toLocalFile())
+                            kept.append(pair);
+                    }
+                }
+                styleMovedAll(kept);
+                endStyleMoves(pending);
+                recordCustom(tr("New Folder with Selection"), failure.applied);
+                emit operationFailed(tr("“%1” couldn’t be moved into a new folder.").arg(FileLogic::displayName(QFileInfo(failure.path).fileName())) + QLatin1Char(' ') + rollbackNote(failure.applied));
+                return;
             }
+            styleMovedAll(pairs);
+            endStyleMoves(pending);
+            recordCustom(tr("New Folder with Selection"), steps);
+            if (auto *f = asFolder(target))
+                f->expect(url, true);
+            return;
+        }
+        KIO::MkdirJob *mkdir = KIO::mkdir(url);
+        attachDelegate(mkdir);
+        KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Mkdir, {}, url, mkdir);
+        m_book->describe(mkdir, UndoBook::Kind::NewFolder, {url}, {directory});
+        connect(mkdir, &KJob::result, this, [this, mkdir, urls, url, target] {
+            if (mkdir->error()) {
+                if (mkdir->error() != KIO::ERR_USER_CANCELED)
+                    reportFailure(mkdir);
+                return;
+            }
+            if (url.isLocalFile())
+                m_folderStyles.dropEntry(url.toLocalFile());
+            KIO::CopyJob *move = KIO::move(urls, url);
+            attachDelegate(move);
+            KIO::FileUndoManager::self()->recordCopyJob(move);
+            m_book->describe(move, UndoBook::Kind::Move, urls, foldersOf(urls) + QList<QUrl>{folderOf(url)});
+            track(move, tr("Moving…"));
+            connect(move, &KJob::result, this, [move, url, target] {
+                if (!move->error()) {
+                    if (auto *f = asFolder(target))
+                        f->expect(url, true);
+                }
+            });
         });
     });
 }
@@ -3701,7 +4044,13 @@ void FilesApp::copyPaths(const QList<QUrl> &urls)
 
 void FilesApp::openTerminal(const QUrl &folder)
 {
-    if (!folder.isLocalFile() || !QFileInfo(folder.toLocalFile()).isDir()) {
+    // Asked of the disk with a deadline (readOf, stability audit ST-F02).
+    const auto isFolder = folder.isLocalFile() ? readOf<bool>({folder}, [path = folder.toLocalFile()] { return QFileInfo(path).isDir(); }) : std::optional<bool>(false);
+    if (!isFolder) {
+        emit operationFailed(notAnswering());
+        return;
+    }
+    if (!*isFolder) {
         emit operationFailed(tr("A terminal can only open in a folder on this computer."));
         return;
     }
@@ -3745,11 +4094,26 @@ void FilesApp::sendWithLocalSend(const QStringList &argv)
         return;
     }
     const QStringList paths = argv.mid(kLocalSendArgv.size());
+    // Whether each one is there is asked of the disk with a deadline (readOf, stability audit ST-F02), once every path has the
+    // form asked for; the checks themselves are the same, and none is skipped.
+    QList<QUrl> asked;
     for (const QString &path : paths) {
-        if (!path.startsWith(QLatin1Char('/')) || path.contains(QChar(u'\0')) || !QFileInfo::exists(path)) {
+        if (!path.startsWith(QLatin1Char('/')) || path.contains(QChar(u'\0'))) {
             emit operationFailed(tr("These items can’t be sent with LocalSend: only files and folders on this computer can."));
             return;
         }
+        asked << QUrl::fromLocalFile(path);
+    }
+    const auto there = readOf<bool>(asked, [paths] {
+        return std::all_of(paths.cbegin(), paths.cend(), [](const QString &path) { return QFileInfo::exists(path); });
+    });
+    if (!there) {
+        emit operationFailed(notAnswering());
+        return;
+    }
+    if (!*there) {
+        emit operationFailed(tr("These items can’t be sent with LocalSend: only files and folders on this computer can."));
+        return;
     }
     // A dev session sends nothing: `systemd-run --user` starts LocalSend in the user's service manager, with its environment,
     // so it would open on the owner's real desktop with the files (security review of OC-13, LOW 2; as Preview's openLink).
@@ -3973,7 +4337,7 @@ QObject *FilesApp::renameBatch(const QList<QUrl> &urls, QObject *folder)
     for (const QUrl &url : urls) {
         const KFileItem item = listing ? listing->itemAt(listing->rowForUrl(url)) : KFileItem();
         if (item.isNull())
-            items.append({url, url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir(), QDateTime()});
+            items.append({url, url.isLocalFile() && readOf<bool>({url}, [path = url.toLocalFile()] { return QFileInfo(path).isDir(); }).value_or(false), QDateTime()});
         else
             items.append({url, item.isDir(), item.time(KFileItem::ModificationTime)});
     }
@@ -4176,7 +4540,12 @@ QString FilesApp::compressName(const QList<QUrl> &urls, const QString &format) c
     QStringList names;
     if (!compressible(urls, &dir, &names).isEmpty())
         return {};
-    const QString name = ArchiveLogic::compressName(names, [&dir](const QString &n) { return QFileInfo::exists(dir + QLatin1Char('/') + n); }, format);
+    // The sheet's proposal: which names are taken is read with a deadline (readOf, stability audit ST-F02), and a folder that
+    // does not answer gives the name as if none were (compressAs looks again, and says so).
+    const auto free = readOf<QString>(urls, [dir, names, format] {
+        return ArchiveLogic::compressName(names, [&dir](const QString &n) { return QFileInfo::exists(dir + QLatin1Char('/') + n); }, format);
+    });
+    const QString name = free ? *free : ArchiveLogic::compressName(names, [](const QString &) { return false; }, format);
     return name.chopped(ArchiveLogic::formatOf(format).size() + 1);
 }
 
@@ -4195,7 +4564,11 @@ QString FilesApp::compressAs(const QList<QUrl> &urls, const QVariantMap &making,
     const QString name = m.stem + extension;
     if (m.stem.isEmpty() || !FileLogic::isValidFileName(name))
         return tr("“%1” can’t be the name of a file.").arg(FileLogic::displayName(name));
-    if (QFileInfo::exists(dir + QLatin1Char('/') + name))
+    // Asked of the disk with a deadline (readOf, stability audit ST-F02).
+    const auto taken = readOf<bool>(urls, [path = dir + QLatin1Char('/') + name] { return QFileInfo::exists(path); });
+    if (!taken)
+        return notAnswering();
+    if (*taken)
         return tr("“%1” is already here: choose another name.").arg(FileLogic::displayName(name));
     if (!m.password.isEmpty() && !ArchiveLogic::passwordFits(m.password))
         return tr("This password can’t be used: it is too long, or holds a character no one can type.");
@@ -4224,7 +4597,13 @@ void FilesApp::expand(const QUrl &archive, QObject *folder)
 {
     if (refuseApplicationItems({archive}))
         return;
-    if (!canExpand(archive) || !QFileInfo(archive.toLocalFile()).isFile()) {
+    // Asked of the disk with a deadline (readOf, stability audit ST-F02).
+    const auto isFile = canExpand(archive) ? readOf<bool>({archive}, [path = archive.toLocalFile()] { return QFileInfo(path).isFile(); }) : std::optional<bool>(false);
+    if (!isFile) {
+        emit operationFailed(notAnswering());
+        return;
+    }
+    if (!*isFile) {
         emit operationFailed(tr("Only archives on this computer can be expanded."));
         return;
     }
@@ -4428,9 +4807,26 @@ QVariantMap FilesApp::permissionsOf(const QUrl &url) const
     if (!url.isLocalFile())
         return {{QStringLiteral("valid"), false}};
     const QString path = url.toLocalFile();
-    struct stat st{};
-    if (::lstat(QFile::encodeName(path).constData(), &st) != 0)
+    // What the disk says of the item, asked on a worker with a deadline (stability audit ST-F02): an item of a folder that does
+    // not answer shows no permissions, as one that is gone.
+    struct Look {
+        bool there = false;
+        struct stat st{};
+        bool readable = false;
+        bool writable = false;
+    };
+    const auto look = Workers::readNow<Look>(itemKey(url), [path] {
+        Look l;
+        l.there = ::lstat(QFile::encodeName(path).constData(), &l.st) == 0;
+        if (l.there) {
+            l.readable = QFileInfo(path).isReadable();
+            l.writable = QFileInfo(path).isWritable();
+        }
+        return l;
+    });
+    if (!look || !look->there)
         return {{QStringLiteral("valid"), false}};
+    const struct stat st = look->st;
     const unsigned mode = st.st_mode & 07777;
     const bool isDir = S_ISDIR(st.st_mode);
     const SharedLogic::Refusal refusal = refusalOf(path, st);
@@ -4444,8 +4840,8 @@ QVariantMap FilesApp::permissionsOf(const QUrl &url) const
             {QStringLiteral("owner"), userName(st.st_uid)},
             {QStringLiteral("group"), groupName(st.st_gid)},
             {QStringLiteral("ownedByMe"), st.st_uid == geteuid()},
-            {QStringLiteral("readable"), QFileInfo(path).isReadable()},
-            {QStringLiteral("writable"), QFileInfo(path).isWritable()},
+            {QStringLiteral("readable"), look->readable},
+            {QStringLiteral("writable"), look->writable},
             {QStringLiteral("isDir"), isDir},
             {QStringLiteral("editable"), reason.isEmpty()},
             {QStringLiteral("reason"), reason},
@@ -4749,8 +5145,10 @@ void FilesApp::publishJobs()
         return (pa >= 0) != (pb >= 0) ? pa >= 0 : a.id < b.id;
     });
     bool awake = false;
+    QStringList titles;
     for (const JobProgress &p : std::as_const(rows)) {
         const QString title = titleOf(p);
+        titles.append(title);
         const bool transfer = m_transfers.contains(p.id);
         const auto state = transfer ? m_transfers.state(p.id) : TransferQueue::State::Running;
         const bool runs = state == TransferQueue::State::Running;
@@ -4795,6 +5193,10 @@ void FilesApp::publishJobs()
     }
     // A long operation is not cut by the automatic sleep; one that waits for the person is no reason to stay awake (S2-23).
     m_sleep.hold(awake);
+    // The end of the session is another matter (stability audit ST-F01): a power-off or a restart waits for logind's delay while
+    // anything is listed, and Log Out, Restart and Shut Down ask first (workmarker.h), one that waits for an answer included.
+    m_powerOff.hold(!rows.isEmpty());
+    m_work.set(titles);
     if (m_ongoing)
         m_ongoing->sync(activities);
     if (list == m_jobList)
@@ -4971,7 +5373,9 @@ void FilesApp::startMoveHere(const QList<QUrl> &sources, const QUrl &dest, const
 
 QString FilesApp::mimeTypeOf(const QUrl &url) const
 {
-    return QMimeDatabase().mimeTypeForUrl(url).name();
+    // A name that does not tell the type has the file's first bytes read: from its name alone when its folder does not answer (ST-F02).
+    const auto type = readOf<QString>({url}, [url] { return QMimeDatabase().mimeTypeForUrl(url).name(); });
+    return type ? *type : QMimeDatabase().mimeTypeForFile(url.fileName(), QMimeDatabase::MatchExtension).name();
 }
 
 QString FilesApp::defaultApplication(const QString &mimeType) const
@@ -5025,6 +5429,9 @@ void FilesApp::alwaysOpenWith(const QString &storageId, const QList<QUrl> &urls)
     }
     QSet<QString> types;
     QMimeDatabase db;
+    // The kind of each item is read from the item: not of a folder that does not answer (answering, ST-F02).
+    if (!answering(this, urls))
+        return;
     for (const QUrl &u : urls) {
         const QString type = (u.isLocalFile() ? db.mimeTypeForFile(u.toLocalFile()) : db.mimeTypeForUrl(u)).name();
         if (!types.contains(type) && service->hasMimeType(type)) {
@@ -5071,8 +5478,14 @@ QString FilesApp::renameUnavailable(const QUrl &url) const
 {
     if (url.scheme() == QLatin1String("trash"))
         return tr("Items in the Trash can’t be renamed.");
-    const QUrl folder = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
-    return !url.isLocalFile() || QFileInfo(folder.toLocalFile()).isWritable() ? QString() : tr("Items of a read-only folder can’t be renamed.");
+    if (!url.isLocalFile())
+        return QString();
+    // Asked of the disk on a worker, with a deadline (stability audit ST-F02).
+    const QString folder = folderKey(url);
+    const auto writable = Workers::readNow<bool>(folder, [folder] { return QFileInfo(folder).isWritable(); });
+    if (!writable)
+        return notAnswering();
+    return *writable ? QString() : tr("Items of a read-only folder can’t be renamed.");
 }
 
 QVariantMap FilesApp::infoAfterMove(const QVariantMap &info, const QList<QUrl> &from, const QList<QUrl> &to) const
@@ -5135,36 +5548,55 @@ void FilesApp::rename(const QUrl &url, const QString &newName, QObject *folder, 
     const QUrl destination = childUrl(url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash), newName);
     // A case-only change on a case-sensitive filesystem is a different name and fine.
     const QUrl parent = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
-    if ((localExists(destination) && QFileInfo(destination.toLocalFile()).canonicalFilePath() != QFileInfo(url.toLocalFile()).canonicalFilePath())
-        || folderIndex(parent).taken(newName, url.fileName())) {
-        tell(tr("The name “%1” is already taken. Please choose a different name.").arg(FileLogic::displayName(newName)));
-        return;
-    }
-    // KIO::moveAs (a CopyJob) rather than KIO::rename: FileUndoManager records CopyJob operations only.
-    KIO::CopyJob *job = KIO::moveAs(url, destination, KIO::HideProgressInfo);
-    attachDelegate(job);
-    KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Rename, {url}, destination, job);
-    m_book->describe(job, UndoBook::Kind::Rename, {destination}, {parent});
     QPointer<QObject> target = folder;
-    const QStringList pending = beginStyleMoves({url});
-    connect(job, &KJob::result, this, [this, job, url, newName, destination, target, pending, done, tell] {
-        if (job->error()) {
-            endStyleMoves(pending);
-            const bool failed = job->error() != KIO::ERR_USER_CANCELED;
-            if (!failed || done.isCallable()) {
-                tell(failed ? failureSentence(job, OperationError::placeOf(url), {}, true) : QString());
-                return;
-            }
-            reportFailure(job, OperationError::placeOf(url), {}, true);
-            emit renameRefused(url, newName, target);
+    auto taken = std::make_shared<bool>(false);
+    const auto go = [this, url, newName, destination, parent, target, done, tell, taken](bool answered) {
+        if (!answered) {
+            tell(notAnswering());
             return;
         }
-        styleMoved(url, destination);
-        endStyleMoves(pending);
-        if (auto *f = asFolder(target))
-            f->expect(destination, false);
-        tell(QString());
-    });
+        if (*taken) {
+            tell(tr("The name “%1” is already taken. Please choose a different name.").arg(FileLogic::displayName(newName)));
+            return;
+        }
+        // KIO::moveAs (a CopyJob) rather than KIO::rename: FileUndoManager records CopyJob operations only.
+        KIO::CopyJob *job = KIO::moveAs(url, destination, KIO::HideProgressInfo);
+        attachDelegate(job);
+        KIO::FileUndoManager::self()->recordJob(KIO::FileUndoManager::Rename, {url}, destination, job);
+        m_book->describe(job, UndoBook::Kind::Rename, {destination}, {parent});
+        const QStringList pending = beginStyleMoves({url});
+        connect(job, &KJob::result, this, [this, job, url, newName, destination, target, pending, done, tell] {
+            if (job->error()) {
+                endStyleMoves(pending);
+                const bool failed = job->error() != KIO::ERR_USER_CANCELED;
+                if (!failed || done.isCallable()) {
+                    tell(failed ? failureSentence(job, OperationError::placeOf(url), {}, true) : QString());
+                    return;
+                }
+                reportFailure(job, OperationError::placeOf(url), {}, true);
+                emit renameRefused(url, newName, target);
+                return;
+            }
+            styleMoved(url, destination);
+            endStyleMoves(pending);
+            if (auto *f = asFolder(target))
+                f->expect(destination, false);
+            tell(QString());
+        });
+    };
+    if (!url.isLocalFile()) {
+        go(true); // nothing of it is read here: KIO says when the name is taken
+        return;
+    }
+    // Whether the name is taken is asked of the disk on a worker (stability audit ST-F02: the folder may be a share that stopped
+    // answering); the rename starts before this returns when the folder answered within Workers::kQuickMs, as it always did.
+    Workers::answer(
+        this, folderKey(url),
+        [taken, url, destination, parent, newName] {
+            *taken = (localExists(destination) && QFileInfo(destination.toLocalFile()).canonicalFilePath() != QFileInfo(url.toLocalFile()).canonicalFilePath())
+                || folderIndex(parent).taken(newName, url.fileName());
+        },
+        go);
 }
 
 QVariantMap FilesApp::extensionChange(const QUrl &url, const QString &newName) const
@@ -5247,47 +5679,80 @@ void FilesApp::duplicate(const QList<QUrl> &urls, QObject *folder)
         int running = 0;
     };
     auto made = std::make_shared<Made>();
-    // One listing per folder for the whole command (audit F5), each name given added to it.
-    QHash<QUrl, FileLogic::NameIndex> indexes;
-    for (const QUrl &url : urls) {
-        if (url.scheme() == QLatin1String("trash"))
-            continue;
-        const QUrl directory = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
-        const bool isDir = url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir();
-        FileLogic::NameIndex &names = indexFor(indexes, directory);
-        // A name given to a duplicate whose job has not made its file yet is taken too: Duplicate twice in a row gave both
-        // runs "name copy", and the second one a conflict sheet.
-        const QString name = FileLogic::duplicateName(url.fileName(), isDir, tr("copy"), [this, &directory, &names](const QString &n) {
-            return names.taken(n) || m_namesOnTheirWay.contains(childUrl(directory, n));
-        });
-        names.add(name);
-        const QUrl destination = childUrl(directory, name);
-        m_namesOnTheirWay.insert(destination);
-        KIO::CopyJob *job = KIO::copyAs(url, destination, KIO::HideProgressInfo);
-        attachDelegate(job);
-        ++made->running;
-        connect(job, &KJob::result, this, [this, job, destination, made, target] {
-            m_namesOnTheirWay.remove(destination);
-            if (!job->error())
-                made->urls.append(destination);
-            if (--made->running > 0 || made->urls.isEmpty())
+    // What the disk says of the items and of their folders, read on a worker with a deadline (stability audit ST-F02: a folder
+    // may be a share that stopped answering): one listing per folder for the whole command (audit F5), and what is a folder.
+    struct Look {
+        QHash<QUrl, FileLogic::NameIndex> indexes;
+        QSet<QUrl> folders;
+    };
+    auto look = std::make_shared<Look>();
+    const QUrl first = urls.value(0);
+    Workers::answer(
+        this, first.isLocalFile() ? folderKey(first) : QString(),
+        [look, urls] {
+            for (const QUrl &url : urls) {
+                if (url.scheme() == QLatin1String("trash"))
+                    continue;
+                if (url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir())
+                    look->folders.insert(url);
+                indexFor(look->indexes, url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash));
+            }
+        },
+        [this, urls, made, target, look](bool answered) {
+            if (!answered) {
+                emit operationFailed(notAnswering());
                 return;
-            CustomCommand command{0, UndoBook::words(UndoBook::Kind::Duplicate, made->urls), {}};
-            command.products = made->urls;
-            recordCustom(command);
-            // All of them are selected, not the last one alone.
-            if (auto *f = asFolder(target))
-                f->expectAll(made->urls);
+            }
+            // Each name given is added to its folder's listing.
+            QHash<QUrl, FileLogic::NameIndex> indexes = look->indexes;
+            for (const QUrl &url : urls) {
+                if (url.scheme() == QLatin1String("trash"))
+                    continue;
+                const QUrl directory = url.adjusted(QUrl::RemoveFilename | QUrl::StripTrailingSlash);
+                const bool isDir = look->folders.contains(url);
+                FileLogic::NameIndex &names = indexFor(indexes, directory);
+                // A name given to a duplicate whose job has not made its file yet is taken too: Duplicate twice in a row gave both
+                // runs "name copy", and the second one a conflict sheet.
+                const QString name = FileLogic::duplicateName(url.fileName(), isDir, tr("copy"), [this, &directory, &names](const QString &n) {
+                    return names.taken(n) || m_namesOnTheirWay.contains(childUrl(directory, n));
+                });
+                names.add(name);
+                const QUrl destination = childUrl(directory, name);
+                m_namesOnTheirWay.insert(destination);
+                KIO::CopyJob *job = KIO::copyAs(url, destination, KIO::HideProgressInfo);
+                attachDelegate(job);
+                ++made->running;
+                connect(job, &KJob::result, this, [this, job, destination, made, target] {
+                    m_namesOnTheirWay.remove(destination);
+                    if (!job->error())
+                        made->urls.append(destination);
+                    if (--made->running > 0 || made->urls.isEmpty())
+                        return;
+                    CustomCommand command{0, UndoBook::words(UndoBook::Kind::Duplicate, made->urls), {}};
+                    command.products = made->urls;
+                    recordCustom(command);
+                    // All of them are selected, not the last one alone.
+                    if (auto *f = asFolder(target))
+                        f->expectAll(made->urls);
+                });
+                track(job, tr("Duplicating “%1”…").arg(FileLogic::displayName(url.fileName())));
+                enqueueTransfer(job);
+            }
         });
-        track(job, tr("Duplicating “%1”…").arg(FileLogic::displayName(url.fileName())));
-        enqueueTransfer(job);
-    }
 }
 
 void FilesApp::drop(const QList<QUrl> &given, const QUrl &destination, QObject *folder)
 {
     if (given.isEmpty() || !destination.isValid())
         return;
+    if (m_dropAnswer) {
+        // The portal has not said yet which files these are (readDrop): the drop goes on when it has, or when its time is up.
+        m_dropsWaiting.append([this, given, destination, target = QPointer<QObject>(folder), targeted = folder != nullptr] {
+            if (!targeted || target)
+                drop(given, destination, target);
+        });
+        return;
+    }
     const QList<QUrl> urls = droppedUrls(given);
     if (urls.isEmpty()) {
         emit operationFailed(tr("The item couldn’t be dropped: its app didn’t say in time which one it is. Drag it again."));
@@ -5495,11 +5960,21 @@ void FilesApp::redoOther(const CustomCommand &command, bool back)
         return;
     }
     if (back) {
-        QList<QUrl> there;
-        for (const QUrl &url : command.products) {
-            if (localExists(url))
-                there.append(url);
+        // Which of them are still there, asked with a deadline (readOf, stability audit ST-F02).
+        const auto found = readOf<QList<QUrl>>(command.products, [products = command.products] {
+            QList<QUrl> out;
+            for (const QUrl &url : products) {
+                if (localExists(url))
+                    out.append(url);
+            }
+            return out;
+        });
+        if (!found) {
+            emit operationFailed(notAnswering());
+            m_busyOther = false;
+            return;
         }
+        const QList<QUrl> there = *found;
         if (there.isEmpty()) {
             // All of them were moved or deleted since: nothing is left to take back.
             emit operationFailed(tr("%1 can’t be undone: its items aren’t there any more.").arg(command.text));
@@ -5664,14 +6139,57 @@ QString FilesApp::schemeReason(const QUrl &url) const
     return QString();
 }
 
+std::optional<QList<TagStore::Info>> FilesApp::tagInfos(const QList<QUrl> &urls) const
+{
+    QList<TagStore::Info> infos;
+    const std::optional<QString> key = offDisk(urls);
+    QStringList asked;
+    for (const QUrl &url : urls) {
+        const QString path = url.isLocalFile() ? url.toLocalFile() : QString();
+        if (path.isEmpty())
+            infos.append(TagStore::Info());
+        else if (!key)
+            infos.append(m_tagCache.info(path));
+        else if (const TagStore::Info *kept = m_tagCache.kept(path))
+            infos.append(*kept);
+        else {
+            infos.append(TagStore::Info());
+            asked.append(path);
+        }
+    }
+    if (asked.isEmpty())
+        return infos;
+    // One read for all of them: a worker each would wait once per item of a long selection.
+    const auto found = Workers::readNow<QHash<QString, TagStore::Info>>(*key, [asked] {
+        QHash<QString, TagStore::Info> out;
+        for (const QString &path : asked)
+            out.insert(path, TagStore::probe(path));
+        return out;
+    });
+    if (!found)
+        return std::nullopt;
+    for (auto it = found->cbegin(); it != found->cend(); ++it)
+        m_tagCache.keep(it.key(), it.value());
+    for (qsizetype i = 0; i < urls.size(); ++i) {
+        const auto it = found->constFind(urls.at(i).toLocalFile());
+        if (it != found->cend())
+            infos[i] = *it;
+    }
+    return infos;
+}
+
 QString FilesApp::tagsUnavailable(const QList<QUrl> &urls) const
 {
     // Answered from the short-lived cache (the selection is asked on every selection change); a write decides afresh.
-    for (const QUrl &url : urls) {
+    const auto infos = tagInfos(urls);
+    for (qsizetype i = 0; i < urls.size(); ++i) {
+        const QUrl &url = urls.at(i);
         const QString scheme = schemeReason(url);
         if (!scheme.isEmpty())
             return scheme;
-        const QString why = tagsReason(url, m_tagCache.info(url.toLocalFile()).support);
+        if (!infos)
+            return notAnswering();
+        const QString why = tagsReason(url, infos->at(i).support);
         if (!why.isEmpty())
             return why;
     }
@@ -5681,9 +6199,10 @@ QString FilesApp::tagsUnavailable(const QList<QUrl> &urls) const
 QVariantList FilesApp::colorTagStates(const QList<QUrl> &urls) const
 {
     QList<QStringList> lists;
-    for (const QUrl &url : urls) {
-        if (url.isLocalFile())
-            lists.append(m_tagCache.info(url.toLocalFile()).tags);
+    const auto infos = tagInfos(urls);
+    for (qsizetype i = 0; i < urls.size(); ++i) {
+        if (urls.at(i).isLocalFile())
+            lists.append(infos ? infos->at(i).tags : QStringList());
     }
     QVariantList out;
     const QList<int> states = TagLogic::colorStates(lists);
@@ -5697,7 +6216,8 @@ QStringList FilesApp::tagNamesOf(const QUrl &url) const
     QStringList names;
     if (!url.isLocalFile())
         return names;
-    const QStringList tags = TagLogic::displayOrder(TagStore::read(url.toLocalFile()));
+    const auto stored = readOf<QStringList>({url}, [path = url.toLocalFile()] { return TagStore::read(path); });
+    const QStringList tags = TagLogic::displayOrder(stored.value_or(QStringList()));
     for (const QString &tag : tags)
         names.append(TagLogic::displayName(tag));
     return names;
@@ -5706,7 +6226,7 @@ QStringList FilesApp::tagNamesOf(const QUrl &url) const
 void FilesApp::toggleColorTag(const QList<QUrl> &urls, int index)
 {
     const QString key = TagLogic::colorKey(index);
-    if (key.isEmpty() || urls.isEmpty())
+    if (key.isEmpty() || urls.isEmpty() || !answering(this, urls))
         return;
     // The same rule as the menu's checkmark (colour names match without regard to case: another application's "red" is
     // Red), read afresh. A read that fails stops everything: nothing is written from a guess.
@@ -5747,6 +6267,9 @@ void FilesApp::removeTag(const QList<QUrl> &urls, const QString &tag)
 
 void FilesApp::rewriteTags(const QList<QUrl> &urls, const QString &tag, bool on)
 {
+    // The tags are read and written here, on each item: not of a folder that does not answer (answering, ST-F02).
+    if (!answering(this, urls))
+        return;
     BatchOps::Steps steps;
     QStringList failed;
     QString reason;
@@ -5814,7 +6337,9 @@ void FilesApp::attributesWritten(const BatchOps::Steps &steps)
 
 QString FilesApp::commentOf(const QUrl &url) const
 {
-    return url.isLocalFile() ? TagStore::readComment(url.toLocalFile()) : QString();
+    if (!url.isLocalFile())
+        return QString();
+    return readOf<QString>({url}, [path = url.toLocalFile()] { return TagStore::readComment(path); }).value_or(QString());
 }
 
 QVariantList FilesApp::factsOf(const QUrl &url, const QString &stamp)
@@ -5828,7 +6353,10 @@ QString FilesApp::commentUnavailable(const QUrl &url) const
         return tr("Items in the Trash can’t have a comment.");
     if (!url.isLocalFile())
         return tr("Comments are available for files on this computer only.");
-    switch (m_tagCache.info(url.toLocalFile()).support) {
+    const auto infos = tagInfos({url});
+    if (!infos)
+        return notAnswering();
+    switch (infos->constFirst().support) {
     case TagStore::Support::Supported:
         break;
     case TagStore::Support::Missing:
@@ -5852,6 +6380,9 @@ bool FilesApp::setComment(const QUrl &url, const QString &text)
         emit operationFailed(tr("The comment of “%1” couldn’t be changed: %2").arg(FileLogic::displayName(url.fileName()), why));
         return false;
     };
+    // The comment is read and written here, on the item: not of a folder that does not answer (answering, ST-F02).
+    if (!answering(this, {url}))
+        return false;
     m_tagCache.invalidate(path);
     if (const QString why = commentUnavailable(url); !why.isEmpty())
         return refuse(why);
@@ -5879,15 +6410,27 @@ QString FilesApp::folderStyleUnavailable(const QList<QUrl> &urls) const
 {
     if (urls.isEmpty())
         return tr("Nothing is selected.");
-    for (const QUrl &url : urls) {
+    // What each item is, asked at every selection for the menus: never of a folder that does not answer (readOf, ST-F03).
+    enum What { Folder, Link, Other };
+    const auto what = readOf<QList<int>>(urls, [urls] {
+        QList<int> out;
+        for (const QUrl &url : urls) {
+            const QFileInfo info(url.toLocalFile());
+            out.append(!url.isLocalFile() ? Folder : info.isSymLink() ? Link : info.isDir() ? Folder : Other);
+        }
+        return out;
+    });
+    for (qsizetype i = 0; i < urls.size(); ++i) {
+        const QUrl &url = urls.at(i);
         if (url.scheme() == QLatin1String("trash"))
             return tr("Folders in the Trash can’t be customized.");
         if (!url.isLocalFile())
             return tr("Folders can be customized on this computer only.");
-        const QFileInfo info(url.toLocalFile());
-        if (info.isSymLink())
+        if (!what)
+            return notAnswering();
+        if (what->value(i) == Link)
             return tr("Links can’t be customized.");
-        if (!info.isDir())
+        if (what->value(i) != Folder)
             return tr("Only folders can be customized.");
     }
     return QString();
@@ -5974,8 +6517,8 @@ QUrl FilesApp::tagSearchUrl(const QString &tag, const QUrl &from) const
     QUrl folder;
     if (TagLogic::isSearchUrl(from))
         folder = TagLogic::searchFolder(from);
-    else if (from.isLocalFile() && QFileInfo(from.toLocalFile()).isDir())
-        folder = from;
+    else if (from.isLocalFile() && readOf<bool>({from}, [path = from.toLocalFile()] { return QFileInfo(path).isDir(); }).value_or(false))
+        folder = from; // asked with a deadline (readOf, ST-F02): a folder that does not answer is not searched, the home folder is
     else
         folder = QUrl::fromLocalFile(QDir::homePath());
     return TagLogic::searchUrl(tag, folder);
@@ -6282,9 +6825,21 @@ QVariantList FilesApp::windowsList(const QList<QUrl> &urls, bool select, bool op
     QList<QUrl> files;
     QList<QUrl> places;
     // With --open anything that is no folder is an item of its folder, where its sheet or its message shows.
-    for (const QUrl &url : urls) {
-        const QFileInfo item(url.toLocalFile());
-        ((open ? !(url.isLocalFile() && item.isDir()) : !select && url.isLocalFile() && item.isFile()) ? files : places) << url;
+    // What each one is, asked with a deadline (readOf, stability audit ST-F02): one that does not answer is shown as a place,
+    // whose listing says what it has to say, or (--open) goes to open(), which says it.
+    enum What { Neither, Folder, File };
+    const QList<int> what = readOf<QList<int>>(urls, [urls] {
+                                QList<int> out;
+                                for (const QUrl &url : urls) {
+                                    const QFileInfo item(url.toLocalFile());
+                                    out << (!url.isLocalFile() ? Neither : item.isDir() ? Folder : item.isFile() ? File : Neither);
+                                }
+                                return out;
+                            })
+                                .value_or(QList<int>(urls.size(), Neither));
+    for (qsizetype i = 0; i < urls.size(); ++i) {
+        const QUrl &url = urls.at(i);
+        ((open ? what.at(i) != Folder : !select && what.at(i) == File) ? files : places) << url;
     }
     QVariantList out;
     for (const NavLogic::StartWindow &window : NavLogic::startWindows(places, select) + NavLogic::startWindows(files, true)) {
@@ -6311,7 +6866,7 @@ QVariantList FilesApp::startWindows() const
 
 bool FilesApp::opensWithoutWindow() const
 {
-    if (!m_openInitial || m_initialUrls.isEmpty())
+    if (!m_openInitial || m_initialUrls.isEmpty() || !answers(m_initialUrls))
         return false;
     return std::all_of(m_initialUrls.cbegin(), m_initialUrls.cend(), [this](const QUrl &url) {
         const LaunchGuard::Facts facts = LaunchGuard::inspect(url);
@@ -6331,7 +6886,8 @@ void FilesApp::openInitialLocations()
         return;
     QList<QUrl> items;
     for (const QUrl &url : std::as_const(m_initialUrls)) {
-        if (!(url.isLocalFile() && QFileInfo(url.toLocalFile()).isDir()))
+        // As windowsList: asked with a deadline, and what does not answer goes to open(), which says it.
+        if (!(url.isLocalFile() && readOf<bool>({url}, [path = url.toLocalFile()] { return QFileInfo(path).isDir(); }).value_or(false)))
             items << url;
     }
     if (!items.isEmpty())

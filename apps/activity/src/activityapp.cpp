@@ -965,8 +965,9 @@ void askShellToReopen(QObject *parent)
     runWithTimeout(reopenCommand(), env, grassfield::apps::runmode::kShellIpcMs, parent);
 }
 
-Launch claimOrHandOver(QDBusConnection &bus, ActivityService *service, const QString &token, int answerMs)
+Launch claimOrHandOver(QDBusConnection &bus, ActivityService *service, const QString &token, int answerMs, int startingMs)
 {
+    namespace secondstart = grassfield::apps::secondstart;
     const QString name = ActivityService::serviceName();
     const QString path = QStringLiteral("/org/grassfield/Activity");
     bus.registerObject(path, service, QDBusConnection::ExportScriptableSlots);
@@ -975,14 +976,12 @@ Launch claimOrHandOver(QDBusConnection &bus, ActivityService *service, const QSt
             return Launch::Run;
         QDBusMessage call = QDBusMessage::createMethodCall(name, path, QStringLiteral("org.grassfield.Activity"), QStringLiteral("Activate"));
         call << token;
-        const QDBusMessage reply = bus.call(call, QDBus::Block, answerMs);
-        if (reply.type() == QDBusMessage::ReplyMessage)
-            return Launch::Leave;
-        // Only a name left meanwhile is taken; a running app that answers late (still starting) or not at all keeps its
-        // one window: a busy app opens nothing more.
-        const QString error = reply.errorName();
-        if (error != QLatin1String("org.freedesktop.DBus.Error.ServiceUnknown")
-            && error != QLatin1String("org.freedesktop.DBus.Error.NameHasNoOwner"))
+        // Only a name left meanwhile is taken; a running app that answers late (still starting) keeps its one window. One that
+        // has been running for a while and says nothing within `answerMs` is Silent (secondstart.h, ST-A03).
+        const secondstart::Answer answer = secondstart::handOver(bus, call, answerMs, startingMs);
+        if (answer == secondstart::Answer::Silent)
+            return Launch::Silent;
+        if (answer != secondstart::Answer::NoOwner)
             return Launch::Leave;
     }
     return Launch::Leave;

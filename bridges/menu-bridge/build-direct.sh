@@ -42,7 +42,7 @@ if [[ ${1:-} == "--tests" ]]; then
 fi
 
 # shellcheck disable=SC2046
-g++ "${cxxflags[@]}" -I"$here/src" \
+g++ "${cxxflags[@]}" -I"$here/src" -I"$root/apps" -I"$root/ui/i18n" \
   $(pkg-config --cflags Qt6Core Qt6DBus Qt6Network libsystemd) \
   "$here/src/main.cpp" "$here/src/Bridge.cpp" "$here/src/LauncherWatcher.cpp" "$here/src/MenuClient.cpp" "${logic[@]}" \
   "$out/menu-bridge-moc/moc_MenuClient.cpp" "$out/menu-bridge-moc/moc_LauncherWatcher.cpp" "$out/menu-bridge-moc/moc_BusLoss.cpp" "$out/menu-bridge-moc/moc_Bridge.cpp" \

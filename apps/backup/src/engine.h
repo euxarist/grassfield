@@ -136,6 +136,7 @@ private:
     std::unique_ptr<apps::OngoingPublisher> m_ongoing;
     QElapsedTimer m_began, m_lastWrite;
     QString m_operation;
+    bool m_overtime = false; // the run reached its time limit (engine.cpp kRunLimitMs) and stopped restic itself
 };
 
 } // namespace grassfield::backup
