@@ -1252,6 +1252,75 @@ TEST_F(SyncTest, WhatARunThatEndedHadMetIsDeleted)
     EXPECT_EQ(two->logins(), all);
 }
 
+// One login changed on two devices in the same second, and an older file took the place of the one that had the first of them before the other device saw it.
+// Nothing but the passwords themselves tells the two versions apart, and those are not all read at each run: each device has its own until the next change.
+TEST_F(SyncTest, TwoOfOneSecondAndAnOlderFile)
+{
+    const auto one = device("one"), two = device("two");
+    one->login("https://a.example", "ana", "before");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    const QByteArray earlier = bytes(file);
+    g_clock += 10;
+    one->login("https://a.example", "ana", "of one");
+    --g_clock;
+    two->login("https://a.example", "ana", "of two");
+    two->go();
+    write(file, earlier);
+    one->go();
+    EXPECT_EQ(two->go().problem, Problem::None);
+    const QString login = s("https://a.example ana");
+    EXPECT_EQ(one->logins().value(login), s("of one"));
+    EXPECT_EQ(two->logins().value(login), s("of two"));
+
+    one->login("https://a.example", "ana", "after");
+    one->go();
+    two->go();
+    EXPECT_EQ(one->logins().value(login), s("after"));
+    EXPECT_EQ(two->logins().value(login), s("after"));
+}
+
+// What such a run wrote is in no entry any more: its entry was deleted before the next one, and another one has a later password under that name. Nothing on this
+// device tells it from a password that was saved here at that time, so it counts as one: it stays, everywhere, and the other is in the history.
+TEST_F(SyncTest, WhatARunThatEndedWroteIsInNoEntry)
+{
+    const auto one = device("one");
+    auto two = device("two");
+    one->login("https://c.example", "ana", "always there");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    const QString first = one->login("https://a.example", "ana", "first");
+    one->go();
+    const QByteArray earlier = bytes(file);
+    one->vault.kept.remove(first);
+    EXPECT_EQ(one->go().removed, 1);
+    one->login("https://a.example", "ana", "second");
+    one->go();
+    const QByteArray later = bytes(file);
+
+    write(file, earlier);
+    const QString state = dir.filePath(s("state-two/sync.json"));
+    QByteArray kept;
+    two->vault.meanwhile = [&] { kept = bytes(state); };
+    EXPECT_EQ(two->go().received, 1);
+    const QMap<QString, FakeVault::Kept> vault = two->vault.kept;
+    two = device("two");
+    write(state, kept);
+    two->vault.kept = vault;
+
+    write(file, later);
+    two->go();
+    one->go();
+    const QMap<QString, QString> all{{s("https://a.example ana"), s("first")}, {s("https://c.example ana"), s("always there")}};
+    EXPECT_EQ(one->logins(), all);
+    EXPECT_EQ(two->logins(), all);
+    elsewhere(file, [](kdbx::File &in) {
+        const QList<kdbx::Place> there = kdbx::places(in);
+        EXPECT_EQ(there.size(), 2);
+        EXPECT_TRUE(std::any_of(there.cbegin(), there.cend(), [](const kdbx::Place &place) { return kdbx::holds(*place.entry, "second"); })) << "the other is in the history";
+    });
+}
+
 // The keyring and the file of an earlier day are both back, from before two entries of a login became one, and the one that stayed is not in them. It was not
 // deleted, so what it said since is the later password, whichever of the two entries stays now.
 TEST_F(SyncTest, AnOldFileFromBeforeItsEntry)
