@@ -176,8 +176,11 @@ SyncPlan::SyncPlan(kdbx::File &file, const QList<Entry> &items, const QList<Pair
         // Deleted here. What changed there since stays, and comes back; a login that was saved again under that name meets the entry below.
         const auto login = m_logins.constFind(pair.uuid);
         if (login != m_logins.constEnd() && m_items.contains(keyOf(*login))) {
-            // (an item of that name which is older than the one that was known)
-            before = before || m_here.value(m_items.value(keyOf(*login))).item.made < pair.itemMade;
+            // (an item of that name which is older than the one that was known, or whose last change was before that one's: the one that was known came after it)
+            Here &here = m_here[m_items.value(keyOf(*login))];
+            const bool earlier = here.item.changed < pair.itemChanged; // (and not saved again since)
+            before = before || earlier || here.item.made < pair.itemMade;
+            here.later = earlier ? std::max(here.later, pair.entryChanged) : here.later;
             continue;
         }
         // (one that is gone there too tells as much of this Vault as the others: its entry may have become one with another)
@@ -421,7 +424,9 @@ void SyncPlan::meet(Here &here, const QByteArray &secret)
     // before as well, which has not all that the entry had.)
     const qint64 changed = item.changed > 0 ? item.changed : m_now;
     const bool before = here.old && (!login || missing || m_older || kdbx::holds(*login->entry, secret));
-    const qint64 when = !here.known ? changed : before ? std::min(changed, pair.entryChanged - 1) : here.moved || here.old ? std::max(changed, pair.entryChanged + 1) : pair.entryChanged;
+    // (nor is the date of its item the one of its password: a run may have written it, when an earlier one of these Vaults was here)
+    const bool written = !here.known && here.later > 0 && login && kdbx::holds(*login->entry, secret);
+    const qint64 when = written ? std::min(changed, here.later - 1) : !here.known ? changed : before ? std::min(changed, pair.entryChanged - 1) : here.moved || here.old ? std::max(changed, pair.entryChanged + 1) : pair.entryChanged;
     if (!login) {
         // (a deletion that another copy still tells of covers what was there before its date)
         const qint64 went = m_gone.value(pair.uuid), placed = went > std::max(when, pair.entryPlaced) ? went : pair.entryPlaced;

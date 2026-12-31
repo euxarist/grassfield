@@ -1284,6 +1284,74 @@ TEST_F(SyncTest, AnOldFileFromBeforeItsEntry)
     }
 }
 
+// The keyring of the first day was back, and a run brought it up to date; now that of the second day is, whose item of a login was made after the one of the
+// first day, and changed before it was. It is a keyring from before all the same: what it lacks is asked about.
+TEST_F(SyncTest, TheKeyringOfTheSecondDayAfterThatOfTheFirst)
+{
+    const auto one = device("one"), two = device("two");
+    const QString first = one->login("https://a.example", "ana", "first");
+    one->login("https://c.example", "ana", "always there");
+    ASSERT_EQ(one->create(file), Problem::None);
+    ASSERT_EQ(two->join(file), Problem::None);
+    const QMap<QString, FakeVault::Kept> firstDay = one->vault.kept;
+    one->vault.kept.remove(first);
+    one->login("https://a.example", "ana", "second");
+    one->go();
+    const QMap<QString, FakeVault::Kept> secondDay = one->vault.kept;
+    one->vault.kept = firstDay;
+    EXPECT_EQ(one->go().received, 1);
+    one->login("https://b.example", "ana", "the third day");
+    one->go();
+    EXPECT_EQ(two->go().received, 2);
+    one->vault.kept = secondDay;
+
+    EXPECT_EQ(one->go().problem, Problem::GoneFromVault);
+    const QMap<QString, QString> all{{s("https://a.example ana"), s("second")}, {s("https://b.example ana"), s("the third day")}, {s("https://c.example ana"), s("always there")}};
+    two->go();
+    EXPECT_EQ(two->logins(), all);
+    one->go(SyncPlan::Gone::Restore);
+    EXPECT_EQ(one->logins(), all);
+}
+
+// The keyring of the first day was back twice. Between the two a run had brought it up to date, and the keyring of that moment is back now: its item has the date at
+// which that run wrote it, and not the one of the password, which the entry had before the one of today. When the person saves that password again in it, it is the
+// newest one.
+TEST_F(SyncTest, AnOldVaultThatARunHadWritten)
+{
+    for (const bool again : {false, true}) {
+        const QString path = dir.filePath(again ? s("cloud/again.kdbx") : s("cloud/not.kdbx"));
+        const auto one = device(again ? "one-again" : "one"), two = device(again ? "two-again" : "two");
+        one->login("https://c.example", "ana", "always there");
+        ASSERT_EQ(one->create(path), Problem::None);
+        const QMap<QString, FakeVault::Kept> firstDay = one->vault.kept;
+        one->login("https://a.example", "ana", "last week's");
+        one->login("https://b.example", "ana", "b1");
+        one->go();
+        ASSERT_EQ(two->join(path), Problem::None);
+        two->login("https://a.example", "ana", "today's");
+        one->vault.kept = firstDay;
+        EXPECT_EQ(one->go().problem, Problem::GoneFromVault);
+        EXPECT_EQ(one->go(SyncPlan::Gone::Restore).received, 2);
+        const QMap<QString, FakeVault::Kept> between = one->vault.kept;
+        two->go();
+        one->vault.kept = firstDay;
+        EXPECT_EQ(one->go().problem, Problem::GoneFromVault);
+        one->go(SyncPlan::Gone::Restore);
+        const auto all = [](const char *password) {
+            return QMap<QString, QString>{{s("https://a.example ana"), s(password)}, {s("https://b.example ana"), s("b1")}, {s("https://c.example ana"), s("always there")}};
+        };
+        ASSERT_EQ(one->logins(), all("today's"));
+        one->vault.kept = between;
+        if (again)
+            one->login("https://a.example", "ana", "last week's");
+
+        one->go();
+        two->go();
+        EXPECT_EQ(one->logins(), all(again ? "last week's" : "today's"));
+        EXPECT_EQ(two->logins(), all(again ? "last week's" : "today's"));
+    }
+}
+
 // Deleted on two devices, and one of them had a later password of it from a phone: that one is deleted too, for the copy that brings it again as well.
 TEST_F(SyncTest, WhatWasDeletedHereIsDeletedUpToItsLastVersion)
 {

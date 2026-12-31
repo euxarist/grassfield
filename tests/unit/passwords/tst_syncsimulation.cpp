@@ -719,7 +719,8 @@ private:
             const Item &was = had.value(name);
             ++all;
             lacks += !had.contains(name);
-            older = older || (had.contains(name) && (was.id == kept.item.id ? was.changed < known.value(was.id).at(2).toInteger() : was.made < known.value(kept.item.id).at(4).toInteger()));
+            const QJsonArray pair = known.value(kept.item.id);
+            older = older || (had.contains(name) && (was.changed < pair.at(2).toInteger() || (was.id != kept.item.id && was.made < pair.at(4).toInteger())));
         }
         if (!older && lacks < 2) {
             one.vault.kept = now;
@@ -878,7 +879,7 @@ private:
 };
 
 // Rounds where one rule of the synchronisation is needed that few others ask for.
-constexpr quint32 kFound[] = {1, 749, 220076, 1002878}, kFoundEarlier[] = {3788};
+constexpr quint32 kFound[] = {1, 749, 220076, 1002878}, kFoundEarlier[] = {3788, 310095};
 constexpr int kRounds = 150, kRestores = 40, kFewest = 25;
 constexpr qint64 kLong = 30'000; // ms
 

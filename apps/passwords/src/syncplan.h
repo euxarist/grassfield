@@ -105,6 +105,7 @@ private:
         bool known = false; // there is a pair
         bool moved = true; // changed since, or never met
         bool old = false; // older than it was: a Vault from before
+        qint64 later = 0; // such a Vault too, where another item had that name later: the date of what its entry said then
         bool deleted = false; // the entry of the pair was, up to what is known of it
         bool elsewhere = false; // the entry of the pair has another name now
         bool needsFile = false;
