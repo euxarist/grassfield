@@ -2278,9 +2278,9 @@ goes through the security review (R12), visual ones included.
   login is USER, else LOGNAME, else the `/etc/passwd` account whose home is HOME (`LockMachine.loginForHome`, read with the
   file the lock already reads); display only, never the PAM user (`loginName`, from USER, is unchanged).
 - **Clock**: `ClockText` (Grassfield.Ui), the clock role (R-5.3.2, R-5.3.5): Grassfield Sans at
-  `typography.clockSize` 96 (Text Size, never density) and `typography.clockWeight` 400, the optical size following the size. Each
-  digit 0 to 9 sits centred in a cell as wide as the widest digit of the face at that size and axes (`FontMetrics`), and the
-  separator keeps its own advance (R-5.3.4): the time never moves sideways as it changes. Palette-free: the view gives
+  `typography.clockSize` 96 (Text Size, never density) and `typography.clockWeight` 400, the optical size following the size. The
+  digits are the face's tabular ones (`tnum`), in one text measured by a `FontMetrics` with the same font (R-5.3.4): the time never
+  moves sideways as it changes. Palette-free: the view gives
   `colors.text`. Its accessible name is the view's "Time: %1" (the same string and context: its French stays). The date and
   the name keep the text roles. The date is at `lock.dateSize`, the type
   scale's 26 (`typography.headingSmall`; UI audit of 2026-12-12, T6, settled in the R12 review: it was 22, off the scale),

@@ -193,7 +193,8 @@ TestCase {
         verify(!/\bpixelSize:|\bfitWidth:/.test(clock), "the lock's clock is the clock role's size");
         verify(/font\.family: TextFace\.family\n/.test(ct) && /font\.weight: Tokens\.typographyClockWeight\n/.test(ct));
         verify(/readonly property var axes: TextFace\.axes\(root\.pixelSize\)\n/.test(ct));
-        verify(/"tnum": 1\n/.test(ct) && /font\.features: root\.digits\n/.test(ct), "tabular digits (R-5.3.4)");
+        verify(/"tnum": 1\n/.test(ct), "tabular digits (R-5.3.4)");
+        compare(ct.match(/font\.features: root\.digits\n/g).length, 2, "in the text drawn and in its measure");
         verify(!/\bAppearance\b/.test(ct), "palette-free");
     }
 

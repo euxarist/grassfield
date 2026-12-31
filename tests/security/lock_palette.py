@@ -62,6 +62,7 @@ MESSAGE = "ui/Grassfield/Ui/LockMessage.qml"
 CUE = "ui/Grassfield/Ui/ShakeCue.qml"
 VIEW = "shell/security/lock/LockView.qml"
 DIM = "shell/security/idle/IdleDim.qml"
+TEXT_FACE = "ui/Grassfield/Ui/TextFace.qml"
 LOCK = "shell/security/lock/Lock.qml"
 # Lot 6 (ADR-0068): the Mist's level (effectiveTransparency, mistDensity with the dark density named, mistRaised) and Increase
 # Contrast, which do not follow the appearance.
@@ -551,6 +552,14 @@ def writers_of(repo, files, overrides=None):
     return out
 
 
+def text_face_findings(src):
+    """TextFace, the singleton that ClockText reads and that closure() does not follow: a family and axes, no colour and nothing of the
+    appearance (the security review of 2026-12-31)."""
+    code = code_of(src or "")
+    return [f"{TEXT_FACE}: {word}: the clock of the lock reads this singleton, which gives a family and axes only"
+            for word in ("Appearance", "color", "Tokens.color") if re.search(r"\b" + re.escape(word), code)] or ([] if "function axes" in code else [f"{TEXT_FACE}: not found"])
+
+
 def held_frame_findings(src):
     """FieldFrame, the field's held box (rule 6): it draws its edge only when told (edgeShown) and its one FocusRing only when
     told (ringShown), so a field that turns its ring off shows neither."""
@@ -571,7 +580,7 @@ def main(argv):
         repo = argv[1]
         base_files = {}
         files = closure(repo, base_files)
-        base = findings(files, writers_of(repo, files)) + held_frame_findings(read(repo, FIELD_FRAME, base_files))
+        base = findings(files, writers_of(repo, files)) + held_frame_findings(read(repo, FIELD_FRAME, base_files)) + text_face_findings(read(repo, TEXT_FACE, base_files))
         ok = not base
         print(("PASS" if ok else "FAIL") + ": lock palette selftest: the tree is clean (" + str(len(files)) + " files: " + ", ".join(sorted(files)) + ")"
               + ("" if ok else " [" + "; ".join(base) + "]"))
@@ -666,6 +675,9 @@ def main(argv):
             ("ADR-0071: the cue instantiating an Icon", {CUE: lambda s: s.rstrip("\n").rstrip("}") + "    readonly property Item probe: Icon {\n    }\n}\n"}),
             ("lot 6: ClockText reading the palette", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.rstrip("\n").rstrip("}") + "    readonly property color probe: Appearance.colors.text\n}\n"}),
             ("lot 6: ClockText's time left to a default colour of the appearance", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.replace("        color: root.color\n", "        color: Appearance.colors.text\n", 1)}),
+            ("ClockText's time in a colour that TextFace takes from the appearance", {
+                TEXT_FACE: lambda s: s.replace("QtObject {\n", "QtObject {\n    readonly property var tint: Appearance.colors.text\n", 1),
+                "ui/Grassfield/Ui/ClockText.qml": lambda s: s.replace("        color: root.color\n", "        color: TextFace.tint\n", 1)}),
             ("lot 6: ClockText instantiating an Icon", {"ui/Grassfield/Ui/ClockText.qml": lambda s: s.rstrip("\n").rstrip("}") + "    Icon {\n    }\n}\n"}),
             ("lot 6: MistGrain reading the appearance", {"ui/Grassfield/Ui/MistGrain.qml": lambda s: s.replace("    property real radius: 0\n", "    property real radius: 0\n    readonly property bool probe: Appearance.dark\n", 1)}),
             ("lot 6: a second MistGrain in the light Mist's colour", {VIEW: lambda s: s.replace(anchor, "    MistGrain {\n        grainColor: Tokens.mistGrainLight\n        strength: Tokens.mistGrainStrengthLight\n    }\n" + anchor, 1)}),
@@ -685,12 +697,12 @@ def main(argv):
                 ok = False
                 continue
             mfiles = closure(repo, mutated)
-            found = findings(mfiles, writers_of(repo, mfiles, mutated)) + held_frame_findings(read(repo, FIELD_FRAME, mutated))
+            found = findings(mfiles, writers_of(repo, mfiles, mutated)) + held_frame_findings(read(repo, FIELD_FRAME, mutated)) + text_face_findings(read(repo, TEXT_FACE, mutated))
             print(("PASS" if found else "FAIL") + f": lock palette selftest: {what} is found" + (f" ({found[0]})" if found else ""))
             ok = ok and bool(found)
         return 0 if ok else 1
     files = closure(argv[0])
-    found = findings(files, writers_of(argv[0], files)) + held_frame_findings(read(argv[0], FIELD_FRAME, {}))
+    found = findings(files, writers_of(argv[0], files)) + held_frame_findings(read(argv[0], FIELD_FRAME, {})) + text_face_findings(read(argv[0], TEXT_FACE, {}))
     for f in found:
         print("lock palette: " + f)
     if not found:

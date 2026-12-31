@@ -60,8 +60,12 @@ TestCase {
     function test_theTimeNeverMovesSideways() {
         const wide = make("00:00").implicitWidth;
         verify(wide > 0);
-        for (const time of ["11:11", "12:34", "09:47", "20:58", "23:59"])
-            fuzzyCompare(make(time).implicitWidth, wide, 0.01, time);
+        // The width told and the width drawn, which two objects set (the text's own digits could be left proportional).
+        for (const time of ["00:00", "11:11", "12:34", "09:47", "20:58", "23:59"]) {
+            const c = make(time);
+            fuzzyCompare(c.implicitWidth, wide, 0.01, time);
+            fuzzyCompare(drawn(c).implicitWidth, wide, 2, time + ", as drawn"); // the ink of a last digit may pass its advance
+        }
         // An hour that gains a digit is one digit wider, no more.
         fuzzyCompare(make("10:00").implicitWidth - make("9:59").implicitWidth, make("88").implicitWidth - make("8").implicitWidth, 0.01);
     }
