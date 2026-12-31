@@ -648,7 +648,7 @@ FocusScope {
             readonly property string gitSign: row.model.gitSign ?? ""
             readonly property string gitText: row.model.gitText ?? ""
 
-            readonly property bool renaming: root.tab.isRenaming(root.model, row.url)
+            readonly property bool renaming: root.tab?.isRenaming(root.model, row.url) ?? false
             // Folders expanded in place: how deep the row is under them, and whether it is one.
             readonly property int depth: root.expands ? row.model.depth ?? 0 : 0
             readonly property bool expanded: root.expands && row.model.expanded === true

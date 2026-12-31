@@ -644,7 +644,7 @@ FocusScope {
         readonly property string gitSign: cell.model.gitSign ?? ""
         readonly property string gitText: cell.model.gitText ?? ""
 
-        readonly property bool renaming: root.tab.isRenaming(root.model, cell.url)
+        readonly property bool renaming: root.tab?.isRenaming(root.model, cell.url) ?? false
         // The one selection rule of a window's rows and items (docs/design-system.md section 12.9, SidebarRow; UI audit of
         // 2026-12-12, K1): the accent while the window is key, with the focus or not; the inactive selection while it is not.
         readonly property bool focused: root.tab?.besideKeyboard !== true && Appearance.looksKey(cell.Window.window, cell.Window.active)
