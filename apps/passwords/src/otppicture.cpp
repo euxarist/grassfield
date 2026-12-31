@@ -22,14 +22,30 @@ constexpr int kMaxSide = 16384;
 constexpr int kAllocationMb = 256;
 const QList<QByteArray> kFormats{"png", "jpeg", "webp", "bmp", "gif"};
 
+// Which of them it is, asked of their own decoders alone.
+QByteArray formatOf(QBuffer &file)
+{
+    for (const QByteArray &format : kFormats) {
+        QImageReader one(&file, format);
+        one.setAutoDetectImageFormat(false);
+        if (one.canRead())
+            return format;
+    }
+    return {};
+}
+
 QImage decoded(QByteArray &file)
 {
     QBuffer buffer(&file);
-    QImageReader reader(&buffer);
+    const QByteArray format = buffer.open(QIODevice::ReadOnly) ? formatOf(buffer) : QByteArray();
+    if (format.isEmpty())
+        return {};
+    QImageReader reader(&buffer, format);
+    reader.setAutoDetectImageFormat(false);
     QImageReader::setAllocationLimit(kAllocationMb);
     reader.setAutoTransform(true);
     const QSize size = reader.size();
-    if (!kFormats.contains(reader.format()) || !size.isValid() || size.width() > kMaxSide || size.height() > kMaxSide)
+    if (!size.isValid() || size.width() > kMaxSide || size.height() > kMaxSide)
         return {};
     // (a photograph is made smaller while it is read)
     constexpr int side = preview::kRecognitionMaxSide;

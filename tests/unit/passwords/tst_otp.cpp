@@ -5,8 +5,10 @@
 #include "otppicture.h"
 #include "recognition.h"
 
+#include <QBuffer>
 #include <QElapsedTimer>
 #include <QImage>
+#include <QImageReader>
 #include <QPainter>
 #include <QProcess>
 #include <QTemporaryDir>
@@ -269,6 +271,9 @@ struct Read
     QString text;
     bool done = false;
 };
+    // (Qt writes no GIF)
+    const QByteArray gif = QByteArray::fromHex("47494638396101000100800000ffffff00000021f90401000000002c00000000010001000002024401003b");
+    EXPECT_TRUE(greyPicture(QByteArray(gif)).startsWith("P5\n1 1\n"));
 Read readWith(const QString &program, const QByteArray &points)
 {
     QObject owner;
@@ -282,6 +287,25 @@ Read readWith(const QString &program, const QByteArray &points)
     return out;
 }
 QString script(const QTemporaryDir &dir, const char *name, const QByteArray &body)
+// A file of another kind is not even asked for its size: the decoder of drawings says what is wrong with one that it reads.
+TEST(OtpPicture, NoOtherDecoderReadsAFile)
+{
+    if (!QImageReader::supportedImageFormats().contains("svg"))
+        GTEST_SKIP() << "this Qt has no decoder of drawings";
+    static int said;
+    said = 0;
+    const QtMessageHandler before = qInstallMessageHandler([](QtMsgType, const QMessageLogContext &context, const QString &) { said += QByteArray(context.category).startsWith("qt.svg"); });
+    const QByteArray drawing("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"30\"><rect width=\"9\" height=\"9\" fill=\"url(#none)\"/></svg>");
+    QBuffer buffer;
+    buffer.setData(drawing);
+    EXPECT_TRUE(QImageReader(&buffer).size().isValid());
+    EXPECT_GT(said, 0) << "it would be heard";
+    said = 0;
+    EXPECT_TRUE(greyPicture(QByteArray(drawing)).isEmpty());
+    EXPECT_EQ(said, 0);
+    qInstallMessageHandler(before);
+}
+
 {
     QFile file(dir.filePath(s(name)));
     EXPECT_TRUE(file.open(QIODevice::WriteOnly));
