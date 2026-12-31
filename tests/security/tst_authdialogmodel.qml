@@ -86,6 +86,11 @@ TestCase {
             flow.message = other;
             compare(model.message, other);
         }
+        // A path is the path of one file: what would not show, or would be taken out, shows.
+        flow.message = "Authentication is needed to run `/tmp/a\u200bb\u3164c  d\u00a0e' as the super user";
+        compare(model.message, "Run “/tmp/a\ufffdb\ufffdc \ufffdd\ufffde” with administrator rights");
+        flow.message = "Authentication is needed to run `/tmp/x” y' as the super user";
+        compare(model.message, "Run “/tmp/x' y” with administrator rights");
         flow.actionId = "org.example.other";
         flow.message = "Authentication is needed to run `/usr/bin/gparted' as the super user";
         compare(model.message, flow.message, "another action's text is its own");
@@ -267,7 +272,8 @@ TestCase {
     // request may be one this model is not handed (a secret sheet came first: `flow` null).
     function test_unansweredRequestRefusedWhenPamTalks() {
         const lines = [["Place your right index finger on the fingerprint reader", false], ["Failed to match fingerprint", true],
-            ["Please touch the FIDO authenticator.", false], ["The account is locked due to 3 failed logins.", false]];
+            ["Please touch the FIDO authenticator.", false], ["The account is locked due to 3 failed logins.", false],
+            ["\u200b\u3164", false]];
         model.flow = null;
         for (const [line, error] of lines) {
             const f = createTemporaryObject(flowComponent, test);

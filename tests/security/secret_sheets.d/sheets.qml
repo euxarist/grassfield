@@ -1035,6 +1035,8 @@ Item {
                 [(id, n) => client.promptNetwork(id, {ssid: n, security: "enterprise", identity: "ana"}), ssid, "The Wi-Fi network \u201c", "\u201d requires WPA2 enterprise credentials.", true],
                 [(id, n) => client.promptPairing(id, {}, {name: n}), "Casque de Marie-Christine", "The Bluetooth device \u201c", "\u201d asks to connect", true],
                 [(id, n) => client.promptPairing(id, {}, {name: n}), wide, "The Bluetooth device \u201c", "\u201d asks to connect", false],
+                // A name does not close Grassfield's quotation marks: its own are apostrophes.
+                [(id, n) => client.promptPairing(id, {}, {name: n}), "K\u201d \u00bb \"x\" \u201c", "The Bluetooth device \u201c", "\u201d asks to connect", true, "K' ' 'x' '"],
                 [(id, n) => client.promptServer(id), "", "Enter your name and password", " for this server.", true]
             ];
             compare(ssid.length, 32);
@@ -1050,7 +1052,7 @@ Item {
                     verify(title.text.startsWith(c[2]) && title.text.endsWith(c[3]), tag);
                     const name = title.text.slice(c[2].length, title.text.length - c[3].length);
                     if (c[4])
-                        compare(name, c[1]);
+                        compare(name, c.length > 5 ? c[5] : c[1]);
                     else
                         verify(name.length > 1 && name.endsWith("\u2026") && c[1].startsWith(name.slice(0, -1).trim()), tag);
                     tryVerify(() => title.lineCount > 1, 1000);

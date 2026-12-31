@@ -13,10 +13,11 @@ namespace gf::prompter {
                 || (c >= 0x1D173 && c <= 0x1D17A) || (c >= 0xE0000 && c <= 0xE0FFF) || (c & 0xFFFE) == 0xFFFE;
         }
 
-        // Drawn as an empty place, though none of them is white space: the Hangul fillers, the braille pattern without a dot and
-        // the Egyptian blanks.
+        // Drawn as an empty place, though none of them is white space: the Hangul fillers, the braille pattern without a dot, the
+        // Egyptian blanks and the two Gondi signs that only join letters.
         bool blank(char32_t c) {
-            return c == 0x115F || c == 0x1160 || c == 0x2800 || c == 0x3164 || c == 0xFFA0 || c == 0x13441 || c == 0x13442;
+            return c == 0x115F || c == 0x1160 || c == 0x2800 || c == 0x3164 || c == 0xFFA0 || c == 0x11D45 || c == 0x11D97 || c == 0x13441
+                || c == 0x13442;
         }
 
         // Private use: what is drawn is the font's own affair, and some fonts draw nothing. Shown as U+FFFD, which is always drawn.
@@ -38,7 +39,7 @@ namespace gf::prompter {
         // A zero-width joiner or non-joiner between these is part of the text (B-19): emoji ZWJ sequences (a family, a
         // profession with its skin tone, a flag with U+FE0F), and the joiners Persian, Arabic and the Indic scripts need.
         bool joinable(char32_t c) {
-            return symbol(c) || (shaped(c) && !removed(c) && (QChar::isLetter(c) || QChar::isMark(c)));
+            return symbol(c) || (shaped(c) && !removed(c) && !blank(c) && (QChar::isLetter(c) || QChar::isMark(c)));
         }
 
         bool joiner(char32_t c) {

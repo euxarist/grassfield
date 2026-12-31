@@ -3741,7 +3741,7 @@ end, the words that say what is asked: "Un programme non identifié demande un n
 
 **Decision.**
 - *One rule, everywhere.* Every character of Unicode's Default_Ignorable_Code_Point is removed, with the annotation marks and the noncharacters. Those
-  drawn as an empty place (the Hangul fillers, the braille blank, two Egyptian blanks) are a space, so a name made of them is an empty name. A private use
+  drawn as an empty place (the Hangul fillers, the braille blank, two Egyptian blanks, the two Gondi signs that only join letters) are a space, so a name made of them is an empty name. A private use
   character is shown as U+FFFD: its drawing is the font's own. The characters were drawn one by one with the fonts of the test container, which is how the
   blanks were found. The shell has the rule once, in `shell/lib/PlainLine.js`, for the secret sheets and the authorization sheet.
 - *What stays where it does something*: a joiner between two signs, or between two letters of a script that needs it (B-19), and U+FE0E or U+FE0F right after
@@ -3751,6 +3751,12 @@ end, the words that say what is asked: "Un programme non identifié demande un n
   Options: more lines for all, which a long name fills; a count of characters, which bounds nothing (U+FDFD is as wide as ten letters: forty of them made
   a sheet higher than the screen); the drawn width. A network's name, 32 bytes, fits unless its letters are all wide; a device's address is under the title; an
   app's whole name introduces its text when it sends one.
+- *A name in quotation marks stays between them*: its own, of any language, are drawn as an apostrophe (`PlainLine.inQuotes`), in a title, in "Asked by the
+  app" and in the program that pkexec runs.
+- *A path is the path of one file*: in the authorization sheet, a sign of the program's path that the rule removes, or reads as a space, shows as U+FFFD
+  (`PlainLine.pathLine`), so the line never is the path of another file.
+- *What PAM said is read as it came* to know whether a device is awaited: only its drawing is made plain.
+- *A tall sheet* is raised by less than `panel.dialogRaise` when its top would leave the screen.
 
 **Consequences.** Some text is drawn in its plain form in a prompt, never as another word: an ideographic variant (U+E0100 and after), a Mongolian letter
 with a free variation selector or the vowel separator, a Korean syllable of the old script written with a filler, and "©", "™", "ℹ", "‼" and a keycap, which

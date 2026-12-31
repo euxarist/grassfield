@@ -35,7 +35,7 @@ QtObject {
     readonly property var storeRequest: flow ? storeRequestOf(flow.actionId, flow.message) : null
     // The program pkexec runs as root when the action is pkexec's own (it has no French): its path, else "".
     readonly property string execProgram: flow ? execProgramOf(flow.actionId, flow.message) : ""
-    readonly property string message: storeRequest ? storeMessage(storeRequest) : execProgram !== "" ? qsTr("Run “%1” with administrator rights").arg(execProgram)
+    readonly property string message: storeRequest ? storeMessage(storeRequest) : execProgram !== "" ? qsTr("Run “%1” with administrator rights").arg(PlainLine.inQuotes(execProgram))
         : flow ? plainLine(flow.message, maxMessageLength) : ""
     readonly property string actionId: flow ? plainLine(flow.actionId, maxDetailLength) : ""
     // The program polkit will run, when the request names it in a form this sheet reads (Grassfield Store's helper), else "":
@@ -80,7 +80,7 @@ QtObject {
     // authenticator."): a device is awaited, the password field waits. Only while a message is shown, never for a bare
     // !responseRequired: between two prompts, or before pam_unix's first, a fast typist's first keys must not be dropped (a
     // password typed short is a wrong one, and pam_faillock counts it).
-    readonly property bool awaitingDevice: !!flow && !responseRequired && !priv.submitted && plainLine(flow.supplementaryMessage, maxDetailLength) !== ""
+    readonly property bool awaitingDevice: !!flow && !responseRequired && !priv.submitted && String(flow.supplementaryMessage ?? "").trim() !== ""
 
     // No device answers a request the user cannot see and answer (ADR-0045 OC-6, security review of e3542510, MAJOR-2; macOS:
     // a request made while locked is shown after the unlock, never answered by the unlock gesture). Quickshell starts PAM the
@@ -146,9 +146,11 @@ QtObject {
             f.cancelAuthenticationRequest();
     }
 
-    // PAM said something and asks nothing (Quickshell keeps the last line until another one comes).
+    // PAM said something and asks nothing (Quickshell keeps the last line until another one comes). What it said is read as it came:
+    // a line of
+    // signs that do not show is a line all the same, and a device may be waiting behind it.
     function pamTalks(f: var): bool {
-        return !!f && f.isResponseRequired !== true && plainLine(f.supplementaryMessage, maxDetailLength) !== "";
+        return !!f && f.isResponseRequired !== true && String(f.supplementaryMessage ?? "").trim() !== "";
     }
 
     // The user answered the request in the sheet (sent a password or cancelled it) and polkit has not asked again since: a
@@ -333,7 +335,7 @@ QtObject {
         if (actionId !== root.execActionId || typeof message !== "string")
             return "";
         const m = root.execPattern.exec(message);
-        return m ? plainLine(m[1], maxDetailLength) : "";
+        return m ? PlainLine.pathLine(m[1], maxDetailLength) : "";
     }
 
     function submit(password: string): bool {

@@ -14,9 +14,10 @@ function removedCodePoint(c) {
 }
 
 // Drawn as an empty place, though none of them is white space (the Hangul fillers, the braille pattern without a dot, the
-// Egyptian blanks): a space.
+// Egyptian blanks, the two Gondi signs that only join letters): a space.
 function blankCodePoint(c) {
-    return c === 0x115F || c === 0x1160 || c === 0x2800 || c === 0x3164 || c === 0xFFA0 || c === 0x13441 || c === 0x13442;
+    return c === 0x115F || c === 0x1160 || c === 0x2800 || c === 0x3164 || c === 0xFFA0 || c === 0x11D45 || c === 0x11D97
+        || c === 0x13441 || c === 0x13442;
 }
 
 // Private use: what is drawn is the font's own affair, and some fonts draw nothing. Read as U+FFFD, which is always drawn.
@@ -41,7 +42,7 @@ function shapedCodePoint(c) {
     return (c >= 0x0600 && c <= 0x109F) || (c >= 0x1780 && c <= 0x1CFF) || (c >= 0xA800 && c <= 0xAAFF) || (c >= 0x11000 && c <= 0x11FFF);
 }
 function joinableCodePoint(c) {
-    return symbolCodePoint(c) || (shapedCodePoint(c) && !removedCodePoint(c));
+    return symbolCodePoint(c) || (shapedCodePoint(c) && !removedCodePoint(c) && !blankCodePoint(c));
 }
 
 // At most `cap` UTF-16 code units, the ellipsis included; "" for what is not a string. Unpaired surrogates become U+FFFD; the
@@ -91,4 +92,24 @@ function flatten(text, cap) {
     while (out.length > 0 && [0x20, 0x200C, 0x200D].indexOf(out.charCodeAt(out.length - 1)) >= 0)
         out = out.slice(0, -1);
     return out + "\u2026";
+}
+
+// A name in a sentence of Grassfield's, between Grassfield's quotation marks: its own become an apostrophe, so it never seems to
+// end before it does. The marks of every language the shell speaks, and the signs drawn like them.
+function inQuotes(name) {
+    return String(name).replace(/["\u00ab\u00bb\u201c-\u201f\u2039\u203a\u275d\u275e\u276e\u276f\u301d-\u301f\uff02]/g, "'");
+}
+
+// The path of a program that is about to run, as one plain line: a sign that flatten() would take out, or read as a space, shows as
+// U+FFFD instead, and so does a second space. Without it, the line could be the path of another file.
+function pathLine(path, cap) {
+    let out = "";
+    let last = 0;
+    for (const s of String(path)) {
+        const c = s.codePointAt(0);
+        const plain = c === 0x20 ? last !== 0x20 : !spaceCodePoint(c) && !removedCodePoint(c);
+        out += plain ? s : "\ufffd";
+        last = plain ? c : 0xFFFD;
+    }
+    return flatten(out, cap);
 }
