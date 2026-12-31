@@ -55,7 +55,7 @@ A popup of the menu bar (`Popups`, kind `jose`), so there is one at a time, a cl
 - **Ollama itself**: when another program holds its port (`LocalModel.by`: ssh, a container), the place reads "Through ssh, with …", what the row does not show whole is shown first, and what is the person's own goes
   nowhere.
 - **A kind nobody named goes nowhere.** A new use of a model starts by a line in this table.
-- **A service turned off** in Settings > Search is gone from the panel, from Search and from every list at once; the rest does not depend on it (Q-178).
+- **A service turned off** in Settings > Search is gone from the panel, from Search and from every list at once, and the answer it was writing stops; the rest does not depend on it (Q-178).
 - The way is read again right before the text leaves. When it is not the one that was said, nothing is sent, and the panel says where it would go now.
 - No API key is kept by Grassfield (Q-186).
 
@@ -87,6 +87,8 @@ where it goes; otherwise it waits in the field, for a Return.
 - Hyprland tells a key let go only with the modifiers the bind names, so `bindings.lua` binds the end of the hold on the key and on each of its modifiers, and tells the shell once. If none is heard, the
   microphone closes after `jose.voiceMaxMs`. It closes too when the panel folds, when the screen locks and when the shell ends in order; a tool whose start never returned is told to stop all the same, after
   `jose.voiceWriteMs`. After a crash of the shell, only the tool's own limit closes it.
+- **What is not wanted any more is given up** (`voice.sh cancel`): when the panel folds, when the screen locks, and by Escape while the tool writes, so that the words do not land in the window behind or in the field of the
+  password. Escape does not fold the panel before the tool has ended. Limit: Voxtype alone can give words up; another tool writes them where the keyboard is, so after a click outside, or the lock, they can land there.
 - On a Hyprland that cannot send a key to the shell (no event dispatcher), the key only opens and folds.
 
 **The voice** (`shell/jose/Voice.qml`, `voice.sh`). Grassfield hears nothing itself: it starts and stops the tool chosen in Omarchy (`omarchy-dictation`), else `voxtype record`. It needs Dictation turned on
@@ -125,13 +127,14 @@ Files (the menu of a file, and File), Preview, Terminal and Memos (Edit) have **
 - **What can be done with a text, without a word to type**: Summarize, Improve, Translate to…, Explain, on a selected text or a short file, with the requests that were measured (`docs/specs/text-commands.md`). From a terminal,
   Explain comes first. Nothing said before goes with one of them.
 - **A memo or a message is the person's own** (Q-184): a text taken while Memos or Messages is in front has the kind `own` and goes only to a model of this computer. When there is none, or when another program holds
-  Ollama's port, it goes nowhere and the panel says why. Limit: a text selected in a memo and taken over another app is a selected text like any other; a service still gets it only once it was shown whole.
+  Ollama's port, it goes nowhere and the panel says why. So does a text whose app is not known, until it is. Limit: a text selected in a memo and taken over another app is a selected text like any other; a service still gets it only once it was shown whole.
 
-**A command he wrote.** Over a terminal, the model of this computer is told so by a fixed instruction (`LocalModel.js` BRIEF_TERMINAL), and what it says to type stands apart: Paste the Command, Copy the Command.
-- **José never runs it.** It is pasted without its last line break, so Return stays the person's.
+**A command he wrote.** Over a terminal, the model of this computer is told so by a fixed instruction (`LocalModel.js` BRIEF_TERMINAL), and what it says to type stands apart: Copy the Command, Paste the Command.
+- **José never runs it.** It is pasted without its last line break, so Return stays the person's. Copy comes first, so it is the button of Return: pasted by a Return, a second one would run a command nobody read. And
+  nothing is pasted, there or elsewhere, before the answer has been there for `panel.alertArmMs`; the wait starts again when the first button changes, as the voice ends.
 - Over a terminal, only one line without any control character can be pasted, a command as well as a whole answer: a terminal runs each line it is given. The rest can be copied.
   The window that counts is the one the panel is open over when Paste is pressed, not the one the question was asked over: an answer of several lines is then copied, and the panel says why it was not pasted.
-- What does not show (marks of direction, empty signs) is taken out of an answer: what is read is what is pasted. The reasoning a model writes into its answer is left out of it before anything is made of it
+- What does not show (marks of direction, empty signs) is taken out of an answer: what is read is what is pasted. What is left of such signs, for a script or an emoji needs some, keeps a line from being pasted in a terminal (`Jose.oneLine`). The reasoning a model writes into its answer is left out of it before anything is made of it
   (`Ask.said`), and a command that is not word for word in what the panel shows gets no button.
 - Two commands in one answer, or a block that never ends: only the whole answer can be copied.
 

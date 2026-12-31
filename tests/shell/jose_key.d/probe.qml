@@ -114,6 +114,9 @@ ShellRoot {
         Jose.release();
         check("a tap leaves it open", Jose.open);
         when("the selected text", () => Jose.given !== null, () => {
+            // No window here, so no app: it may be a memo or a message, and goes to this computer alone until its app is known.
+            check("of an app that is not known, it stays here: " + Jose.given.kind, Jose.given.kind === "own");
+            Jose.frontAppId = "org.mozilla.firefox";
             check("it stands beside the question: " + JSON.stringify(Jose.given), Jose.given.text === root.poem && Jose.given.words === 10 && Jose.given.kind === "given" && Jose.offered === null);
             check("with its words in the panel", named("joseGiven").visible);
             named("joseField").erasedEmpty();
@@ -183,8 +186,24 @@ ShellRoot {
                 after(Tokens.searchDictationRestMs + 50, () => {
                     panel.enter();
                     check("the person's own does", Jose.last !== asked && Jose.last.asked === "What is a lake");
-                    when("its answer", () => Jose.last.state !== "waiting", locked);
+                    when("its answer", () => Jose.last.state !== "waiting", givenUp);
                 });
+            });
+        });
+    }
+
+    // Escape while the tool writes: the words are given up, and the panel stays until the tool has ended, or they would go to the window behind.
+    function givenUp(): void {
+        Jose.press();
+        when("the microphone", () => Jose.voice.phase === "listening", () => {
+            Jose.release();
+            check("it writes", Jose.voice.phase === "writing");
+            panel.escaped();
+            check("Escape does not fold the panel then", Jose.open && Jose.voice.phase === "writing");
+            when("the end of the tool", () => Jose.voice.phase === "", () => {
+                panel.escaped();
+                check("the next one does", !Jose.open);
+                locked();
             });
         });
     }

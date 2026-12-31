@@ -92,8 +92,9 @@ function phase(waiting, unseen) {
 
 // ---- a text the person gave ----------------------------------------------------------------------------------------------------------
 
+// An app that is not known may be one of them.
 function kindOf(appId) {
-    return OWN_APPS.indexOf(String(appId)) >= 0 ? "own" : "given";
+    return String(appId) === "" || OWN_APPS.indexOf(String(appId)) >= 0 ? "own" : "given";
 }
 
 // The text commands on `text` (TextCommands.js), the most useful first: [{what, to}]. In a terminal it is more often an error to explain than a text to improve.
@@ -141,7 +142,8 @@ function command(answer, read) {
     return read.indexOf(said) >= 0 ? said : "";
 }
 
-// Whether a terminal takes `text` without running any of it: Return stays the person's.
+// Whether a terminal takes `text` without running any of it, Return staying the person's, and whether all of it shows: no line break, no control character, no space but the
+// ordinary one, no sign that draws nothing.
 function oneLine(text) {
-    return text !== "" && !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/.test(text);
+    return text !== "" && !/[\u0000-\u001f\u007f-\u00a0\u00ad\u034f\u061c\u115f\u1160\u1680\u17b4\u17b5\u180b-\u180f\u2000-\u200f\u2028-\u202f\u205f-\u206f\u2800\u3000\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufffb]/.test(text);
 }

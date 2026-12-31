@@ -188,7 +188,11 @@ ShellRoot {
             check("an error is explained first: " + JSON.stringify(Jose.commands), Jose.given.kind === "given" && Jose.commands[0].what === "explain");
             Jose.given = null;
             ask("what uses the port 8080", () => {
-                check("the command stands apart, and only its line can be pasted: " + ids(), ids() === "pasteCommand copyCommand copy" && Jose.last.command === "lsof -i :8080");
+                check("the command stands apart, and only its line can be pasted: " + ids(), ids() === "copyCommand pasteCommand copy" && Jose.last.command === "lsof -i :8080");
+                // The answer has just come: the Return meant for something else pastes nothing.
+                Jose.since = Date.now();
+                Jose.run("pasteCommand");
+                check("nothing is pasted at once", Jose.open && !Jose.copied);
                 check("what does not show is not there: " + JSON.stringify(Jose.last.text), Jose.last.text === "$ lsof -i :8080\nIt says which program has that port.");
                 Jose.run("copyCommand");
                 when("the copy", () => Jose.copied, () => {
@@ -213,6 +217,9 @@ ShellRoot {
                 Popups.close();
                 Jose.show();
                 root.over("org.grassfield.Terminal");
+                Jose.run("paste");
+                check("nor there", Jose.open && !Jose.copied);
+                Jose.since = 0;
                 Jose.run("paste");
                 when("the copy", () => Jose.copied, () => {
                     check("several lines are copied for a terminal, not pasted: " + Jose.last.message, Jose.open && Jose.last.message === "Copied, not pasted: this terminal would run its lines at once.");

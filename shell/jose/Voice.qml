@@ -64,6 +64,18 @@ Scope {
         root.tell("stop");
     }
 
+    // What is said is not wanted any more: the microphone closes, and the words are given up when the tool can (voice.sh). When it cannot, it still writes, until `phase` is "".
+    function cancel(): void {
+        if (root.phase === "")
+            return;
+        if (root.phase === "listening") {
+            limit.stop();
+            root.phase = "writing";
+            written.restart();
+        }
+        root.tell("cancel");
+    }
+
     function order(what: string): var {
         return root.standIn !== "" ? [root.standIn, what] : ["sh", Quickshell.shellPath("jose/voice.sh"), what];
     }
@@ -81,14 +93,19 @@ Scope {
     }
 
     // The shell ends or is loaded again while the microphone is open, or before the stop could be said.
-    Component.onDestruction: if (root.phase === "listening" || root.next === "stop")
-        Quickshell.execDetached(root.order("stop"))
+    Component.onDestruction: if (root.phase !== "" || root.closes(root.next))
+        Quickshell.execDetached(root.order("cancel"))
+
+    function closes(what: string): bool {
+        return what === "stop" || what === "cancel";
+    }
 
     onPanelChanged: {
+        // Folded, there is no field for the words: they would be typed in the window behind.
         if (root.panel)
             root.why = "";
         else
-            root.stop();
+            root.cancel();
     }
 
     Process {
@@ -110,7 +127,7 @@ Scope {
             }
             if (next !== "")
                 root.tell(next);
-            else if (what === "stop" && exitCode !== 0)
+            else if (what === "stop" && exitCode !== 0 || what === "cancel" && exitCode !== 4)
                 root.phase = "";
         }
     }
@@ -136,8 +153,8 @@ Scope {
         id: written
         interval: root.writeMs
         onTriggered: {
-            if (root.next === "stop")
-                Quickshell.execDetached(root.order("stop"));
+            if (root.closes(root.next))
+                Quickshell.execDetached(root.order(root.next));
             if (root.phase === "writing")
                 root.phase = "";
         }
@@ -147,8 +164,9 @@ Scope {
         target: SessionState
 
         function onLockedChanged(): void {
+            // (the words would be typed in the field of the password)
             if (SessionState.locked)
-                root.stop();
+                root.cancel();
         }
     }
 }

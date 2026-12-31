@@ -88,7 +88,8 @@ TestCase {
         compare(Jose.kindOf("org.grassfield.Memos"), "own");
         compare(Jose.kindOf("org.grassfield.Messages"), "own");
         compare(Jose.kindOf("org.grassfield.Files"), "given");
-        compare(Jose.kindOf(""), "given");
+        // Not known yet: it may be one of them.
+        compare(Jose.kindOf(""), "own");
     }
 
     function test_commands() {
@@ -137,6 +138,10 @@ TestCase {
         verify(Jose.oneLine("ls -l"));
         for (const bad of ["", "ls\n", "a\nb", "a\rb", "a\u0003", "a\u2028b", "a\u0085b", "a\tb"])
             verify(!Jose.oneLine(bad), JSON.stringify(bad));
+        // Nor what does not show, or looks like an ordinary space.
+        for (const sign of [0xa0, 0xad, 0x34f, 0x115f, 0x2003, 0x200b, 0x200c, 0x200d, 0x202e, 0x2060, 0x2800, 0x3000, 0x3164, 0xfe0f, 0xfeff, 0xffa0])
+            verify(!Jose.oneLine("ls " + String.fromCharCode(sign) + "-l"), sign.toString(16));
+        verify(Jose.oneLine("echo \u00e9\u00e7 \u65e5\u672c \u2019"));
     }
 
     function test_shown() {

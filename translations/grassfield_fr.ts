@@ -22229,6 +22229,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Copié, mais pas collé&#xa0;: ce terminal lancerait ses lignes aussitôt.</translation>
     </message>
     <message>
+        <source>Copied, not pasted: some of its signs do not show.</source>
+        <translation>Copié, mais pas collé&#xa0;: certains de ses signes ne se voient pas.</translation>
+    </message>
+    <message>
         <source>Stopped when the screen was locked</source>
         <translation>Arrêté au verrouillage de l’écran</translation>
     </message>

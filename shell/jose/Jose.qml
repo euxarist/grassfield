@@ -122,6 +122,7 @@ Singleton {
             wrong: qsTr("%1. A model can be wrong.", "under a whole answer; %1: where the question went, for example On this computer, with llama3.2"),
             notCopied: qsTr("The text could not be copied"),
             onlyCopied: qsTr("Copied, not pasted: this terminal would run its lines at once."),
+            hiddenSigns: qsTr("Copied, not pasted: some of its signs do not show."),
             locked: qsTr("Stopped when the screen was locked"),
             selected: qsTr("Selected text"),
             tooLong: qsTr("The selected text is too long: a model gets %1 characters at most."),
@@ -181,6 +182,13 @@ Singleton {
     // It is a terminal: a command can be pasted there, never run (ADR-0123 D-7).
     readonly property bool terminal: root.front !== "" && ClipboardLogic.isTerminalClass(root.frontAppId)
     property string frontAppId: ""
+    // A text that was read before its app was known is that of the app once it is.
+    onFrontAppIdChanged: {
+        const known = t => t !== null && t.from === "" && root.frontAppId !== "" ? Object.assign({}, t, {from: root.frontAppId, kind: Logic.kindOf(root.frontAppId)}) : t;
+        if (root.open && root.given !== null && root.given.from === "")
+            root.given = known(root.given);
+        root.offered = known(root.offered);
+    }
     function opened(): void {
         if (!root.open)
             return;
@@ -330,7 +338,7 @@ Singleton {
                 root.note = root.words.holdsPasswords;
                 return;
             }
-            const given = {kind: Logic.kindOf(root.frontAppId), text: text, name: root.words.selected, words: Logic.words(text), start: Logic.start(text)};
+            const given = {kind: Logic.kindOf(root.frontAppId), from: root.frontAppId, text: text, name: root.words.selected, words: Logic.words(text), start: Logic.start(text)};
             if (selected.asked || isNew && root.given === null)
                 root.given = given;
             else if (root.given === null || root.given.text !== text)
@@ -528,9 +536,10 @@ Singleton {
         const pastes = t => Clipboard.pasteReady && (!root.last.terminal || Logic.oneLine(t));
         const command = root.last.terminal && why === "done" ? Logic.command(answer, text) : "";
         if (command !== "" && command !== text) {
+            // Copy comes first, so it is the one of Return: pasted by a Return, a second one would run a command that may not have been read.
+            actions.push({id: "copyCommand", text: root.words.copyCommand});
             if (pastes(command))
                 actions.push({id: "pasteCommand", text: root.words.pasteCommand});
-            actions.push({id: "copyCommand", text: root.words.copyCommand});
         }
         if (text !== "") {
             actions.push({id: "copy", text: root.words.copy});
@@ -559,6 +568,8 @@ Singleton {
     // The first button of the answer while it is said.
     onSpeakingChanged: {
         const others = (root.last?.actions ?? []).filter(a => a.id !== "quiet");
+        // The first button is another one now, under a finger that may be on its way.
+        root.since = Date.now();
         root.patch({actions: root.speaking ? [{id: "quiet", text: root.words.quiet}].concat(others) : others});
     }
 
@@ -641,6 +652,9 @@ Singleton {
             root.quiet();
             return;
         }
+        // What leaves for another window waits for the answer to have been there a moment, as what runs does: the Return meant for something else pastes nothing.
+        if ((id === "paste" || id === "pasteCommand") && root.tooSoon(root.since))
+            return;
         if (id === "copy" || id === "paste") {
             root.copiedBy = "copy";
             root.copy(e.text, id === "paste");
@@ -726,7 +740,7 @@ Singleton {
             return;
         copier.paste = paste && (!root.terminal || Logic.oneLine(text));
         if (paste && !copier.paste)
-            root.patch({message: root.words.onlyCopied});
+            root.patch({message: /[\n\t]/.test(text) ? root.words.onlyCopied : root.words.hiddenSigns});
         copier.pending = text;
         copier.command = Apps.helperScoped(["wl-copy", "--type", "text/plain;charset=utf-8"], "Grassfield Jose copy");
         copier.stdinEnabled = true;

@@ -73,8 +73,9 @@ Rien de cette liste n'est envoyé à Grassfield. Ces fichiers appartiennent à v
   Il reste en mémoire, et José le montre avant toute question. Un texte qu'un gestionnaire de mots de passe marque comme secret n'est pas lu,
   et rien n'est lu tant qu'un gestionnaire de mots de passe que Grassfield connaît est devant.
 - **Demander à José… dans Fichiers, la Visionneuse, le Terminal et les Mémos** : lui donne le fichier ou le texte sélectionné, et rien ne part avant
-  votre question. Un fichier est lu sur cet ordinateur ; ni son nom ni son emplacement ne sont donnés à un modèle. Un texte pris dans les Mémos ou
-  dans Messages ne va qu'à un modèle de cet ordinateur.
+  votre question. Un fichier est lu sur cet ordinateur ; ni son nom ni son emplacement ne sont donnés à un modèle. Un texte pris pendant que les Mémos ou
+  Messages sont au premier plan ne va qu'à un modèle de cet ordinateur. Sélectionné là puis pris depuis une autre app, c'est un texte sélectionné comme un autre : un service que vous avez activé ne le reçoit
+  qu'après que José l'a montré en entier et que vous avez choisi Envoyer.
 - **Les menus de l'app au premier plan** : quand vous dites à José de faire une chose qu'il n'a pas dans sa liste, les noms de ces menus, où peuvent se trouver ceux de vos documents, partent avec votre phrase vers le modèle
   de cet ordinateur, et vers lui seul. Jamais vers un service sur internet, ni par un autre programme. Rien n'en est gardé.
 - **Un mémo que vous demandez à José d'écrire** : va de lui aux Mémos sur cet ordinateur, et y est gardé comme les autres.

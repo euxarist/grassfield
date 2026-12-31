@@ -171,6 +171,8 @@ Singleton {
     property var left: []
     property var records: []
     property var goOn: null
+    // A list waits for a window: another one that starts would end it.
+    readonly property bool busy: root.goOn !== null
 
     // The last list that ran, as it was asked, for the person to keep (Kept.qml). In memory only.
     property var last: []

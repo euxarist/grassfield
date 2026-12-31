@@ -103,7 +103,14 @@ Scope {
             root.next();
     }
 
+    // Not over a sheet that asks for a password, where an app that opens would take the keyboard, and not in the middle of a list the person runs: it waits for their end.
+    readonly property bool waits: SessionState.sheetOpen || Steps.busy && root.going === null
+    onWaitsChanged: if (!root.waits && root.going === null && root.waiting.length > 0)
+        Qt.callLater(root.next)
+
     function next(): void {
+        if (root.waits || root.going !== null)
+            return;
         const k = root.waiting[0];
         root.waiting = root.waiting.slice(1);
         if (k === undefined || SessionState.refuses("command by itself")) {

@@ -84,8 +84,27 @@ if asked[:7] != [types, text, types, types, text, types, types] or set(asked[7:-
     sys.exit("asked: %r" % asked)
 PY
 desc="4 the microphone opens for a long press alone, once Dictation is on, and every opening is closed, in order, even when the tool is slow to say that it has started"
-check bash -c '[[ $(tr "\n" " " <"$1/dictation") == "start stop start stop start stop stop stop " && ! -e $1/early ]]' - "$tmp/clip"
+check bash -c '[[ $(tr "\n" " " <"$1/dictation") == "start stop start cancel start cancel start stop stop stop " && ! -e $1/early ]]' - "$tmp/clip"
 [[ -s $tmp/clip/dictation ]] && tr '\n' ' ' <"$tmp/clip/dictation" && echo
+desc="4b the real order: words are given up where the tool can, any other tool is told to stop, and it is said that it will write"
+# order TOOL WHAT: what shell/jose/voice.sh runs with Omarchy's choice TOOL ("" for a computer without Omarchy, "none" for one without a tool), and its answer
+order() {
+  local d="$tmp/order"
+  rm -rf "$d"
+  mkdir "$d"
+  if [[ $1 != none ]]; then
+    printf '#!/bin/sh\necho "voxtype $*"\n' >"$d/voxtype"
+    printf '#!/bin/sh\necho "omarchy-dictation $*"\n' >"$d/omarchy-dictation"
+    printf '#!/bin/sh\necho "%s"\n' "$1" >"$d/omarchy-default-dictation"
+    printf '#!/bin/sh\n' >"$d/hex"
+    chmod +x "$d"/*
+    [[ $1 != "" ]] || rm "$d"/omarchy-*
+  fi
+  local rc=0
+  PATH="$d" /bin/sh "$root/shell/jose/voice.sh" "$2" || rc=$?
+  echo "$rc"
+}
+check test "$(for t in "" voxtype hex none; do order "$t" start; order "$t" cancel; done | tr '\n' ';')" = "voxtype record start;0;voxtype record cancel;0;omarchy-dictation start;0;voxtype record cancel;0;omarchy-dictation start;0;omarchy-dictation stop;4;127;127;"
 desc="5 the proxy and any other place saw nothing"
 check bash -c '[[ -s $1 ]] && ! grep -qE "\"at\": \"(proxy|elsewhere)\"" "$1"' - "$tmp/seen"
 desc="6 nothing that was selected or said is in the shell's log"

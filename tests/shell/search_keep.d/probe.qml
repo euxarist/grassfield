@@ -31,6 +31,11 @@ ShellRoot {
         ticks = 0;
     }
 
+    function after(ms: int, then: var): void {
+        const from = Date.now();
+        when(ms + " ms", () => Date.now() - from >= ms, then);
+    }
+
     function finish(): void {
         console.log(failures.length === 0 ? "search-keep: PASS" : "search-keep: FAIL " + failures.join("; "));
         Qt.exit(failures.length === 0 ? 0 : 1);
@@ -443,7 +448,27 @@ ShellRoot {
             when("its undo", () => !Settings.dark, () => {
                 at(morning + 60);
                 check("once for each time", !Settings.dark && notices().length === 1);
-                displays();
+                itsTurn();
+            });
+        });
+    }
+
+    // Under a password sheet, then in the middle of a list of the person's that waits for a window: it waits for their end.
+    function itsTurn(): void {
+        SessionState.sheetOpen = true;
+        auto.ran = {};
+        at(morning + 50);
+        check("nothing under a password sheet", !Settings.dark && auto.going === null && auto.waiting.length === 1);
+        const theirs = () => {};
+        Steps.goOn = theirs;
+        SessionState.sheetOpen = false;
+        after(200, () => {
+            check("nor in the middle of a list of the person’s, which goes on", !Settings.dark && Steps.goOn === theirs && auto.waiting.length === 1);
+            Steps.goOn = null;
+            when("its turn", () => Settings.dark && notices().length === 2, () => {
+                check("once", auto.waiting.length === 0 && auto.going === null);
+                Settings.setAppearance("light");
+                when("the light appearance", () => !Settings.dark, displays);
             });
         });
     }
@@ -456,7 +481,7 @@ ShellRoot {
         auto.settled(here);
         check("one in the place of another, or all of them asleep, starts nothing", auto.going === null && !Settings.dark);
         auto.settled(more);
-        when("the command of a display, and the one that cannot run", () => Settings.dark && notices().length === 3, () => {
+        when("the command of a display, and the one that cannot run", () => Settings.dark && notices().length === 4, () => {
             const gone = notices().find(n => n.summary === "“Gone app” did not run");
             check("what is missing is said: " + JSON.stringify(notices().map(n => n.summary)), gone !== undefined && gone.body.startsWith("Can’t run: the app is not installed"));
             check("and nothing of it ran", notices().some(n => n.summary === "“Desk” ran by itself"));

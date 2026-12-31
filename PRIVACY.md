@@ -65,8 +65,9 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **The text you selected**: read when you open José with his key, and at no other time, so that you can ask about it. It stays in memory, and José
   shows it before anything is asked. A text that a password manager marks as secret is not read, and nothing is read while a password manager
   that Grassfield knows is in front.
-- **Ask José… in Files, Preview, Terminal and Memos**: gives him the file or the text you selected, and nothing leaves before you ask. A file is read
-  on this computer; its name and its place are given to no model. A text taken from Memos or Messages goes only to a model of this computer.
+- **Ask José… in Files, Viewer, Terminal and Memos**: gives him the file or the text you selected, and nothing leaves before you ask. A file is read
+  on this computer; its name and its place are given to no model. A text taken while Memos or Messages is in front goes only to a model of this computer.
+  Selected there and taken over another app, it is a selected text like any other: a service that you turned on gets it only after José showed it whole and you chose Send.
 - **The menus of the app in front**: when you tell José to do something he has no action for, the names in those menus, which can include your documents', go with your sentence to the model of this computer, and only to it.
   They never go to a service on the internet, nor through another program. Nothing of them is kept.
 - **A memo you ask José to write**: goes from him to Memos on this computer, and is kept there like any other.
