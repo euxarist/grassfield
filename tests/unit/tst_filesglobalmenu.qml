@@ -94,6 +94,10 @@ TestCase {
         function itemOf(folder: url): url {
             return folder;
         }
+        property string askedJose: ""
+        function askJose(target: url): void {
+            fakeApp.askedJose = target;
+        }
         function applicationsFor(urls: var): var {
             return [{storageId: "editor", name: "Editor"}];
         }
@@ -120,7 +124,9 @@ TestCase {
         property bool tabBarVisible: false
         property var tab: ({canBack: false, canForward: false, segments: [], sortKey: 2, sortDescending: true, groupBy: 8, selection: () => [], pickedFolders: () => folderItem.rows.every(r => folderItem.isDirAt(r)) ? folderItem.selectedUrls() : [],
             listShown: false, iconsShown: true, canEnlargeIcons: true, canReduceIcons: true, listColumns: [{id: "tags"}], listColumnChoices: [{id: "size", text: "Size"}, {id: "tags", text: "Tags"}],
-            toggleListColumn: id => fakeWin.toggled = id, resetListColumns: () => fakeWin.toggled = "default"})
+            toggleListColumn: id => fakeWin.toggled = id, resetListColumns: () => fakeWin.toggled = "default",
+            // BrowserTab.joseTarget: the one file of the selection that José can read (here: any but a folder), else "".
+            joseTarget: folder => folder.rows.length === 1 && !folder.isDirAt(folder.rows[0]) ? folder.selectedUrls()[0] : ""})
         property string toggled: ""
         property var folder: folderItem
         property var tabs: []
@@ -267,6 +273,23 @@ TestCase {
     }
 
     // File > Open as Folder, for one archive; Expand when opening it shows what it holds.
+    // Ask José… is for one file that he can read, and gives him that one (docs/specs/jose.md section 7).
+    function test_askJose() {
+        const bar = createTemporaryObject(menuComponent, test);
+        verify(bar);
+        select([], {});
+        verify(!findAny(bar, "Ask José…").enabled, "nothing is selected");
+        select([0], {0: true});
+        verify(!findAny(bar, "Ask José…").enabled, "a folder");
+        select([0, 1], {});
+        verify(!findAny(bar, "Ask José…").enabled, "two files");
+        select([1], {});
+        verify(findAny(bar, "Ask José…").enabled);
+        findAny(bar, "Ask José…").triggered();
+        compare(fakeApp.askedJose, "file:///sandbox/item1");
+        fakeApp.askedJose = "";
+    }
+
     function test_anArchive() {
         const bar = createTemporaryObject(menuComponent, test);
         verify(bar);
