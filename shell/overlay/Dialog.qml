@@ -26,7 +26,7 @@ FocusScope {
     // application without one).
     property bool appSubject: false
     property url appIcon: ""
-    property string appName: ""
+    property string subjectName: ""
     property alias content: contentColumn.data
     // The buttons, in order (the default last): placed in the alert's AlertButtons or the sheet's footer.
     property list<Item> buttons
@@ -108,7 +108,7 @@ FocusScope {
                     size: Tokens.panelAlertIconFrame
                     source: root.appIcon
                     fallback: root.appSubject ? "app" : ""
-                    fallbackLabel: root.appName
+                    fallbackLabel: root.subjectName
                 }
 
                 Icon {

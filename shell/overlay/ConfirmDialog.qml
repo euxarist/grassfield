@@ -25,7 +25,7 @@ Dialog {
     // Quit is about an application: its own icon, and the names of the windows that will close.
     readonly property var quitting: info.action === "quitapp" ? info.args : null
     appSubject: quitting !== null
-    appName: quitting ? quitting.name : ""
+    subjectName: quitting ? quitting.name : ""
     appIcon: {
         const entry = quitting ? Apps.lookup(quitting.appId) : null;
         return entry ? ThemeIcons.appIcon(entry.icon, "") : "";
