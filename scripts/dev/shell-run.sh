@@ -206,7 +206,7 @@ timing=()
 [[ ${GRASSFIELD_RENDER_TIMING:-} == 1 ]] && timing=(QSG_RENDER_TIMING=1)
 # --unit-env: the Environment= line of packaging/systemd/grassfield-shell.service, so that a nested run reproduces the
 # packaged shell (devenv.sh clears these when they are only inherited from a live session).
-[[ ${GRASSFIELD_UNIT_ENV:-} == 1 ]] && timing+=(QS_DISABLE_FILE_WATCHER=1 QS_NO_RELOAD_POPUP=1)
+[[ ${GRASSFIELD_UNIT_ENV:-} == 1 ]] && timing+=(QS_DISABLE_FILE_WATCHER=1 QS_NO_RELOAD_POPUP=1 QT_WAYLAND_FRAME_CALLBACK_TIMEOUT=2000)
 # ... and its UnsetEnvironment= (review of 360d6fa): the QML and Qt plugin search paths and Quickshell's config selectors
 # of the calling environment are dropped. QML_IMPORT_PATH below is then only this tree's own module roots, standing in
 # for the packaged shell's Qt built-in import path (/usr/lib/qt6/qml).

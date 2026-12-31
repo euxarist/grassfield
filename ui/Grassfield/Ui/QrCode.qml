@@ -1,9 +1,9 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import Grassfield.Ui
-import "NetworkQr.js" as NetworkQr
+import "QrRuns.js" as QrRuns
 
-// A QR code on its small card (Wi-Fi's Share Network…, Connect's Add Phone…), module by module, dark on white whatever the appearance:
+// A QR code on its small card (Wi-Fi's Share Network…, Connect's Add Phone…, the phone as a camera), module by module, dark on white whatever the appearance:
 // cameras read light-on-dark codes poorly (ADR-0045 OC-10). `code` is {size, rows} with its quiet zone, null for none.
 Rectangle {
     id: root
@@ -26,7 +26,7 @@ Rectangle {
     Accessible.name: root.accessibleName
 
     Repeater {
-        model: NetworkQr.runs(root.code)
+        model: QrRuns.runs(root.code)
 
         Rectangle {
             required property var modelData

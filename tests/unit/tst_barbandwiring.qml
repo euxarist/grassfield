@@ -96,4 +96,14 @@ TestCase {
         has(bar, "readonly property bool showBackground: Settings.menubarForScreen(win.outputName).showBackground || root.bandEverywhere", "the bar");
         verify(bar.indexOf("BarTone.assistOf(win.outputName)") < 0, "no per-display assist left");
     }
+
+    // StatsSampler runs for a System widget too: what the bar does not show must not follow it. A text that changes in a hidden item still
+    // draws the whole bar again, every stats.sampleMs, on a desktop where nothing moves (gate P1).
+    function test_theHiddenSystemStatsDoNotFollowAWidgetsSamples() {
+        const bar = source("shell/menubar/MenuBar.qml");
+        const reads = bar.split("\n").filter(l => /StatsSampler\.(cpu|memoryShare|haveSample)\b/.test(l));
+        verify(reads.length >= 2, "the figures are read");
+        for (const line of reads)
+            has(line, "systemStatsButton.sampling && StatsSampler.haveSample ?", "only while the bar samples for itself");
+    }
 }

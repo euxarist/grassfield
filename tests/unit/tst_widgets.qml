@@ -69,7 +69,7 @@ TestCase {
 
     function test_registryIsValid() {
         compare(Registry.validateAll(), "");
-        compare(Registry.ids().join(","), "clock,calendar,battery,nowplaying,system,weather");
+        compare(Registry.ids().join(","), "clock,calendar,battery,nowplaying,system,weather,tasks");
     }
 
     function test_registryMatchesManifestFiles() {

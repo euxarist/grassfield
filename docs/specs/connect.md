@@ -74,6 +74,8 @@ or `confirming`: asked from here, accepted there, waiting for `AnswerPairing`, w
 again, at most every 100 ms. `RequestPairing` answers once what became of the question was read from the engine: the next `State` has it, or the
 refusal. The other methods act: `Refresh`, `RequestPairing`, `AnswerPairing`, `Unpair`, `SetPermission`, `Ring`, `AddAddress`,
 `RemoveAddress`; an error is `.Error.Unknown`, `.Invalid` or `.Failed`.
+The list of devices, the name and the addresses that the engine does not answer for are asked again, 2 s after each failure and five times at most; until the addresses were
+read, `AddAddress` and `RemoveAddress` answer `Failed`, because the engine takes the list whole.
 
 `phones` lists the phones paired in Bluetooth that have calls to give, near or not, and neither the computers that offer the same profile nor a blocked phone: `address`, `name`, `calls` (shown here or
 not, on until the person says no; kept as `withoutCalls` in `connect.json`), and `link`, that of its calls: `away` (the phone is), `opening`, `closed` (the phone is there and its calls do not come: it refused, somebody closed it, or PipeWire does not serve them) and
@@ -164,7 +166,7 @@ The sheet shows the switches in these two groups, and only those the device can 
 Settings › Connect (`docs/specs/settings.md`): `apps/settings/qml/ConnectPage.qml` and its sheets. In a dev session it reads a canned state,
 `GRASSFIELD_CONNECT_FIXTURE` (a file: `{"way": "on open", "state": {…}}`, ADR-0019), and changes nothing.
 
-**Adding a phone** (CN-24, owner decision Q-139; `ConnectAppSheet.qml`, `ConnectSteps.qml`, `ConnectPicture.qml`, `QrCode.qml`, `ConnectApp.js`): opening the guide looks for devices once, as Search Again does. Only phones and tablets show in it; one that was paired before
+**Adding a phone** (CN-24, owner decision Q-139; `ConnectAppSheet.qml`, `ConnectSteps.qml`, `ConnectPicture.qml`, Grassfield.Ui's `QrCode`, `ConnectApp.js`): opening the guide looks for devices once, as Search Again does. Only phones and tablets show in it; one that was paired before
 it opened does not, one paired meanwhile does. Add Phone… is off while the firewall is closed (the pane says so above it): no phone would show. The code to compare opens above it, then the clipboard's question or the phone's sheet, and the keyboard comes back to it.
 
 - **The codes** are written in `ConnectApp.js`: the three addresses never change with the person or the computer, so nothing makes a code here and nothing is asked of the network. A code holds the store's address and nothing else, neither this computer's name nor its

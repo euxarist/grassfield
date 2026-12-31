@@ -1,9 +1,12 @@
 .pragma library
+.import "../lib/WirelessOutput.js" as WirelessOutput
 
 // A display's name for a person, as Settings > Displays and the Window menu give it (AppMenuModel.outputLabel, M23): the built-in
 // panel, else its model, else its connector; two displays of one model keep their connector beside it. `screens`: [{name, model}];
-// `builtIn`: the words for the built-in panel. Unit-tested in tests/unit/tst_sharepicker.qml.
-function of(name, screens, builtIn) {
+// `builtIn`: the words for the built-in panel; `wireless`: for the output of a wireless display. Unit-tested in tests/unit/tst_sharepicker.qml.
+function of(name, screens, builtIn, wireless) {
+    if (WirelessOutput.is(name))
+        return wireless || name;
     if (/^(eDP|LVDS|DSI)-/.test(name))
         return builtIn;
     const list = screens || [];

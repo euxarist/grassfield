@@ -16,8 +16,8 @@ Written files:
 
 A leaf is settable unless its `x-grassfield` annotation says `settable: false` (keys owned by the Dock, `version`).
 Its rule comes from the schema (enum, boolean, number and integer bounds) or from the annotation's `rule`: tint,
-folderColor, pointerColor, localeName, plainText and nodeName are the schema `pattern`; wallpaperPath, wallpaperOutputs, mainDisplays, notificationApps,
-notificationStyles, appNames, pathList and zoneIds have hand-written checks in the engine below. Any other leaf without a rule fails.
+folderColor, pointerColor, localeName, plainText, nodeName and profileId are the schema `pattern`; wallpaperPath, wallpaperOutputs, mainDisplays, notificationApps,
+notificationStyles, appNames, pathList, zoneIds, profileList and workGroupApps have hand-written checks in the engine below. Any other leaf without a rule fails.
 
 Usage: gen-settings.py            write the generated files
        gen-settings.py --check    exit 1 when a generated file is stale (no write)
@@ -32,7 +32,7 @@ SCHEMA = ROOT / "config/schema/grassfield.schema.json"
 DEFAULTS = ROOT / "config/defaults/grassfield.json"
 CONTRACT = ROOT / "ui/Grassfield/Ui/SettingsContract.js"
 
-PATTERN_RULES = ("tint", "folderColor", "pointerColor", "localeName", "plainText", "nodeName")
+PATTERN_RULES = ("tint", "folderColor", "pointerColor", "localeName", "plainText", "nodeName", "profileId")
 # Per-display override lists (DisplayScope): rule type -> (group, fields, retired fields). The bounds of a field are the key's
 # own rule; a retired field (one an earlier version wrote, read by nothing now) is {"type": "retired"}.
 DISPLAY_SCOPES = {
@@ -40,7 +40,7 @@ DISPLAY_SCOPES = {
     "menubarOutputs": ("MENUBAR_SCHEMA", "menubar", ["autoHide", "showBackground"], []),
     "hotCornersOutputs": ("HOTCORNERS_SCHEMA", "hotCorners", ["topLeft", "topRight", "bottomLeft", "bottomRight"], []),
 }
-CUSTOM_RULES = ("wallpaperPath", "wallpaperOutputs", "dockOutputs", "menubarOutputs", "hotCornersOutputs", "mainDisplays", "notificationApps", "notificationStyles", "appNames", "pathList", "zoneIds")
+CUSTOM_RULES = ("wallpaperPath", "wallpaperOutputs", "dockOutputs", "menubarOutputs", "hotCornersOutputs", "mainDisplays", "notificationApps", "notificationStyles", "appNames", "pathList", "zoneIds", "profileList", "workGroupApps")
 
 
 def is_group(node):
@@ -164,6 +164,8 @@ function validate(path, value) {
         return typeof value === "string" && new RegExp(rule.pattern).test(value) ? "" : path + ": expected one line of text without control characters";
     case "nodeName":
         return typeof value === "string" && new RegExp(rule.pattern).test(value) ? "" : path + ": expected \"\" or a PipeWire node name";
+    case "profileId":
+        return typeof value === "string" && new RegExp(rule.pattern).test(value) ? "" : path + ": expected \"\" or the id of a profile";
     case "wallpaperPath":
         // "" (no path) is valid: the source then reads as the built-in artwork.
         return value === "" || WallpaperConfig.pathProblem(value) === "" ? "" : path + ": expected an absolute path without control characters (at most 4096 bytes)";
@@ -191,6 +193,14 @@ function validate(path, value) {
     }
     case "appNames": {
         const why = NotificationPrefs.problemNames(value);
+        return why === "" ? "" : path + ": " + why;
+    }
+    case "profileList": {
+        const why = ProfileRules.problem(value);
+        return why === "" ? "" : path + ": " + why;
+    }
+    case "workGroupApps": {
+        const why = WorkGroupRules.problem(value);
         return why === "" ? "" : path + ": " + why;
     }
     case "pathList": {
@@ -244,6 +254,11 @@ function normalize(path, value) {
         return NotificationPrefs.normalizeStyles(value);
     if (rule.type === "appNames")
         return NotificationPrefs.normalizeNames(value);
+    // A list keeps what reads of it; something else than a list is the default one.
+    if (rule.type === "profileList")
+        return Array.isArray(value) ? ProfileRules.normalize(value) : DEFAULTS[path];
+    if (rule.type === "workGroupApps")
+        return WorkGroupRules.normalize(value);
     // The World Clock keeps its good, distinct zone names, the first 12.
     if (rule.type === "zoneIds")
         return Array.isArray(value) ? value.filter((v, i) => typeof v === "string" && ZONE_ID.test(v) && value.indexOf(v) === i).slice(0, 12) : DEFAULTS[path];
@@ -301,6 +316,8 @@ def render_contract(schema, errors):
         '.import "DisplayRole.js" as DisplayRole',
         '.import "DisplayScope.js" as DisplayScope',
         '.import "NotificationPrefs.js" as NotificationPrefs',
+        '.import "ProfileRules.js" as ProfileRules',
+        '.import "WorkGroupRules.js" as WorkGroupRules',
         "",
         "// The contract version of grassfield.json.",
         f"const VERSION = {json.dumps(version)};",

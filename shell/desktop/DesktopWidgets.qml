@@ -55,8 +55,14 @@ Variants {
             if (menuEntry !== null)
                 heldEntry = menuEntry;
         }
-        // The Weather widget's Edit Location… popover (ADR-0045 OC-14), in the menu's window where the menu was.
+        // The popover a widget asked for, or the Weather widget's Edit Location… (ADR-0045 OC-14): {kind, subject} of WidgetEditor, in the
+        // menu's window, where the click or the menu was.
         property var editEntry: null
+        property var heldEdit: null
+        onEditEntryChanged: {
+            if (editEntry !== null)
+                heldEdit = editEntry;
+        }
         readonly property bool overlayOpen: menuEntry !== null || editEntry !== null
         // Key focus returns to the window active when the menu opened (FocusReturn); one name per screen. The menu giving
         // way to the popover keeps it.
@@ -127,7 +133,7 @@ Variants {
             const entry = menuEntry;
             if (entry && action === "weather:location") {
                 // The popover takes the menu's place; the window keeps the keyboard (set before the menu goes).
-                editEntry = entry;
+                editEntry = {kind: "location", subject: entry};
                 menuEntry = null;
                 return;
             }
@@ -331,6 +337,13 @@ Variants {
                             scope.menuAt = Qt.point(p.x + win.windowOrigin.x, p.y + win.windowOrigin.y);
                             scope.menuEntry = win.entry;
                         }
+                        onEditorRequested: (kind, subject, px, py) => {
+                            if (SessionState.refuses("widget popover") || SessionState.refusesUnderSheet("widget popover"))
+                                return;
+                            const p = tile.mapToItem(null, px, py);
+                            scope.menuAt = Qt.point(p.x + win.windowOrigin.x, p.y + win.windowOrigin.y);
+                            scope.editEntry = {kind: kind, subject: subject};
+                        }
                         onHoveredChanged: if (hovered && scope.desktopActive)
                             scope.keepActive()
                         onRemoveRequested: Widgets.remove(win.modelData)
@@ -372,7 +385,7 @@ Variants {
             }
         }
 
-        // Context menu (and the Weather widget's Edit Location… popover in its place): an Overlay window that takes the
+        // Context menu (and a widget's popover, or Edit Location…, in its place): an Overlay window that takes the
         // keyboard while it is open (a Bottom layer cannot), so arrows, typing, Return and Esc work; clicking anywhere else
         // dismisses it.
         // qmllint disable uncreatable-type
@@ -406,7 +419,7 @@ Variants {
             Region {
                 id: menuBlur
                 item: menuLoader
-                // The widget menu's corner, or Edit Location…'s, a popover (radius.popover).
+                // The widget menu's corner, or a popover's (radius.popover).
                 radius: scope.editEntry !== null ? Tokens.radiusPopover : Tokens.radiusMenu
             }
 
@@ -432,7 +445,7 @@ Variants {
                 active: scope.overlayOpen
                 x: Math.max(Tokens.spacingSm, Math.min(scope.menuAt.x, menuWin.width - width - Tokens.spacingSm))
                 y: Math.max(Tokens.spacingSm, Math.min(scope.menuAt.y, menuWin.height - height - Tokens.spacingSm))
-                sourceComponent: scope.editEntry !== null ? locationEditor : widgetMenu
+                sourceComponent: scope.editEntry !== null ? widgetEditor : widgetMenu
             }
 
             Component {
@@ -453,9 +466,10 @@ Variants {
             }
 
             Component {
-                id: locationEditor
+                id: widgetEditor
 
-                LocationEditor {
+                WidgetEditor {
+                    edit: scope.heldEdit
                     onClosed: scope.closeMenu()
                     Component.onCompleted: forceActiveFocus()
                 }

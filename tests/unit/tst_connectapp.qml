@@ -16,7 +16,7 @@ TestCase {
 
     Component {
         id: qrComp
-        SettingsQml.QrCode {}
+        QrCode {}
     }
     Component {
         id: pictureComp

@@ -184,3 +184,15 @@ none yet" in the one on P5.
 - **P5 needs the power of the login**, which the journal does not say. `just gate-startup` takes this boot's login to be on the power of the moment it is run, and says so;
   `--power mains` or `--power battery` says it for a saved journal or several boots, which have no verdict without it.
 - These are floors for the release, not aims: a change that makes a surface slower inside them is still a regression.
+
+## Amendment 2026-12-30 (P1: nothing is drawn when nothing changes, on a slow computer too)
+Applies Q-164. No threshold changes.
+
+**What was measured.** In the test machine (no graphics card, every widget on the desktop, nobody at the keyboard), the compositor took about two cores without end. Qt takes a window whose frame
+the compositor has not answered within 100 ms for hidden, and draws it again whole when the answer comes. The shell has several surfaces: each one's frame made the next one's late, so the menu bar and
+the widgets drew each other again about 1.4 times a second, with nothing to draw. An app has one surface: Settings at rest does not do it (3 frames in 15 s).
+
+**What changed.** `grassfield-shell.service` gives Qt 2 s (`QT_WAYLAND_FRAME_CALLBACK_TIMEOUT`), and the hidden System Stats of the menu bar no longer follows the figures that a System widget reads.
+Then: one frame of the widget for each reading (2 s), none of the menu bar; the compositor below half a core on that machine. A surface that is really hidden stops drawing after 2 s instead of 0.1 s.
+
+**Not measured here**: a computer with a graphics card, where a frame is late only under load; `just gate-idle` on the owner's laptop says it.

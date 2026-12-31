@@ -14,7 +14,8 @@ import "MediaLogic.js" as Logic
 Singleton {
     id: root
 
-    readonly property var players: Mpris.players ? Mpris.players.values : []
+    // Not the display connected without wires, which its program gives out as a player: Play on the keyboard would disconnect it (ADR-0118).
+    readonly property var players: (Mpris.players ? Mpris.players.values : []).filter(p => p.dbusName !== "org.mpris.MediaPlayer2.cast")
     readonly property var player: {
         for (let i = 0; i < players.length; i++) {
             if (players[i].isPlaying)

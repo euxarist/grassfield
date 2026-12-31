@@ -79,14 +79,19 @@ function parseOptions(line, id) {
     };
 }
 
-// What xdph is asked to choose, from the session bus (`busctl monitor`, one JSON message a line): the portal's SelectSources calls to
-// xdph that it has not answered yet, [{cookie, from, persist}], the oldest first. persist is what the app asks to keep of the
+// What xdph is asked to choose, from the session bus (`busctl monitor`, one JSON message a line): the SelectSources calls to xdph that it has
+// not answered yet, [{cookie, from, to, app, persist, at (ms)}], the oldest first. `app` is the bus name of the app that asks, "" when it
+// does not read: the portal makes the session's path from it, never from what the app says. persist is what the app asks to keep of the
 // choice (the portal's persist_mode): 0 nothing, 1 until the app quits, 2 until the user removes it. Any other message, or one that
 // does not read, changes nothing.
+// Only the calls addressed to xdph count, by its name or by its connection: `owner` is the one the bus says it has, "" for none, null while that is
+// not known (every call counts then, until it is: ownedBy).
 const MAX_ASKS = 16;
-const MATCHES = ["type='method_call',interface='org.freedesktop.impl.portal.ScreenCast',member='SelectSources'", "type='method_return',sender='org.freedesktop.impl.portal.desktop.hyprland'", "type='error',sender='org.freedesktop.impl.portal.desktop.hyprland'"];
+const BACKEND = "org.freedesktop.impl.portal.desktop.hyprland";
+const MATCHES = ["type='method_call',interface='org.freedesktop.impl.portal.ScreenCast',member='SelectSources'", "type='method_return',sender='" + BACKEND + "'", "type='error',sender='" + BACKEND + "'",
+    "type='signal',sender='org.freedesktop.DBus',interface='org.freedesktop.DBus',member='NameOwnerChanged',arg0='" + BACKEND + "'"];
 
-function portalAsks(asks, line) {
+function portalAsks(asks, line, owner, now) {
     let m;
     try {
         m = JSON.parse(line);
@@ -99,15 +104,51 @@ function portalAsks(asks, line) {
         return asks.filter(a => a.cookie !== m.reply_cookie || a.from !== m.destination);
     if (m.type !== "method_call" || m.member !== "SelectSources" || typeof m.cookie !== "number")
         return asks;
+    if (owner !== null && !isTo(m.destination, owner))
+        return asks;
     const data = m.payload && Array.isArray(m.payload.data) ? m.payload.data : [];
     const mode = data[3] && data[3].persist_mode ? data[3].persist_mode.data : 0;
+    const session = /^\/org\/freedesktop\/portal\/desktop\/session\/([0-9]{1,10})_([0-9]{1,10})\/[A-Za-z0-9_]{1,255}$/.exec(String(data[1]));
     return asks.concat([
         {
             cookie: m.cookie,
             from: m.sender,
+            to: m.destination,
+            at: now,
+            app: session ? ":" + session[1] + "." + session[2] : "",
             persist: mode === 1 || mode === 2 ? mode : 0
         }
     ]).slice(-MAX_ASKS);
+}
+
+function isTo(destination, owner) {
+    return destination === BACKEND || (owner !== "" && destination === owner);
+}
+
+// The bus says that xdph's name has another owner: {before, after} ("" for none), or null when the line is not that. Only the bus's own word.
+function newOwner(line) {
+    let m;
+    try {
+        m = JSON.parse(line);
+    } catch (e) {
+        return null;
+    }
+    const data = m !== null && typeof m === "object" && m.payload && Array.isArray(m.payload.data) ? m.payload.data : [];
+    if (data.length !== 3 || m.type !== "signal" || m.member !== "NameOwnerChanged" || m.sender !== "org.freedesktop.DBus" || data[0] !== BACKEND)
+        return null;
+    return {before: String(data[1]), after: String(data[2])};
+}
+
+// The calls that `owner` can still answer: the others were never its own, or went with the one before it.
+function ownedBy(asks, owner) {
+    return asks.filter(a => isTo(a.to, owner));
+}
+
+// xdph has one picker open at a time and starts the next one at once: a call that waited AGE_MS while no picker was open waits no more.
+// `idleSince`: when the last picker closed (ms).
+const AGE_MS = 20000;
+function aged(asks, idleSince, now) {
+    return asks.filter(a => now - Math.max(a.at, idleSince) < AGE_MS);
 }
 
 // The app whose choice is being answered keeps it until it quits and no longer: it asked for that (persist 1), and it is the only one
@@ -118,6 +159,25 @@ function portalAsks(asks, line) {
 // only from the box: nothing lasts that the user did not ask for (owner decision Q14).
 function untilItQuits(asks) {
     return asks.length === 1 && asks[0].persist === 1;
+}
+
+// ---- Whose the request is, while a program of ours may ask (SP11): it shows a display connected without wires (WirelessDisplay.qml) ----
+
+// Whether it can be known: "ask" (whose it is can be asked: `app` is the one that waits), "wait" (nothing
+// was read of it yet), "no" (several wait, so it is not known which one the picker is for).
+function whose(asks) {
+    if (asks.length === 0)
+        return "wait";
+    return asks.length === 1 && asks[0].app !== "" ? "ask" : "no";
+}
+
+// What portal-caller.sh said of the app of `ask`, held to our program's process `pid`: "ours" (the portal itself asked, for our program or for one
+// it started), "other" (another program), "" (not known).
+function caller(pid, ask, said) {
+    const m = /^(:[0-9.]{1,32}) ([0-9]{1,10}) ([0-9]{1,10})$/.exec(String(said).trim());
+    if (!ask || m === null || !(pid > 1) || ask.from !== m[1])
+        return "";
+    return Number(m[2]) === pid || Number(m[3]) === pid ? "ours" : "other";
 }
 
 // The windows in the order the Window tab shows them: grouped by app (its name), then by title.

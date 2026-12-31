@@ -26,7 +26,7 @@ TestCase {
         const t = {subtitleSystem: "System command", subtitleWindow: "Window", appearance: "Toggle Appearance", appearanceWords: ["theme"],
             appearanceDark: "Dark", appearanceLight: "Light", darkAppearance: "Dark Appearance", darkWords: ["dark"], lightAppearance: "Light Appearance", lightWords: ["light"],
             autoAppearance: "Automatic Appearance", autoWords: ["theme"], undo: "Undo", undoAll: "Undo All", undoWords: ["undo"], keep: "Keep as a Command…", keepWords: ["keep"], openFmt: "Open %1", settingsFmt: "Open Settings: %1", volumeSetFmt: "Set Volume to %1%", tileNamedFmt: "Move %1: %2", minimizeNamedFmt: "Minimize %1", saver: "Start Screen Saver", saverWords: ["screensaver"], trashEmpty: "Empty Trash", trashEmptyWords: [], trashOpen: "Open Trash", trashOpenWords: [],
-            showDesktop: "Show Desktop", showDesktopWords: [], emoji: "Emoji & Characters", emojiWords: ["emoji"], shortcuts: "Keyboard Shortcuts", shortcutsWords: ["shortcut sheet"], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
+            showDesktop: "Show Desktop", showDesktopWords: [], emoji: "Emoji & Characters", emojiWords: ["emoji"], phoneCamera: "Use My Phone as a Camera", phoneCameraWords: ["webcam"], phoneScan: "Scan with My Phone", phoneScanWords: ["scanner"], shortcuts: "Keyboard Shortcuts", shortcutsWords: ["shortcut sheet"], volumeUp: "Volume Up", volumeUpWords: [], volumeDown: "Volume Down", volumeDownWords: [],
             mute: "Mute", unmute: "Unmute", muteWords: [], stateMuted: "Muted", stateNotMuted: "Sound on", play: "Play", pause: "Pause", playWords: [],
             statePlaying: "Playing", statePaused: "Paused", nextTrack: "Next Track", nextTrackWords: [], previousTrack: "Previous Track", previousTrackWords: [],
             subtitleCapture: "Capture", pickColor: "Pick Colour", pickColorWords: ["color picker"], ruler: "Ruler", rulerWords: ["measure"], draw: "Draw on Screen", drawWords: ["annotate"],
@@ -51,7 +51,7 @@ TestCase {
     }
 
     function sysAct() {
-        return {set: rec("set"), undo: rec("undo"), keep: rec("keep"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"), emoji: rec("emoji"), shortcuts: rec("shortcuts"),
+        return {set: rec("set"), undo: rec("undo"), keep: rec("keep"), startSaver: rec("startSaver"), emptyTrash: rec("ask-empty-trash"), openTrash: rec("openTrash"), showDesktop: rec("showDesktop"), emoji: rec("emoji"), phone: rec("phone"), shortcuts: rec("shortcuts"),
             volumeKey: rec("volume")};
     }
 
@@ -97,7 +97,7 @@ TestCase {
 
     function test_systemEachIdCallsItsFunction() {
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses));
-        const want = {"sys.saver": "startSaver", "sys.appearance": "set:appearance:light", "sys.appearance.light": "set:appearance:light", "sys.appearance.auto": "set:appearance:auto", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop", "sys.emoji": "emoji", "sys.shortcuts": "shortcuts",
+        const want = {"sys.saver": "startSaver", "sys.appearance": "set:appearance:light", "sys.appearance.light": "set:appearance:light", "sys.appearance.auto": "set:appearance:auto", "sys.trash.empty": "ask-empty-trash", "sys.trash.open": "openTrash", "sys.desktop": "showDesktop", "sys.emoji": "emoji", "sys.phone.camera": "phone:camera", "sys.phone.scan": "phone:documents", "sys.shortcuts": "shortcuts",
             "sys.volume.up": "volume:up", "sys.volume.down": "volume:down", "sys.volume.mute": "set:mute:on", "sys.media.toggle": "set:media:play",
             "sys.media.next": "set:media:next", "sys.media.previous": "set:media:previous"};
         for (const id of Object.keys(want)) {
@@ -272,13 +272,13 @@ TestCase {
     // ---- the small tools (A11-41) ----
 
     function toolState(extra) {
-        return Object.assign({canHibernate: true, trackpad: {present: true, off: false}}, extra || {});
+        return Object.assign({canHibernate: true, wireless: "", trackpad: {present: true, off: false}}, extra || {});
     }
     function toolAct() {
-        return {timer: rec("timer"), cities: rec("cities"), hibernate: rec("hibernate"), trackpad: rec("trackpad")};
+        return {timer: rec("timer"), cities: rec("cities"), hibernate: rec("hibernate"), trackpad: rec("trackpad"), wireless: rec("wireless")};
     }
     function toolWords() {
-        return words({cities: "World Clock", citiesWords: ["time in other cities"], hibernate: "Hibernate", hibernateWords: [], trackpadOn: "Turn Trackpad On", trackpadOff: "Turn Trackpad Off", trackpadWords: [], timer: "New Timer or Reminder", timerWords: [], timerHint: "Or type it here"});
+        return words({cities: "World Clock", citiesWords: ["time in other cities"], hibernate: "Hibernate", hibernateWords: [], wirelessOn: "Connect a Wireless Display", wirelessOff: "Disconnect the Wireless Display", wirelessWords: ["television"], wirelessHint: "Show this computer’s picture on a television", trackpadOn: "Turn Trackpad On", trackpadOff: "Turn Trackpad Off", trackpadWords: [], timer: "New Timer or Reminder", timerWords: [], timerHint: "Or type it here"});
     }
 
     function test_timerField() {
@@ -307,6 +307,21 @@ TestCase {
         verify(!Commands.ordered(Commands.find(r, "sys.cities"), "time", false) && !Commands.ordered(Commands.find(r, "sys.cities"), "heure", false));
         verify(runId(r, "sys.cities"));
         compare(calls, ["cities"]);
+    }
+
+    // The wireless display: found by the words people have for it, never by "display" or "screen" alone; connected, the row ends it.
+    function test_wirelessDisplay() {
+        const off = reg(Builtin.toolCommands(toolWords(), toolState(), toolAct(), refuses));
+        for (const q of ["wireless display", "cast", "airplay", "télé", "écran sans fil"])
+            verify(Commands.match(off, q)[0].cmd.id === "sys.wireless" && Commands.ordered(Commands.match(off, q)[0].cmd, q, false), q);
+        for (const q of ["display", "screen", "écran"])
+            verify(!Commands.ordered(Commands.find(off, "sys.wireless"), q, false), q);
+        runId(off, "sys.wireless");
+        const on = reg(Builtin.toolCommands(toolWords(), toolState({wireless: "Living Room"}), toolAct(), refuses));
+        compare(Commands.find(on, "sys.wireless").title, "Disconnect the Wireless Display");
+        compare(Commands.find(on, "sys.wireless").subtitle, "Living Room");
+        runId(on, "sys.wireless");
+        compare(calls, ["wireless:true", "wireless:false"]);
     }
 
     // The trackpad: naming it never turns it off, asking for it does; only where there is one.
@@ -537,6 +552,10 @@ TestCase {
         const r = reg(Builtin.systemCommands(words(), sysState(), sysAct(), refuses));
         for (const q of ["emoji", "émoji", "emojis", "smiley", "symbole", "symbol", "caractères spéciaux", "accents"])
             compare(Commands.match(r, q)[0].cmd.id, "sys.emoji", q);
+        for (const q of ["webcam", "phone camera", "caméra du téléphone"])
+            compare(Commands.match(r, q)[0].cmd.id, "sys.phone.camera", q);
+        for (const q of ["scan", "scanner", "numériser"])
+            compare(Commands.match(r, q)[0].cmd.id, "sys.phone.scan", q);
     }
 
     function test_windowCommandsMatchWithoutPunctuationAndNbsp() {

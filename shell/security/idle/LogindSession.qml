@@ -30,8 +30,9 @@ import "../../lib/RunMode.js" as RunMode
 //
 // LockedHint (org.freedesktop.login1.Session.SetLockedHint, allowed to the session's owner without authorization): true once
 // the lock holds (the compositor confirmed it), false once the session is unlocked (IdleModel.lockedHint); other tools read
-// it (`loginctl show-session -p LockedHint`, idle daemons, remote management). Information only: nothing here reads it back,
-// and a failed call changes nothing of the lock.
+// it (`loginctl show-session -p LockedHint`, idle daemons, remote management), and so does grassfield-passkeys, which asks nothing and
+// signs nothing while it is true (docs/specs/passkeys.md, PK16). Nothing of the shell reads it back, and a failed call changes
+// nothing of the lock.
 //
 // A dev session follows nothing and sets nothing: its session would be the owner's (the nested compositor runs in it).
 // Children run under `setpriv --pdeathsig TERM` (they die with this process).

@@ -84,15 +84,18 @@ Status: implemented in M2 (see "Implementation notes"); N10 (lock screen) belong
   "Close", fr « Fermer »). A clear takes effect at once (history, "No notifications", the file; the empty Feed shows its
   Highlands scene, a low sun over quiet hills, above the sentence, owner decision Q-55); the column only animates it: the
   cleared card (or every card of a cleared group) slides out to the right while it fades (`motion.normal`) and the cards below
-  slide up, so closing the column mid-animation never loses a clear. Keyboard: Tab reaches Undo (while it shows), Calm, then Clear All, then each card,
-  then its x, then the group controls, the widgets, Edit Widgets and the close circle (`CenterLogic.headStep`); Space or Return
+  slide up, so closing the column mid-animation never loses a clear. Keyboard: Tab reaches Undo (while it shows), Calm, then Clear All, then what Your Day
+  holds, the field of timers, then each card, then its x, then the group controls, the widgets, Edit Widgets and the close circle (`CenterLogic.headStep`); Space or Return
   on the x clears; Delete or Backspace on a focused card clears it and focuses the next card (the card that now holds its slot;
   when the group has no card left to reveal, the group's new last card, else the next group's first card, else the previous
   one; never another app's card while the same app still has one; the column when none is left). Esc, the close circle or a
   click outside the cards closes. The banners hide while the Feed or Quick Settings is open.
 - Widgets placed in the Feed follow the cards as Mist tiles (the panel class); the footer (Edit Widgets pill, 24 pt close
   circle) is centred under the column, `spacing.lg` below the last card (at the bottom when the list fills the column).
-- Calm (from the Feed's head, Quick Settings, Search or its schedule) holds the banners back; the menu bar shows a moon while it is on.
+- **Your Day** (`FeedDay.qml`, `docs/specs/day.md`, ADR-0116) is the first card under the head: what goes on, what comes next, what presses; folded until tomorrow by its chevron, away when it has nothing to say or
+  is off (`day.card`). Its two notices, the morning's and an event's reminder, are the shell's own (`Notifications.postInternalAction`,
+  `postInternalChoice` with Join): Calm holds both back, as any other.
+- Calm (from the Feed's head, Quick Settings, Search or its schedule) holds the banners back; the menu bar shows a moon while it is on. A profile that is on adds the apps it lets through (`docs/specs/profiles.md`).
 - While the screen saver shows (ADR-0032), the banners wait (`Notifications.bannersHeld`, bound in `shell.qml` to the saver's
   `shown`; UI audit 2026-12-09, 10.3): the banner window is not shown, so no sender and no preview appear on an unattended
   screen, and no banner timer runs. Nothing is dropped: the queue keeps them (at most `bannerQueueMax`, as always), a banner
