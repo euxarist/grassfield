@@ -828,7 +828,7 @@ server “X”." with "Remember this password in my keychain", Cancel / Connect.
   Secret Service runs (gnome-keyring 51.1 aborts when an unlock prompt waiting behind another is dismissed); a store holds
   one of 8 places for at most 120 s; the stores and searches sent to a Secret Service that leaves the bus end at once
   (ADR-0035 9-50). A password that a keyring without a password would change (`apps/vaulttext.h`, `docs/specs/passwords.md`)
-  is not stored: it stays in the session's cache, as when the store fails.
+  is not stored: it stays in the session's cache, while its window lives when it has one.
 - SC10 the Secret Service handover (ADR-0035 D-12, owner decision Q17-b, step 2c; `grassfield-secrets-handover`, a user unit
   the session starts before the shell). Nothing for the user to do. At the session's start a ksecretd left over from an
   earlier session that still holds `org.freedesktop.secrets` is made to quit, so apps opened from the Dock find the keychain;

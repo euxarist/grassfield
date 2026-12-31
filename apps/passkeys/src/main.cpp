@@ -109,7 +109,7 @@ int main(int argc, char **argv)
         return control::Failed; // the unit starts it again
     }
     if (const int mended = vault::mend(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + QStringLiteral("/keyrings")))
-        std::fprintf(stderr, "grassfield-passkeys: %d passkeys are in the form of now in the Vault's file; when it does not open, sign out and in once\n", mended);
+        std::fprintf(stderr, "grassfield-passkeys: %d passkeys are in the form of now in the Vault's file; when it does not open, restart the computer once\n", mended);
     Daemon service(options, bus);
     service.start();
     return QCoreApplication::exec();

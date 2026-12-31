@@ -16,6 +16,7 @@
 
 #undef signals
 #include <libsecret/secret.h>
+#include <unistd.h>
 
 namespace grassfield::passkeys::vault {
 
@@ -233,9 +234,12 @@ int mend(const QString &folder)
         whole += QByteArrayView(text).sliced(from);
         wipe(text);
         QSaveFile out(info.filePath()); // it keeps the mode of the file
-        const QFileInfo now(info.filePath());
-        if (here > 0 && now.lastModified() == info.lastModified() && now.size() == info.size() && out.open(QIODevice::WriteOnly) && out.write(whole) == whole.size() && out.commit())
-            mended += here;
+        // On the disk first: what is left between the last look at the file and the change of name is short, and a secret saved then would be lost.
+        if (here > 0 && out.open(QIODevice::WriteOnly) && out.write(whole) == whole.size() && out.flush() && ::fsync(out.handle()) == 0) {
+            const QFileInfo now(info.filePath());
+            if (now.lastModified() == info.lastModified() && now.size() == info.size() && out.commit())
+                mended += here;
+        }
         wipe(whole);
     }
     return mended;

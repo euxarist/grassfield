@@ -46,7 +46,7 @@ void remove(const Bytes &credential, std::function<void(bool)> done);
 void watch(std::function<void()> gone);
 
 // Before the Vault is asked anything: in the keyrings of `folder` that have no password, the passkeys of before 1.0.0-rc22 are put on one line, so that gnome-keyring
-// reads these files again, at the next login if it has refused them in this one. Nothing else of a file changes. How many passkeys it was.
+// reads these files again, at its next start if it has refused them in this one. Nothing else of a file changes. How many passkeys it was.
 int mend(const QString &folder);
 
 // The text of a secret, and back; for the unit tests too. Each makes one copy of the key, the one it gives: whoever holds it wipes it.

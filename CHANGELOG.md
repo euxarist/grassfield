@@ -26,7 +26,7 @@ Two things the owner asked for the 1.0, exceptions to "no new feature" (Q-163): 
   away those that the question counted and no other.
 - **An import says what it leaves**: the passwords and the codes of the file that were not kept, before the file goes to the Trash.
 - **What the apps keep in the Vault is the same at the next login**, also when the Vault has no password, as Omarchy makes it: the passkeys, the passwords of Agenda and the keys of Backups are written in a form that it reads back.
-  A passkey made with rc21 could keep such a Vault from opening: it opens again at the second login after the update, with all that it held. Passwords says when such a Vault would change a password (one with `\`, or a
+  A passkey made with rc21 could keep such a Vault from opening: sign in once after the update, restart the computer, and it opens with all that it held. Passwords says when such a Vault would change a password (one with `\`, or a
   space first), and leaves it out; so do the passwords of shares and those that come from KWallet, which stay where they were.
 - **Passwords** closes in good order while another program works for it. Viewer and Capture Text ask the reader of QR codes for the text alone.
 - **Quitting an app that has several windows asks first**: how many will close, and their names, from Super+Q, the app's menu, the Dock's and the switcher. Return quits, Esc cancels, and a window
