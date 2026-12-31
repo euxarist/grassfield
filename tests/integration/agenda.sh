@@ -240,9 +240,13 @@ exceptions = lambda size, count: f"EXDATE;TZID={'A' * size}:" + ",".join(["20260
 write("minutes", event("m", f":{today}T000000Z", "RRULE:FREQ=MINUTELY\r\n") + beside)
 write("names", "".join(event(i, f":{today}T000000Z", exceptions(190, 4000)) for i in range(140)) + "".join(event("n", f":{today}T000000Z", f"RECURRENCE-ID:20200101T00000{n}Z\r\n" + exceptions(32000, 2040) * 5) for n in (1, 2)) + beside)
 PY
+# There are more minutes than an answer has room for. The names take about the two seconds that an account may take: a fast computer has the time for
+# all 143 of them, and then nothing is missing and nothing is said.
 for name in minutes names; do
+  whole=$([[ $name == names ]] && echo 143 || echo 10081)
   add file "$t/$name.ics" >/dev/null
-  is "one event does not take the place of the others: $name" "$(agenda events --from "$(date +%F)" --days 7 | jq -c '[[.events[].title | select(. == "Still")], (.partial | length)]')" '[["Still"],1]'
+  is "one event does not take the place of the others: $name" "$(agenda events --from "$(date +%F)" --days 7 \
+    | jq -c --argjson whole "$whole" '[[.events[].title | select(. == "Still")], (.partial | length) == (if (.events | length) < $whole then 1 else 0 end)]')" '[["Still"],true]'
   agenda remove "$(state id)" >/dev/null
 done
 for name in zone never costly full healthy; do add file "$t/$name.ics" >/dev/null; done
