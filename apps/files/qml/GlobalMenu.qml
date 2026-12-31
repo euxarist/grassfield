@@ -122,6 +122,12 @@ Platform.MenuBar {
         return !!f && f.selectedCount === 1 && String(bar.app.linkTarget(f.selectedUrls()[0])) !== "";
     }
 
+    // Ask José… (BrowserTab.joseTarget): the one file selected that he can read, else ""; read again on every selection.
+    readonly property var joseTarget: {
+        const f = bar.folder;
+        return f && f.selectedCount === 1 && !bar.inTrash && !bar.inApplications && bar.tab && bar.tab.joseTarget ? bar.tab.joseTarget(f) : "";
+    }
+
     // Previous Versions… (BrowserTab.versionsTarget), read again on every selection and on every folder shown.
     readonly property bool versionsEnabled: {
         const f = bar.folder;
@@ -380,8 +386,8 @@ Platform.MenuBar {
         }
         Platform.MenuItem {
             text: qsTr("Ask José…")
-            enabled: bar.selectionKeysHere && bar.count === 1 && !bar.inTrash && !bar.inApplications && bar.tab.joseTarget(bar.folder) !== ""
-            onTriggered: bar.app.askJose(bar.tab.joseTarget(bar.folder))
+            enabled: bar.selectionKeysHere && bar.joseTarget !== ""
+            onTriggered: bar.app.askJose(bar.joseTarget)
         }
         Platform.Menu {
             id: quickMenu
