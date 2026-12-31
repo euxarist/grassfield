@@ -6758,7 +6758,7 @@
     </message>
     <message>
         <source>Ask José…</source>
-        <translation>Interroger José…</translation>
+        <translation>Demander à José…</translation>
     </message>
     <message>
         <source>Quick Actions</source>
@@ -8525,7 +8525,7 @@
     </message>
     <message>
         <source>Ask José…</source>
-        <translation>Interroger José…</translation>
+        <translation>Demander à José…</translation>
     </message>
     <message>
         <source>Find…</source>
@@ -16960,7 +16960,7 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
     <message>
         <source>Ask José…</source>
-        <translation>Interroger José…</translation>
+        <translation>Demander à José…</translation>
     </message>
     <message>
         <source>Delete…</source>

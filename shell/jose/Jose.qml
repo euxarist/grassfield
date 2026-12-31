@@ -48,7 +48,8 @@ Singleton {
     readonly property bool reading: root.ofFile && root.given.file === null
     // The passages of the file that go with what is typed (Passages.choose), null without a file that is read.
     readonly property var chosen: {
-        const file = root.ofFile ? root.given.file : null;
+        // (a selected text that takes the place of a file: ofFile may still be the file's while this is read again)
+        const file = root.ofFile ? root.given.file ?? null : null;
         const typed = Details.cleanText(root.draft).trim();
         return file === null ? null : typed === "" && (root.ofAffairs || file.length > Texts.MAX_TEXT) ? {passages: [], how: root.ofAffairs ? "ownFirst" : "someFirst", more: false} : Passages.choose(file, typed, root.turn);
     }
