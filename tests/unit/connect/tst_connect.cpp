@@ -1488,6 +1488,23 @@ namespace {
         EXPECT_TRUE(engine->addresses.isEmpty());
     }
 
+    // Seen on a slow computer: the text of the failure was shown as the computer's name.
+    TEST_F(OnABus, WhatTheEngineDidNotAnswerIsAskedAgain) {
+        engine->addresses = {QStringLiteral("192.168.1.9")};
+        engine->refuse    = {QStringLiteral("announcedName"), QStringLiteral("devices"), QStringLiteral("Get")};
+        start();
+        EXPECT_FALSE(waitFor([this] { return !state().value(QLatin1String("name")).toString().isEmpty(); }, 300));
+        // The list that was not read is not written over.
+        EXPECT_EQ(call(QStringLiteral("AddAddress"), {QStringLiteral("192.168.1.20")}), QStringLiteral("Failed"));
+        EXPECT_EQ(engine->addresses, QStringList{QStringLiteral("192.168.1.9")});
+
+        engine->refuse.clear();
+        EXPECT_TRUE(waitFor([this] { return state().value(QLatin1String("name")).toString() == QLatin1String("ama-laptop") && !shown().isEmpty(); }, Engine::kAskAgainMs + 3000));
+        ASSERT_TRUE(waitFor([this] { return !state().value(QLatin1String("addresses")).toArray().isEmpty(); }));
+        EXPECT_EQ(call(QStringLiteral("AddAddress"), {QStringLiteral("192.168.1.20")}), QString());
+        EXPECT_EQ(engine->addresses, (QStringList{QStringLiteral("192.168.1.9"), QStringLiteral("192.168.1.20")}));
+    }
+
     TEST_F(OnABus, AStrangersCrowdDoesNotHideWhoAsks) {
         for (int i = 0; i < 60; ++i)
             engine->peers.insert(QStringLiteral("%1").arg(i, 32, 10, QLatin1Char('0')), {QStringLiteral("AAA %1").arg(i), QStringLiteral("phone"), 0, true});

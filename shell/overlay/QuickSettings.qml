@@ -32,7 +32,7 @@ import "../menubar/StatusLogic.js" as StatusLogic
 FocusScope {
     id: root
 
-    // "", "wifi", "bluetooth", "connect", "sound", "appearance" or "stayawake".
+    // "", "wifi", "bluetooth", "connect", "sound", "appearance", "profile" or "stayawake".
     property string expanded: ""
     // The detail this panel was opened on, "" for none (Popups' payload: {section, network}).
     readonly property string wanted: Popups.kind === "controlcenter" && root.titleOf(Popups.data.section ?? "") !== "" ? Popups.data.section : ""
@@ -115,7 +115,7 @@ FocusScope {
         expanded = "";
         const reason = focusReason();
         Qt.callLater(() => {
-            const target = id === "wifi" ? wifi.row : id === "bluetooth" ? bluetooth.row : id === "connect" && connectTile.visible ? connectTile.row : id === "sound" ? soundChevron : id === "stayawake" ? stayAwake.row : appearance.row;
+            const target = id === "wifi" ? wifi.row : id === "bluetooth" ? bluetooth.row : id === "connect" && connectTile.visible ? connectTile.row : id === "sound" ? soundChevron : id === "stayawake" ? stayAwake.row : id === "profile" ? profile.row : appearance.row;
             target.forceActiveFocus(reason);
         });
     }
@@ -138,6 +138,8 @@ FocusScope {
             return qsTr("Sound");
         case "appearance":
             return qsTr("Appearance");
+        case "profile":
+            return qsTr("Profile");
         case "stayawake":
             return qsTr("Stay Awake");
         }
@@ -159,6 +161,7 @@ FocusScope {
         // Night Light has no event source: its state is read each time Quick Settings opens.
         NightShift.refresh();
         OnScreenKeyboard.refresh();
+        WirelessDisplay.refresh();
         // Opened on one of its details (the menu bar's network menu: the Wi-Fi list).
         // A network chosen there keeps the keyboard for its password (WifiList.joinChosen); else the back button has it.
         if (root.wanted !== "" && Popups.data.network)
@@ -357,7 +360,8 @@ FocusScope {
                     spacing: root.gap
                     visible: root.expanded === ""
                     // The grid's cells the shown toggles before Stay Awake take (each tile's own condition, never its `visible`).
-                    readonly property int cells: 2 * [wifi, bluetooth, calm, appearance, airplane, plateaus, nightLight, onScreenKeyboard, rotationLock, lowPower].filter(t => t.available).length
+                    readonly property int others: 2 * [wifi, bluetooth, calm, appearance, profile, connectTile, airplane, plateaus, nightLight, onScreenKeyboard, rotationLock, lowPower].filter(t => t.available).length
+                    readonly property int cells: toggles.others + (wirelessDisplay.available ? wirelessDisplay.cols : 0)
 
                     ToggleTile {
                         id: wifi
@@ -415,6 +419,21 @@ FocusScope {
                         expanded: root.expanded === "appearance"
                         onToggled: root.toggleSection("appearance")
                         onExpandToggled: root.toggleSection("appearance")
+                    }
+
+                    // The profile that is on (R-6.18.1, ADR-0115): its own symbol and its name. Not a switch: one is chosen in the detail.
+                    ToggleTile {
+                        id: profile
+                        iconName: ProfileRules.symbolOf(Profiles.profile)
+                        switches: false
+                        title: qsTr("Profile")
+                        subtitle: Profiles.profile !== null ? ProfileRules.nameOf(Profiles.profile) : qsTr("None", "no profile is on")
+                        toggleOn: Profiles.profile !== null
+                        available: Profiles.list.length > 0
+                        expandable: true
+                        expanded: root.expanded === "profile"
+                        onToggled: root.toggleSection("profile")
+                        onExpandToggled: root.toggleSection("profile")
                     }
 
                     // The paired phones and computers (ADR-0103): there with the first of them, as Connect is off for most people.
@@ -484,6 +503,19 @@ FocusScope {
                         toggleOn: Settings.rotationLocked
                         available: PanelRotation.available
                         onToggled: Settings.setRotationLocked(!Settings.rotationLocked)
+                    }
+
+                    // A wireless display (docs/specs/wireless-display.md): not a switch, it opens the panel that lists the televisions. Once its
+                    // program is installed, where it has room (Model.spareTile); Search and Settings have it anyway.
+                    ToggleTile {
+                        id: wirelessDisplay
+                        iconName: "display"
+                        switches: false
+                        title: qsTr("Wireless Display")
+                        subtitle: WirelessDisplay.busy ? WirelessDisplay.name : qsTr("Not connected")
+                        toggleOn: WirelessDisplay.on
+                        available: WirelessDisplay.installed && Model.spareTile(toggles.others, root.Screen.height >= Tokens.quicksettingsRoomyHeight)
+                        onToggled: WirelessDisplay.open()
                     }
 
                     // Low Power Mode: the power-saver profile of power-profiles-daemon (off returns to Balanced). Only with a battery.
@@ -825,6 +857,13 @@ FocusScope {
                         active: root.expanded === "appearance"
                         visible: active
                         sourceComponent: AppearanceSection {}
+                    }
+
+                    Loader {
+                        width: parent.width
+                        active: root.expanded === "profile"
+                        visible: active
+                        sourceComponent: ProfileList {}
                     }
 
                     Loader {

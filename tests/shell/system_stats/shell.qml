@@ -76,6 +76,7 @@ ShellRoot {
                     return;
                 root.check("a widget alone has the processor", s.widgetUsers === 1 && SystemSampler.haveSample && SystemSampler.cpu >= 0 && SystemSampler.cpu <= 1);
                 root.check("a widget alone has the memory", SystemSampler.memory > 0 && SystemSampler.memory <= 1 && SystemSampler.memTotalGb > 0 && SystemSampler.memUsedGb <= SystemSampler.memTotalGb);
+                root.check("a widget that is not large reads no disk", s.diskSpace.length === 0 && s.uptimeSeconds === 0);
                 root.check("no graph is kept for a widget", s.cpuUserHistory.length === 0 && s.memoryHistory.length === 0 && s.lastDisks === null);
                 s.users = 1;
                 SystemSampler.users = 0;

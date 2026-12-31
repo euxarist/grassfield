@@ -649,8 +649,12 @@ Variants {
                     return sharePicker;
                 case "resume":
                     return resumePanel;
+                case "wirelessDisplay":
+                    return wirelessDisplay;
                 case "agentRequest":
                     return agentRequest;
+                case "phoneCamera":
+                    return phoneCamera;
                 case "confirm":
                     return confirmDialog;
                 case "power":
@@ -841,6 +845,16 @@ Variants {
         Component {
             id: resumePanel
             ResumePanel {}
+        }
+
+        Component {
+            id: wirelessDisplay
+            WirelessDisplayPanel {}
+        }
+
+        Component {
+            id: phoneCamera
+            PhoneCameraPanel {}
         }
 
         Component {

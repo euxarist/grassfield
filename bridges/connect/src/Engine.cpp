@@ -31,6 +31,7 @@ namespace gf::connect {
         const QString kNote       = QStringLiteral("org.kde.kdeconnect.device.notifications.notification");
         const QString kProperties = QStringLiteral("org.freedesktop.DBus.Properties");
         constexpr int kTimeoutMs  = 5000;
+        constexpr int kAsks       = 5; // of the list, the name and the addresses, while the engine does not answer
         // The protocol gives a pairing 30 s: one that ends about then was not answered, one that ends before was refused.
         constexpr qint64 kUnansweredMs = 28000;
         constexpr int    kNameLength   = 64;
@@ -92,13 +93,36 @@ namespace gf::connect {
     void Engine::connected() {
         m_running = true;
         log(QStringLiteral("the engine is there"));
-        readList();
-        call(kRoot, kDaemon, QStringLiteral("announcedName"), {}, [this](const QDBusMessage& reply) {
+        m_addressesRead = false;
+        readList(kAsks);
+        readName(kAsks);
+        readAddresses(kAsks);
+    }
+
+    // An engine that starts on a busy computer may not answer in time. Its failure is not a name, and says nothing of the addresses: asked again.
+    void Engine::again(int left, const std::function<void()>& ask) {
+        if (m_running && left > 1)
+            QTimer::singleShot(kAskAgainMs, this, [this, owner = m_owner, ask] {
+                if (m_running && owner == m_owner)
+                    ask();
+            });
+    }
+
+    void Engine::readName(int left) {
+        call(kRoot, kDaemon, QStringLiteral("announcedName"), {}, [this, left](const QDBusMessage& reply) {
+            if (failed(reply))
+                return again(left, [this, left] { readName(left - 1); });
             m_computerName = cleanText(reply.arguments().value(0).toString(), kNameLength);
             emit changed();
         });
-        call(kRoot, kProperties, QStringLiteral("Get"), {kDaemon, QStringLiteral("customDevices")}, [this](const QDBusMessage& reply) {
-            m_addresses = reply.arguments().value(0).value<QDBusVariant>().variant().toStringList();
+    }
+
+    void Engine::readAddresses(int left) {
+        call(kRoot, kProperties, QStringLiteral("Get"), {kDaemon, QStringLiteral("customDevices")}, [this, left](const QDBusMessage& reply) {
+            if (failed(reply))
+                return again(left, [this, left] { readAddresses(left - 1); });
+            m_addresses     = reply.arguments().value(0).value<QDBusVariant>().variant().toStringList();
+            m_addressesRead = true;
             emit changed();
         });
     }
@@ -146,9 +170,11 @@ namespace gf::connect {
 
     // ---- the list --------------------------------------------------------------------------------------------------------
 
-    void Engine::readList() {
-        call(kRoot, kDaemon, QStringLiteral("devices"), {false, false}, [this](const QDBusMessage& reply) {
-            if (failed(reply) || !m_running)
+    void Engine::readList(int left) {
+        call(kRoot, kDaemon, QStringLiteral("devices"), {false, false}, [this, left](const QDBusMessage& reply) {
+            if (failed(reply))
+                return again(left, [this, left] { readList(left - 1); });
+            if (!m_running)
                 return;
             const QStringList ids = reply.arguments().value(0).toStringList();
             const QStringList known = m_devices.keys();
@@ -358,7 +384,8 @@ namespace gf::connect {
             m_computerName = cleanText(first.toString(), kNameLength);
             emit changed();
         } else if (message.member() == QLatin1String("customDevicesChanged")) {
-            m_addresses = first.toStringList();
+            m_addresses     = first.toStringList();
+            m_addressesRead = true;
             emit changed();
         } else if (message.member() == QLatin1String("deviceRemoved")) {
             drop(first.toString());
@@ -834,6 +861,9 @@ namespace gf::connect {
     }
 
     void Engine::setAddresses(const QStringList& addresses, Done done) {
+        // The whole list is written: one that was never read would lose what is in it.
+        if (!m_addressesRead)
+            return done(QStringLiteral("failed"));
         act(kRoot, kProperties, QStringLiteral("Set"), {kDaemon, QStringLiteral("customDevices"), QVariant::fromValue(QDBusVariant(addresses))},
             [this, addresses, done](const QString& error) {
                 if (error.isEmpty()) {

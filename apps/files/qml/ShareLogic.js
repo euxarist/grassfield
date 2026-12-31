@@ -7,12 +7,12 @@
 // this computer.
 //
 // The invocation is Omarchy's own (bin/omarchy-menu-share of Omarchy v4.0.6, the Omarchy menu's Share > File and Folder):
-// `systemd-run --user --quiet --collect localsend --headless send <paths...>`: LocalSend in a transient unit of the user's
-// service manager (detached from Files, collected when it ends), opened on its send page with the items. Each path is one
-// argument; no shell ever reads them. LocalSend's command line takes no `--` (Omarchy passes the paths directly, so does
+// `systemd-run --user --quiet --collect localsend --headless send <paths...>`, with --expand-environment=no (a "$" in a file's
+// name is a character): LocalSend in a transient unit of the user's service manager (detached from Files, collected when it
+// ends), opened on its send page with the items. Each path is one argument; no shell ever reads them. LocalSend's command line takes no `--` (Omarchy passes the paths directly, so does
 // Files): a path that could be read as an option is impossible here, every path being absolute (it starts with "/").
 
-const LOCALSEND_ARGV = ["systemd-run", "--user", "--quiet", "--collect", "localsend", "--headless", "send"];
+const LOCALSEND_ARGV = ["systemd-run", "--user", "--quiet", "--collect", "--expand-environment=no", "localsend", "--headless", "send"];
 
 // The local path of a file URL ("file:///home/u/a%20b.txt" -> "/home/u/a b.txt"); "" for anything else: another scheme
 // (trash:/, smb:/, sftp:/, the Applications location grassfield-apps:/, a search's own URL), a file URL naming a host

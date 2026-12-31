@@ -7,6 +7,7 @@ import QtQuick
 import Quickshell
 import Grassfield.Ui
 import "../lib/WindowSets.js" as Sets
+import "../lib/WirelessOutput.js" as WirelessOutput
 import "../platform/Minimized.js" as Minimized
 
 // Mise en place (cahier R-6.14.9, ADR-0079 section 4.3; docs/specs/window-tools.md § 3): the person's sets of apps and where each one
@@ -33,8 +34,8 @@ Singleton {
             const all = Compositor.desktopsOn(s.name, Compositor.topologyRevision).filter(d => !d.split);
             return {
                 name: s.name,
-                label: s.model || s.name,
-                identity: MainDisplay.described ? DisplayRole.keyOf(MainDisplay.displays, s.name) : s.name,
+                label: WirelessOutput.is(s.name) ? qsTranslate("AppMenuModel", "Wireless Display") : s.model || s.name,
+                identity: MainDisplay.described && !WirelessOutput.is(s.name) ? DisplayRole.keyOf(MainDisplay.displays, s.name) : s.name,
                 area: {x: s.x, y: s.y + Tokens.menubarHeight, w: s.width, h: s.height - Tokens.menubarHeight},
                 all: all,
                 desktops: all.map(d => d.id)

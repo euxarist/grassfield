@@ -29,7 +29,11 @@ var symbols = {
     progress: "activity",
     // The shell's own (shell/notifications/Countdowns.qml), never an application's: not in `kinds`.
     // The clock, as a timer's: the bell of the menu bar says that a notification came unseen.
-    reminder: "clock"
+    reminder: "clock",
+    // A display connected without wires (shell/services/WirelessDisplay.qml).
+    display: "display",
+    // The phone as a camera (shell/services/PhoneCamera.qml), never an application's either.
+    camera: "camera"
 };
 
 function symbolOf(kind) {
@@ -40,9 +44,10 @@ function isKey(id) {
     return typeof id === "string" && /^[0-9a-f]{16}$/.test(id);
 }
 
-// ---- the shell's own activities: its timers and reminders (docs/specs/notifications.md), and what an agent was allowed (docs/specs/act.md) ----
+// ---- the shell's own activities: its timers and reminders (docs/specs/notifications.md), what an agent was allowed (docs/specs/act.md), a display
+// connected without wires (docs/specs/wireless-display.md) ----
 // They stand beside the applications' in the same item, capsule and popover, under ids no application can have: fffffffffffe for the
-// timers and reminders, which come and go together (withOwn), fffffffffffd for an agreement, which `stays` until its own end.
+// timers and reminders, which come and go together (withOwn), fffffffffffd for the others, each of which `stays` until its own end.
 
 function isOwnId(id) {
     return typeof id === "string" && /^fffffffffff[de][0-9a-f]{4}$/.test(id);
@@ -58,10 +63,15 @@ function ownItem(o) {
         ends: o.ends, actions: o.actions, redacted: false, own: true};
 }
 
-// {n, title, subtitle, actions}: an agent that may change this desktop (shell/agent/Agreement.qml). It has a Stop that must stay at hand.
+// {n, title, subtitle, actions, kind}: an agent that may change this desktop (shell/agent/Agreement.qml), a display connected without wires
+// (kind "display"), or the phone as a camera (kind "camera", shell/services/PhoneCamera.qml). It has a Stop that must stay at hand.
 function agreementItem(o) {
-    return {id: "fffffffffffd" + (o.n & 0xffff).toString(16).padStart(4, "0"), app: "", kind: "progress", title: Bridge.plainText(o.title, limits.title),
+    return {id: "fffffffffffd" + (o.n & 0xffff).toString(16).padStart(4, "0"), app: "", kind: ["display", "camera"].includes(o.kind) ? o.kind : "progress", title: Bridge.plainText(o.title, limits.title),
         subtitle: Bridge.plainText(o.subtitle, limits.subtitle), progress: null, started: null, ends: null, actions: o.actions, redacted: false, own: true, stays: true};
+}
+
+function agreementNumber(id) {
+    return parseInt(id.slice(-4), 16);
 }
 
 // The state with exactly these timers and reminders of the shell's own (what the applications publish and an agreement stay).

@@ -117,6 +117,10 @@ TestCase {
         verify(Ongoing.isOwnId(a.id) && a.id !== b.id);
         compare(Ongoing.parse(JSON.parse(line({id: a.id}))), null, "no application can take such an id");
         compare(Ongoing.agreementItem({n: 1, title: "a\nb", subtitle: "", actions: []}).title, "a b", "one plain line");
+        // A wireless display (ADR-0118) is another of the kind: its own symbol, and Disconnect at hand until its end.
+        const display = Ongoing.agreementItem({n: 2, kind: "display", title: "Wireless Display", subtitle: "“TV”", actions: [{id: "disconnect", label: "Disconnect"}]});
+        compare([display.kind, Ongoing.symbolOf(display.kind), display.stays, display.id === own(2).id], ["display", "display", true, true]);
+        compare(own(3).kind, "progress");
         compare(Ongoing.barText(a, 1700000000000), {kind: "none"}, "no time to say");
         compare(Ongoing.nextTick([a], 1700000000000, true, false, 1000), 0, "and none to wake for");
         let s = Ongoing.apply(Ongoing.empty(), a);

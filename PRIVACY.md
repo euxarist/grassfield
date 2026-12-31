@@ -1,6 +1,6 @@
 # Privacy
 
-What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 29 December 2026, for version 1.0.0.
+What Grassfield sends, to whom, and what it keeps on your computer. Last changed on 30 December 2026, for version 1.0.0.
 
 Grassfield has no account, no advertising, no usage statistics and no crash reports sent by themselves. It is free software: what is
 written here can be checked in its source code.
@@ -42,6 +42,15 @@ there keeps no log of its own.
 - **Flathub**: the names of the apps you look at or have installed from there. **The AUR**: the words you search for, and the names of the
   packages you installed from outside the repositories.
 - **Backups**: your files, encrypted, to the place you chose.
+- **Agenda**: your user name and password to the calendar server you added (for iCloud, also to the numbered server it sends to), or the
+  address you gave to the site that has it, every half hour while there is an account, and when you ask. The site of an address may send to
+  another one: it is followed on the internet, never to an address of a network your computer is on. If your computer uses a proxy, the
+  proxy is what finds where a site's name leads. Nothing in your calendars is changed.
+- **Wireless Display**: the picture of the display you chose, to the television you chose, over your local network and nowhere else, until
+  you disconnect. With Google Cast, all the sound of your computer goes there too, whatever app plays it, calls included; with AirPlay the
+  sound stays on your computer. While its panel is open, your network is asked which televisions are there. With AirPlay, the television is
+  told the name of your computer, whether or not it asks for a code; when it does, the program that speaks to it keeps the pairing on your
+  computer.
 - **Reply in WhatsApp Web or Messenger**: opens that site; the address for WhatsApp holds your contact's phone number.
 - **Firmware updates and network checks**: the services your system uses for them (fwupd's servers, ping.archlinux.org).
 - **The install script**: packages.grassfield.site and keys.openpgp.org, for the signing key.
@@ -55,11 +64,29 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Clipboard history**: off at first. When you turn it on it stays in memory, unless you choose to keep it on the disk. What you pin is always
   on the disk, until you remove it. Copies that a password manager marks as secret are never recorded.
 - **Memos**: their text, until you delete them.
+- **Passwords**: the app shows and changes those your browser Sanaga and your network places keep in the Vault, which your session's password encrypts. It keeps
+  no copy, and sends nothing: it asks nobody whether one has leaked. A file you export holds your passwords in clear, until you delete it; so does the file you
+  import, which the app offers to move to Trash. If you turn on "Between Devices" (off at first), a KeePass file in the folder you choose holds the passwords of
+  your websites too, encrypted with a password you choose. Grassfield sends it nowhere: the program that carries that folder does, and whoever gets the file can
+  open it with its password only. Its password stays in the Vault. The app remembers where the file and the copies beside it are and when things changed, without a
+  user name, a site or a password, and keeps the encrypted file as it was before its last change. Turned off, those go, and the file stays until you delete it.
 - **Terminal**: the folders and the tab names of its open windows, to bring them back; a window you close leaves nothing. The text of the
   panes, only once you turn on "Bring back the text too" in Terminal's settings (off at first).
+- **Profiles and work groups**: what each profile changes, and the name of the Wi-Fi network that starts one when you chose it; the kind of work you gave
+  an app. The camera, the network and your meetings only start a profile that you set so, and nothing is written about when.
 - **Search**: the results you chose, to put them first. Settings > Search deletes them.
 - **Backups**: the places you chose, the folders left out, how the last backups went, the names of the files that could not be read or did not
   come back (100 at most), and where the recovery sheet is while it is still on this computer. The keys are in the Vault only.
+- **Agenda**: the accounts you added, and for the calendars you show, each event's title, place, times, your own answer and the meeting's address,
+  from a week ago to two months ahead. Not its description, nor the other people's addresses. The passwords and the secret addresses are in the
+  Vault only. Removing the account deletes them all; Settings says so if the Vault stays closed and still holds one.
+- **Tasks**: their words, their day and when you added or ticked them, until you delete them; a ticked task goes the next day.
+- **Your Day**: when you were last told, whether you folded it, and which events you were reminded of, by a number and an hour, without their title. When
+  you press Sum Up in Search, the text of your day goes to the model of this computer, by the way the button names; it is not kept.
+- **Passkeys** (off at first): for each one, its private key, the site, and the identifier and the names the site gave your account. They are in
+  the Vault only, never in a file of Grassfield's, and leave this computer only inside a backup you make. A site receives what your browser
+  asks for: the public half of the key, then a signature each time you say yes and prove that it is you. It also learns that Grassfield keeps
+  the passkey, by a number that is the same for everyone.
 - **Your phone** (Grassfield Connect, off at first): your contacts, while messages are allowed. To name your calls, and to find whom to call
   when you type in Search, they are also read over Bluetooth if you allow it on the phone; those stay in memory and go when the phone does.
   A call you place from here is placed by your phone; whom you call is written nowhere here. Connect opens ports to the private networks you
@@ -69,6 +96,11 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   and sends it to the device you chose; it is written nowhere here. A browser that answers too late leaves it on the clipboard, as something
   you copied. The page of a private window does not leave when the browser says that it is one: Chromium, Firefox and Sanaga do, others do
   not.
+- **Your phone as a camera or a scanner**: while you use it, and only then, this computer shows a page to the one phone of your network that
+  has its code, and receives its pictures, encrypted, without the internet. The camera's go to your apps and are written nowhere. The
+  documents you send are written in Downloads, the photos without the place, the date and the other words your phone adds to them. This
+  computer keeps the certificates it made for its last twelve addresses, each good for a year. While the page is there, anyone on the same
+  network can see that it is, and read the certificate of that address: it holds that address, and names neither you nor this computer.
 - **Diagnostic report**: written only when you ask, in Downloads. Names, addresses and secrets are removed from it as far as a program can
   find them: read it before you share it.
 - **What you made for Search**: your own commands, links and text replacements, with the names you gave them, until you delete them.

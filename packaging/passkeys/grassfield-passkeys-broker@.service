@@ -1,0 +1,60 @@
+[Unit]
+Description=Grassfield passkeys: the virtual security key of the session on the screen
+Documentation=file:///usr/share/doc/grassfield/README.md
+# ADR-0117 D2 (SECURITY REVIEW, R12). systemd opens /dev/uhid and gives it already open; the program itself is nobody, in an empty place.
+CollectMode=inactive-or-failed
+# The kernel's side of a virtual device, only now. (Where the module is in the kernel or already there, nothing.)
+Wants=modprobe@uhid.service
+After=modprobe@uhid.service
+
+[Service]
+Type=exec
+ExecStart=/usr/lib/grassfield/grassfield-passkeys-broker
+OpenFile=/dev/uhid:uhid
+# systemd opens it from inside this unit's own limits, so they must let it. The program could not open it again: it is root's (0600) and not in its /dev.
+DevicePolicy=closed
+DeviceAllow=/dev/uhid rw
+StandardInput=null
+StandardOutput=journal
+StandardError=journal
+
+DynamicUser=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+NoNewPrivileges=yes
+UMask=0777
+# Not PrivateUsers=: the kernel would then name every client "nobody", and the broker must know who it is.
+PrivateNetwork=yes
+RestrictAddressFamilies=none
+IPAddressDeny=any
+PrivateDevices=yes
+PrivateTmp=yes
+PrivateIPC=yes
+# /run/systemd (who is on the screen) stays readable; nothing is writable.
+ProtectSystem=strict
+ProtectHome=yes
+ProtectProc=invisible
+ProcSubset=pid
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+SystemCallErrorNumber=EPERM
+KeyringMode=private
+LimitCORE=0
+LimitNOFILE=32
+MemoryMax=32M
+MemorySwapMax=0
+TasksMax=4
+TimeoutStopSec=5

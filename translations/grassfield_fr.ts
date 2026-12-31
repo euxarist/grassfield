@@ -1829,6 +1829,113 @@
     </message>
 </context>
 <context>
+    <name>AddAgendaAccountSheet</name>
+    <message>
+        <source>Add an account</source>
+        <translation>Ajouter un compte</translation>
+    </message>
+    <message>
+        <source>Address of “%1”</source>
+        <translation>Adresse de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Password of “%1”</source>
+        <translation>Mot de passe de «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Grassfield reads its events and changes nothing there.</source>
+        <translation>Grassfield lit ses événements et n’y change rien.</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
+        <source>Not applied in a dev session.</source>
+        <translation>Non appliqué dans une session de développement.</translation>
+    </message>
+    <message>
+        <source>Choose a calendar</source>
+        <translation>Choisir un calendrier</translation>
+    </message>
+    <message>
+        <source>Calendars (%1)</source>
+        <translation>Calendriers (%1)</translation>
+    </message>
+    <message>
+        <source>All files (%1)</source>
+        <translation>Tous les fichiers (%1)</translation>
+    </message>
+    <message>
+        <source>Where the calendar is</source>
+        <translation>Où se trouve le calendrier</translation>
+    </message>
+    <message>
+        <source>Another Server</source>
+        <translation>Autre serveur</translation>
+    </message>
+    <message>
+        <source>Calendar Address</source>
+        <translation>Adresse d’un calendrier</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Fichier</translation>
+    </message>
+    <message>
+        <source>Address (https://…)</source>
+        <translation>Adresse (https://…)</translation>
+    </message>
+    <message>
+        <source>Secret address</source>
+        <translation>Adresse secrète</translation>
+    </message>
+    <message>
+        <source>Address of the calendar</source>
+        <translation>Adresse du calendrier</translation>
+    </message>
+    <message>
+        <source>E-mail address</source>
+        <translation>Adresse e-mail</translation>
+    </message>
+    <message>
+        <source>User name</source>
+        <translation>Nom d’utilisateur</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>App password</source>
+        <translation>Mot de passe d’app</translation>
+    </message>
+    <message>
+        <source>No file chosen</source>
+        <translation>Aucun fichier choisi</translation>
+    </message>
+    <message>
+        <source>Choose File…</source>
+        <translation>Choisir un fichier…</translation>
+    </message>
+    <message>
+        <source>Whoever has this address can read the calendar: it is kept in the Vault.</source>
+        <translation>Qui possède cette adresse peut lire le calendrier&#xa0;: elle est gardée dans le Coffre.</translation>
+    </message>
+    <message>
+        <source>The password is kept in the Vault.</source>
+        <translation>Le mot de passe est gardé dans le Coffre.</translation>
+    </message>
+    <message>
+        <source>Name in the list (optional)</source>
+        <translation>Nom dans la liste (facultatif)</translation>
+    </message>
+</context>
+<context>
     <name>AddBackupPlaceSheet</name>
     <message>
         <source>Use existing backups</source>
@@ -2056,6 +2163,237 @@
     <message>
         <source>Looking for printers…</source>
         <translation>Recherche d’imprimantes…</translation>
+    </message>
+</context>
+<context>
+    <name>Agenda</name>
+    <message>
+        <source>Join</source>
+        <comment>a meeting</comment>
+        <translation>Rejoindre</translation>
+    </message>
+    <message>
+        <source>All day</source>
+        <translation>Toute la journée</translation>
+    </message>
+    <message>
+        <source>%1 – %2</source>
+        <comment>the hours of an event</comment>
+        <translation>%1 – %2</translation>
+    </message>
+    <message>
+        <source>Untitled event</source>
+        <translation>Événement sans titre</translation>
+    </message>
+    <message>
+        <source>over</source>
+        <translation>terminé</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>the hours of an event; its place</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Join %1</source>
+        <comment>a meeting</comment>
+        <translation>Rejoindre «&#xa0;%1&#xa0;»</translation>
+    </message>
+</context>
+<context>
+    <name>AgendaPage</name>
+    <message>
+        <source>Agenda</source>
+        <translation>Agenda</translation>
+    </message>
+    <message>
+        <source>The events of your calendars, read every half hour while there is an account here. Grassfield changes nothing in them.</source>
+        <translation>Les événements de vos calendriers, lus toutes les demi-heures tant qu’il y a un compte ici. Grassfield n’y change rien.</translation>
+    </message>
+    <message>
+        <source>Your calendars cannot be read</source>
+        <translation>Vos calendriers ne peuvent pas être lus</translation>
+    </message>
+    <message>
+        <source>No calendar yet</source>
+        <translation>Aucun calendrier</translation>
+    </message>
+    <message>
+        <source>Add an account, the address of a calendar or a file to see your events in Grassfield. Until then, nothing is read.</source>
+        <translation>Ajoutez un compte, l’adresse d’un calendrier ou un fichier pour voir vos événements dans Grassfield. D’ici là, rien n’est lu.</translation>
+    </message>
+    <message>
+        <source>Add an Account…</source>
+        <translation>Ajouter un compte…</translation>
+    </message>
+    <message>
+        <source>Enter the Address…</source>
+        <translation>Saisir l’adresse…</translation>
+    </message>
+    <message>
+        <source>Enter the Password…</source>
+        <translation>Saisir le mot de passe…</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <comment>a button, the account it is for</comment>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>Supprimer…</translation>
+    </message>
+    <message>
+        <source>The Vault still holds the password or the address of the account that was removed: it could not be opened.</source>
+        <translation>Le Coffre contient encore le mot de passe ou l’adresse du compte supprimé&#xa0;: il n’a pas pu être ouvert.</translation>
+    </message>
+    <message>
+        <source>Only the calendars that are checked are read and kept on this computer.</source>
+        <translation>Seuls les calendriers cochés sont lus et gardés sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Refreshing…</source>
+        <translation>Actualisation…</translation>
+    </message>
+    <message>
+        <source>Refresh</source>
+        <translation>Actualiser</translation>
+    </message>
+</context>
+<context>
+    <name>AgendaWords</name>
+    <message>
+        <source>File on this computer</source>
+        <translation>Fichier de cet ordinateur</translation>
+    </message>
+    <message>
+        <source>%1 on %2</source>
+        <comment>a user name, a server</comment>
+        <translation>%1 sur %2</translation>
+    </message>
+    <message>
+        <source>Last read: %1</source>
+        <translation>Dernière lecture&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Never read</source>
+        <translation>Jamais lu</translation>
+    </message>
+    <message>
+        <source>This address does not open the calendar any more. %1</source>
+        <translation>Cette adresse n’ouvre plus le calendrier. %1</translation>
+    </message>
+    <message>
+        <source>The password is refused. %1</source>
+        <translation>Le mot de passe est refusé. %1</translation>
+    </message>
+    <message>
+        <source>The file cannot be read. %1</source>
+        <translation>Le fichier ne peut pas être lu. %1</translation>
+    </message>
+    <message>
+        <source>Cannot be reached. %1</source>
+        <translation>Injoignable. %1</translation>
+    </message>
+    <message>
+        <source>Too large or too damaged to be read. %1</source>
+        <translation>Trop volumineux ou trop abîmé pour être lu. %1</translation>
+    </message>
+    <message>
+        <source>The Vault is locked: refresh to unlock it. %1</source>
+        <translation>Le Coffre est verrouillé&#xa0;: actualisez pour le déverrouiller. %1</translation>
+    </message>
+    <message>
+        <source>On %1, open the settings of one of your calendars and copy its “Secret address in iCal format”. Do the same for each calendar.</source>
+        <translation>Sur %1, ouvrez les paramètres d’un de vos agendas et copiez son «&#xa0;Adresse secrète au format iCal&#xa0;». Faites de même pour chaque agenda.</translation>
+    </message>
+    <message>
+        <source>The e-mail address of your account, and an app password made for Grassfield on %1. Your usual password does not work here.</source>
+        <translation>L’adresse e-mail de votre compte, et un mot de passe réservé à Grassfield, créé sur %1. Votre mot de passe habituel ne marche pas ici.</translation>
+    </message>
+    <message>
+        <source>The address you open in your browser, and an app password: in Nextcloud, open the settings, then Security.</source>
+        <translation>L’adresse que vous ouvrez dans votre navigateur, et un mot de passe réservé à Grassfield&#xa0;: dans Nextcloud, ouvrez les paramètres, puis Sécurité.</translation>
+    </message>
+    <message>
+        <source>In Outlook on the web, open the settings, then Calendar, then Shared calendars. Publish your calendar and copy its ICS link. A work account may not allow it.</source>
+        <translation>Dans Outlook sur le web, ouvrez les paramètres, puis Calendrier, puis Calendriers partagés. Publiez votre calendrier et copiez son lien ICS. Un compte professionnel peut l’interdire.</translation>
+    </message>
+    <message>
+        <source>Any server that speaks CalDAV, such as Fastmail. If your account asks for a code too, make an app password there.</source>
+        <translation>Tout serveur compatible CalDAV, comme Fastmail. Si votre compte demande aussi un code, créez-y un mot de passe réservé à Grassfield.</translation>
+    </message>
+    <message>
+        <source>A calendar that a site or a person gives you, as an address that starts with https:// or webcal://.</source>
+        <translation>Un calendrier qu’un site ou une personne vous donne, sous la forme d’une adresse qui commence par https:// ou webcal://.</translation>
+    </message>
+    <message>
+        <source>A calendar saved as an .ics file. It is read again with the others: keep it where it is.</source>
+        <translation>Un calendrier enregistré dans un fichier .ics. Il est relu avec les autres&#xa0;: laissez-le à sa place.</translation>
+    </message>
+    <message>
+        <source>This file cannot be read.</source>
+        <translation>Ce fichier ne peut pas être lu.</translation>
+    </message>
+    <message>
+        <source>There is no calendar at this address. Check it and try again.</source>
+        <translation>Il n’y a pas de calendrier à cette adresse. Vérifiez-la et réessayez.</translation>
+    </message>
+    <message>
+        <source>The server refuses this address. Copy it again from your calendar’s settings.</source>
+        <translation>Le serveur refuse cette adresse. Copiez-la de nouveau depuis les paramètres de votre calendrier.</translation>
+    </message>
+    <message>
+        <source>The server refuses this user name or this password. Many accounts need an app password here.</source>
+        <translation>Le serveur refuse ce nom d’utilisateur ou ce mot de passe. Beaucoup de comptes demandent ici un mot de passe réservé à cette app.</translation>
+    </message>
+    <message>
+        <source>The server cannot be reached. Check the address and the connection, then try again.</source>
+        <translation>Le serveur est injoignable. Vérifiez l’adresse et la connexion, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>This calendar is too large or too damaged to be read.</source>
+        <translation>Ce calendrier est trop volumineux ou trop abîmé pour être lu.</translation>
+    </message>
+    <message>
+        <source>The server does not prove who it is, so nothing was sent to it. Its certificate has to be put right there.</source>
+        <translation>Le serveur ne prouve pas son identité&#xa0;: rien ne lui a été envoyé. C’est son certificat qui doit être corrigé.</translation>
+    </message>
+    <message>
+        <source>This address is not encrypted: anyone on the network could read your password and your events. Use one that starts with https://.</source>
+        <translation>Cette adresse n’est pas chiffrée&#xa0;: n’importe qui sur le réseau pourrait lire votre mot de passe et vos événements. Utilisez une adresse qui commence par https://.</translation>
+    </message>
+    <message>
+        <source>This account has no calendar.</source>
+        <translation>Ce compte n’a aucun calendrier.</translation>
+    </message>
+    <message>
+        <source>This is not a calendar.</source>
+        <translation>Ce n’est pas un calendrier.</translation>
+    </message>
+    <message>
+        <source>This one is already in the list.</source>
+        <translation>Celui-ci est déjà dans la liste.</translation>
+    </message>
+    <message>
+        <source>The list is full. Remove an account first.</source>
+        <translation>La liste est pleine. Supprimez d’abord un compte.</translation>
+    </message>
+    <message>
+        <source>The Vault did not take it. Unlock the Vault and try again.</source>
+        <translation>Le Coffre ne l’a pas enregistré. Déverrouillez le Coffre et réessayez.</translation>
+    </message>
+    <message>
+        <source>Nothing could be saved. Check the free space of this computer.</source>
+        <translation>Rien n’a pu être enregistré. Vérifiez l’espace libre de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>The program that reads calendars isn’t installed.</source>
+        <translation>Le programme qui lit les calendriers n’est pas installé.</translation>
+    </message>
+    <message>
+        <source>It did not work. Try again in a moment.</source>
+        <translation>Cela n’a pas marché. Réessayez dans un instant.</translation>
     </message>
 </context>
 <context>
@@ -2656,6 +2994,10 @@
     <message>
         <source>Centre</source>
         <translation>Centrer</translation>
+    </message>
+    <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
     </message>
     <message>
         <source>Quarters</source>
@@ -4507,6 +4849,10 @@
         <translation>Pas de batterie</translation>
     </message>
     <message>
+        <source>Low Power Mode</source>
+        <translation>Mode économie d’énergie</translation>
+    </message>
+    <message>
         <source>Power Adapter</source>
         <translation>Adaptateur secteur</translation>
     </message>
@@ -5735,6 +6081,72 @@
     </message>
 </context>
 <context>
+    <name>Brief</name>
+    <message>
+        <source>Your Day</source>
+        <translation>Le point du jour</translation>
+    </message>
+    <message>
+        <source>Agenda, tasks and weather</source>
+        <translation>Agenda, tâches et météo</translation>
+    </message>
+    <message>
+        <source>briefing</source>
+        <translation>briefing</translation>
+    </message>
+    <message>
+        <source>day</source>
+        <translation>journée</translation>
+    </message>
+    <message>
+        <source>today</source>
+        <translation>aujourd’hui</translation>
+    </message>
+    <message>
+        <source>summary</source>
+        <translation>résumé</translation>
+    </message>
+    <message>
+        <source>agenda</source>
+        <translation>agenda</translation>
+    </message>
+    <message>
+        <source>Made on this computer</source>
+        <translation>Écrit sur cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Sum Up: %1</source>
+        <comment>the button Sum Up, then where the text goes, for example On this computer, with llama3.2</comment>
+        <translation>Résumer&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Sum Up</source>
+        <translation>Résumer</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>%1 is reading your day…</source>
+        <comment>a model’s name</comment>
+        <translation>%1 lit votre journée…</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>In a few words, by %1 (a model can be wrong)</source>
+        <comment>a model’s name</comment>
+        <translation>En peu de mots, par %1 (un modèle peut se tromper)</translation>
+    </message>
+</context>
+<context>
     <name>BrowserTab</name>
     <message>
         <source>“%1” will be deleted immediately. You can’t undo this action.</source>
@@ -6846,8 +7258,69 @@
         <translation>réduire</translation>
     </message>
     <message>
+        <source>Use My Phone as a Camera</source>
+        <translation>Utiliser mon téléphone comme caméra</translation>
+    </message>
+    <message>
+        <source>webcam</source>
+        <translation>webcam</translation>
+    </message>
+    <message>
+        <source>phone camera</source>
+        <translation>caméra du téléphone</translation>
+    </message>
+    <message>
+        <source>Scan with My Phone</source>
+        <translation>Numériser avec mon téléphone</translation>
+    </message>
+    <message>
+        <source>scanner</source>
+        <translation>scanner</translation>
+    </message>
+    <message>
+        <source>scan a document</source>
+        <translation>numériser un document</translation>
+    </message>
+    <message>
         <source>hide</source>
         <translation>masquer</translation>
+    </message>
+    <message>
+        <source>Profile: %1</source>
+        <comment>the name of a profile, as Work</comment>
+        <translation>Profil&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Turn the Profile Off</source>
+        <translation>Désactiver le profil</translation>
+    </message>
+    <message>
+        <source>profile</source>
+        <translation>profil</translation>
+    </message>
+    <message>
+        <source>mode</source>
+        <translation>mode</translation>
+    </message>
+    <message>
+        <source>Sort Windows by Work Group</source>
+        <translation>Trier les fenêtres par groupe de travail</translation>
+    </message>
+    <message>
+        <source>Undo the Window Sort</source>
+        <translation>Annuler le tri des fenêtres</translation>
+    </message>
+    <message>
+        <source>sort the windows</source>
+        <translation>trier les fenêtres</translation>
+    </message>
+    <message>
+        <source>work groups</source>
+        <translation>groupes de travail</translation>
+    </message>
+    <message>
+        <source>tidy up</source>
+        <translation>ranger</translation>
     </message>
     <message>
         <source>Enter Full Screen</source>
@@ -6976,6 +7449,26 @@
     <message>
         <source>Time and weather of your cities (weather from wttr.in)</source>
         <translation>Heure et météo de vos villes (météo demandée à wttr.in)</translation>
+    </message>
+    <message>
+        <source>Connect a Wireless Display</source>
+        <translation>Connecter un écran sans fil</translation>
+    </message>
+    <message>
+        <source>Disconnect the Wireless Display</source>
+        <translation>Déconnecter l’écran sans fil</translation>
+    </message>
+    <message>
+        <source>television</source>
+        <translation>téléviseur</translation>
+    </message>
+    <message>
+        <source>cast</source>
+        <translation>diffuser</translation>
+    </message>
+    <message>
+        <source>Show this computer’s picture on a television</source>
+        <translation>Montrer l’image de cet ordinateur sur un téléviseur</translation>
     </message>
     <message>
         <source>Hibernate</source>
@@ -7334,6 +7827,22 @@
     <message>
         <source>Calendar, %1</source>
         <translation>Calendrier, %1</translation>
+    </message>
+    <message>
+        <source>1 thing</source>
+        <translation>1 élément</translation>
+    </message>
+    <message>
+        <source>%1 things</source>
+        <translation>%1 éléments</translation>
+    </message>
+    <message>
+        <source>Previous month</source>
+        <translation>Mois précédent</translation>
+    </message>
+    <message>
+        <source>Next month</source>
+        <translation>Mois suivant</translation>
     </message>
 </context>
 <context>
@@ -9201,6 +9710,39 @@
         <translation>Ajouter un téléphone…</translation>
     </message>
     <message>
+        <source>Your Phone’s Camera</source>
+        <translation>La caméra de votre téléphone</translation>
+    </message>
+    <message>
+        <source>Any phone with a browser can do it, iPhone included, on the same network and with nothing to install.</source>
+        <translation>Tout téléphone qui a un navigateur convient, iPhone compris, sur le même réseau et sans rien installer.</translation>
+    </message>
+    <message>
+        <source>Webcam or second camera</source>
+        <translation>Webcam ou seconde caméra</translation>
+    </message>
+    <message>
+        <source>Use…</source>
+        <comment>the phone as a camera</comment>
+        <translation>Utiliser…</translation>
+    </message>
+    <message>
+        <source>Use My Phone as a Camera</source>
+        <translation>Utiliser mon téléphone comme caméra</translation>
+    </message>
+    <message>
+        <source>Scanner</source>
+        <translation>Scanner</translation>
+    </message>
+    <message>
+        <source>Scan…</source>
+        <translation>Numériser…</translation>
+    </message>
+    <message>
+        <source>Scan with My Phone</source>
+        <translation>Numériser avec mon téléphone</translation>
+    </message>
+    <message>
         <source>Calls</source>
         <translation>Appels</translation>
     </message>
@@ -9267,6 +9809,10 @@
     <message>
         <source>On an Android phone or tablet, install KDE Connect and open it on the same network. On another computer, turn on Connect or open KDE Connect.</source>
         <translation>Sur un téléphone ou une tablette Android, installez KDE Connect et ouvrez-le sur le même réseau. Sur un autre ordinateur, activez Connect ou ouvrez KDE Connect.</translation>
+    </message>
+    <message>
+        <source>To exchange files with an iPhone or another computer, whatever its system, with nothing to pair: open LocalSend on both. In Files, Share › Send with LocalSend… starts it here.</source>
+        <translation>Pour échanger des fichiers avec un iPhone ou un autre ordinateur, quel que soit son système, sans rien jumeler&#xa0;: ouvrez LocalSend des deux côtés. Dans Fichiers, Partager › Envoyer avec LocalSend… l’ouvre ici.</translation>
     </message>
     <message>
         <source>No devices found</source>
@@ -9860,6 +10406,138 @@
     </message>
 </context>
 <context>
+    <name>Day</name>
+    <message>
+        <source>%1 is on until %2.</source>
+        <comment>a meeting; an hour</comment>
+        <translation>«&#xa0;%1&#xa0;» dure jusqu’à %2.</translation>
+    </message>
+    <message>
+        <source>At %1: %2.</source>
+        <comment>an hour; an event</comment>
+        <translation>À %1&#xa0;: %2.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n events to come, the first at %1: %2.</source>
+        <comment>an hour; an event</comment>
+        <translation>
+            <numerusform>%n événement à venir, le premier à %1&#xa0;: %2.</numerusform>
+            <numerusform>%n événements à venir, le premier à %1&#xa0;: %2.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>All day: %1.</source>
+        <comment>one or more events</comment>
+        <translation>Toute la journée&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>Some events could not be read.</source>
+        <translation>Certains événements n’ont pas pu être lus.</translation>
+    </message>
+    <message>
+        <source>Nothing more in the agenda today.</source>
+        <translation>Plus rien dans l’agenda aujourd’hui.</translation>
+    </message>
+    <message>
+        <source>One task is late: %1.</source>
+        <translation>Une tâche est en retard&#xa0;: %1.</translation>
+    </message>
+    <message>
+        <source>One task for today: %1.</source>
+        <translation>Une tâche pour aujourd’hui&#xa0;: %1.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n tasks are late, the first: %1.</source>
+        <translation>
+            <numerusform>%n tâche est en retard, la première&#xa0;: %1.</numerusform>
+            <numerusform>%n tâches sont en retard, la première&#xa0;: %1.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n tasks for today, one of them late.</source>
+        <translation>
+            <numerusform>%n tâche pour aujourd’hui, dont une en retard.</numerusform>
+            <numerusform>%n tâches pour aujourd’hui, dont une en retard.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n tasks for today, %1 of them late.</source>
+        <translation>
+            <numerusform>%n tâche pour aujourd’hui, dont %1 en retard.</numerusform>
+            <numerusform>%n tâches pour aujourd’hui, dont %1 en retard.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n tasks for today, the first: %1.</source>
+        <translation>
+            <numerusform>%n tâche pour aujourd’hui, la première&#xa0;: %1.</numerusform>
+            <numerusform>%n tâches pour aujourd’hui, la première&#xa0;: %1.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>One task done today.</source>
+        <translation>Une tâche faite aujourd’hui.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n tasks done today.</source>
+        <translation>
+            <numerusform>%n tâche faite aujourd’hui.</numerusform>
+            <numerusform>%n tâches faites aujourd’hui.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Tomorrow starts at %1: %2.</source>
+        <comment>an hour; an event</comment>
+        <translation>Demain commence à %1&#xa0;: %2.</translation>
+    </message>
+    <message>
+        <source>Nothing in the agenda tomorrow.</source>
+        <translation>Rien dans l’agenda demain.</translation>
+    </message>
+    <message>
+        <source>Nothing is planned today.</source>
+        <translation>Rien n’est prévu aujourd’hui.</translation>
+    </message>
+    <message>
+        <source>Weather</source>
+        <translation>Météo</translation>
+    </message>
+    <message>
+        <source>Agenda</source>
+        <translation>Agenda</translation>
+    </message>
+    <message>
+        <source>%1: %2</source>
+        <comment>the hours of an event; its title</comment>
+        <translation>%1&#xa0;: %2</translation>
+    </message>
+    <message>
+        <source>Tasks</source>
+        <translation>Tâches</translation>
+    </message>
+    <message>
+        <source>Opened Last</source>
+        <translation>Ouverts récemment</translation>
+    </message>
+    <message>
+        <source>Your Day</source>
+        <translation>Le point du jour</translation>
+    </message>
+    <message>
+        <source>%1 in one minute</source>
+        <comment>an event</comment>
+        <translation>%1 dans une minute</translation>
+    </message>
+    <message numerus="yes">
+        <source>%1 in %n minutes</source>
+        <comment>an event</comment>
+        <translation>
+            <numerusform>%1 dans %n minute</numerusform>
+            <numerusform>%1 dans %n minutes</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>DefaultAppsPage</name>
     <message>
         <source>Default Apps</source>
@@ -10294,12 +10972,319 @@
         <source>Copied</source>
         <translation>Copié</translation>
     </message>
+    <message numerus="yes">
+        <source>Used for %n sites: whoever learns it on one can open the others.</source>
+        <translation>
+            <numerusform>Utilisé pour %n site&#xa0;: qui l’apprend sur l’un peut ouvrir les autres.</numerusform>
+            <numerusform>Utilisé pour %n sites&#xa0;: qui l’apprend sur l’un peut ouvrir les autres.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Easy to guess: change it on the site, then here.</source>
+        <translation>Facile à deviner&#xa0;: changez-le sur le site, puis ici.</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>Site</translation>
+    </message>
+    <message>
+        <source>Network place</source>
+        <translation>Emplacement réseau</translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>Open the site</source>
+        <translation>Ouvrir le site</translation>
+    </message>
+    <message>
+        <source>User name</source>
+        <translation>Nom d’utilisateur</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copy the user name</source>
+        <translation>Copier le nom d’utilisateur</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>hidden</source>
+        <translation>masqué</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Masquer</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>Hide the password</source>
+        <translation>Masquer le mot de passe</translation>
+    </message>
+    <message>
+        <source>Show the password</source>
+        <translation>Afficher le mot de passe</translation>
+    </message>
+    <message>
+        <source>Copy the password</source>
+        <translation>Copier le mot de passe</translation>
+    </message>
+    <message>
+        <source>Changed</source>
+        <extracomment>The date a password was last changed.</extracomment>
+        <translation>Modifié le</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <extracomment>The browser&apos;s profile that a password belongs to.</extracomment>
+        <translation>Profil</translation>
+    </message>
+    <message>
+        <source>Edit…</source>
+        <translation>Modifier…</translation>
+    </message>
+    <message>
+        <source>Delete…</source>
+        <translation>Supprimer…</translation>
+    </message>
 </context>
 <context>
     <name>DevNote</name>
     <message>
         <source>dev: not applied</source>
         <translation>dév.&#xa0;: non appliqué</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceFileSheet</name>
+    <message>
+        <source>Create “%1”</source>
+        <translation>Créer «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Use “%1”</source>
+        <translation>Utiliser «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Choose the password of the file. You type it once on each device. Without it nobody can open the file, not you either. The Vault keeps it on this computer.</source>
+        <translation>Choisissez le mot de passe du fichier. Vous le tapez une fois sur chaque appareil. Sans lui, personne ne peut ouvrir le fichier, vous non plus. Le Coffre le garde sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Type the password of the file. The passwords of its websites come here, and yours go to it.</source>
+        <translation>Tapez le mot de passe du fichier. Les mots de passe de ses sites arrivent ici, et les vôtres y vont.</translation>
+    </message>
+    <message>
+        <source>Turning On…</source>
+        <translation>Activation…</translation>
+    </message>
+    <message>
+        <source>Turn On</source>
+        <translation>Activer</translation>
+    </message>
+    <message>
+        <source>Type the password of the file.</source>
+        <translation>Tapez le mot de passe du fichier.</translation>
+    </message>
+    <message>
+        <source>The two passwords are not the same.</source>
+        <translation>Les deux mots de passe ne sont pas les mêmes.</translation>
+    </message>
+    <message>
+        <source>Password of the file</source>
+        <translation>Mot de passe du fichier</translation>
+    </message>
+    <message>
+        <source>The same password again</source>
+        <translation>Le même mot de passe, encore une fois</translation>
+    </message>
+    <message>
+        <source>Easy to guess: make it longer.</source>
+        <translation>Facile à deviner&#xa0;: allongez-le.</translation>
+    </message>
+    <message>
+        <source>Good password.</source>
+        <translation>Bon mot de passe.</translation>
+    </message>
+    <message>
+        <source>Strong password.</source>
+        <translation>Mot de passe solide.</translation>
+    </message>
+    <message>
+        <source>Show the password</source>
+        <translation>Afficher le mot de passe</translation>
+    </message>
+    <message>
+        <source>Suggest One</source>
+        <translation>En proposer un</translation>
+    </message>
+    <message>
+        <source>Suggest a password for the file</source>
+        <translation>Proposer un mot de passe pour le fichier</translation>
+    </message>
+</context>
+<context>
+    <name>DevicesSheet</name>
+    <message>
+        <source>Passwords Between Devices</source>
+        <translation>Mots de passe entre appareils</translation>
+    </message>
+    <message>
+        <source>Grassfield keeps the passwords of your websites in a KeePass file too, encrypted with a password of its own. Put it in a folder that Nextcloud, Syncthing or a drive already carries between your devices. Another computer with Grassfield reads it, and so do KeePassXC, KeePassDX, KeePassium and Strongbox, on a phone too.</source>
+        <translation>Grassfield garde aussi les mots de passe de vos sites dans un fichier KeePass, chiffré avec son propre mot de passe. Placez-le dans un dossier que Nextcloud, Syncthing ou un disque transporte déjà entre vos appareils. Un autre ordinateur avec Grassfield le lit, tout comme KeePassXC, KeePassDX, KeePassium et Strongbox, y compris sur un téléphone.</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Your network places and your passkeys stay here. Grassfield has no server and sends nothing itself.</source>
+        <translation>Vos emplacements réseau et vos clés d’accès restent ici. Grassfield n’a pas de serveur et n’envoie rien lui-même.</translation>
+    </message>
+    <message>
+        <source>Create a File…</source>
+        <translation>Créer un fichier…</translation>
+    </message>
+    <message>
+        <source>Use a File From Another Device…</source>
+        <translation>Utiliser le fichier d’un autre appareil…</translation>
+    </message>
+    <message>
+        <source>File</source>
+        <translation>Fichier</translation>
+    </message>
+    <message>
+        <source>%1, in %2</source>
+        <comment>the name of a file, and its folder</comment>
+        <translation>%1, dans %2</translation>
+    </message>
+    <message>
+        <source>Last synced</source>
+        <extracomment>When the passwords here and in the file were last the same.</extracomment>
+        <translation>Dernière synchro</translation>
+    </message>
+    <message>
+        <source>Not yet</source>
+        <translation>Pas encore</translation>
+    </message>
+    <message>
+        <source>Syncing…</source>
+        <translation>Synchronisation…</translation>
+    </message>
+    <message>
+        <source>Sync Now</source>
+        <translation>Synchroniser</translation>
+    </message>
+    <message>
+        <source>Its password</source>
+        <translation>Son mot de passe</translation>
+    </message>
+    <message>
+        <source>hidden</source>
+        <translation>masqué</translation>
+    </message>
+    <message>
+        <source>Hide</source>
+        <translation>Masquer</translation>
+    </message>
+    <message>
+        <source>Show</source>
+        <translation>Afficher</translation>
+    </message>
+    <message>
+        <source>Hide the password of the file</source>
+        <translation>Masquer le mot de passe du fichier</translation>
+    </message>
+    <message>
+        <source>Show the password of the file</source>
+        <translation>Afficher le mot de passe du fichier</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copy the password of the file</source>
+        <translation>Copier le mot de passe du fichier</translation>
+    </message>
+    <message>
+        <source>1 password is no longer in the file. Nothing was deleted here: was it you, on another device?</source>
+        <translation>1 mot de passe n’est plus dans le fichier. Rien n’a été supprimé ici&#xa0;: était-ce vous, sur un autre appareil&#xa0;?</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n passwords are no longer in the file. Nothing was deleted here: was it you, on another device?</source>
+        <translation>
+            <numerusform>%n mot de passe n’est plus dans le fichier. Rien n’a été supprimé ici&#xa0;: était-ce vous, sur un autre appareil&#xa0;?</numerusform>
+            <numerusform>%n mots de passe ne sont plus dans le fichier. Rien n’a été supprimé ici&#xa0;: était-ce vous, sur un autre appareil&#xa0;?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>1 password of the file is no longer in the Vault of this computer. Nothing was deleted in the file: was it you?</source>
+        <translation>1 mot de passe du fichier n’est plus dans le Coffre de cet ordinateur. Rien n’a été supprimé dans le fichier&#xa0;: était-ce vous&#xa0;?</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n passwords of the file are no longer in the Vault of this computer. Nothing was deleted in the file: was it you?</source>
+        <translation>
+            <numerusform>%n mot de passe du fichier n’est plus dans le Coffre de cet ordinateur. Rien n’a été supprimé dans le fichier&#xa0;: était-ce vous&#xa0;?</numerusform>
+            <numerusform>%n mots de passe du fichier ne sont plus dans le Coffre de cet ordinateur. Rien n’a été supprimé dans le fichier&#xa0;: était-ce vous&#xa0;?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The password of this file is easy to guess, and whoever has the file can try for as long as they like. Give the file a longer one in the app that made it, then type it here.</source>
+        <translation>Le mot de passe de ce fichier est facile à deviner, et qui a le fichier peut essayer aussi longtemps qu’il veut. Donnez-en un plus long au fichier dans l’app qui l’a créé, puis tapez-le ici.</translation>
+    </message>
+    <message>
+        <source>Put Them Back in the File</source>
+        <translation>Les remettre dans le fichier</translation>
+    </message>
+    <message>
+        <source>Bring Them Back Here</source>
+        <translation>Les faire revenir ici</translation>
+    </message>
+    <message>
+        <source>Put It Back in the File</source>
+        <translation>Le remettre dans le fichier</translation>
+    </message>
+    <message>
+        <source>Bring It Back Here</source>
+        <translation>Le faire revenir ici</translation>
+    </message>
+    <message>
+        <source>Delete Them Here Too</source>
+        <translation>Les supprimer ici aussi</translation>
+    </message>
+    <message>
+        <source>Delete Them in the File Too</source>
+        <translation>Les supprimer aussi du fichier</translation>
+    </message>
+    <message>
+        <source>Delete It Here Too</source>
+        <translation>Le supprimer ici aussi</translation>
+    </message>
+    <message>
+        <source>Delete It in the File Too</source>
+        <translation>Le supprimer aussi du fichier</translation>
+    </message>
+    <message>
+        <source>Type Its New Password…</source>
+        <translation>Taper son nouveau mot de passe…</translation>
+    </message>
+    <message>
+        <source>Turn Off…</source>
+        <translation>Désactiver…</translation>
     </message>
 </context>
 <context>
@@ -10482,6 +11467,10 @@
         <translation>La modification n’a pas été appliquée&#xa0;: le bureau Grassfield n’a pas répondu.</translation>
     </message>
     <message>
+        <source>Grassfield did not answer. Try again in a moment.</source>
+        <translation>Grassfield n’a pas répondu. Réessayez dans un instant.</translation>
+    </message>
+    <message>
         <source>Display settings are not available: the Grassfield shell has not described the displays.</source>
         <translation>Les réglages des écrans ne sont pas disponibles&#xa0;: le shell Grassfield n’a pas décrit les écrans.</translation>
     </message>
@@ -10550,6 +11539,54 @@
         <translation>Profils de couleur (*.icc *.icm)</translation>
     </message>
     <message>
+        <source>Wireless display</source>
+        <translation>Écran sans fil</translation>
+    </message>
+    <message>
+        <source>Not connected</source>
+        <translation>Non connecté</translation>
+    </message>
+    <message>
+        <source>Shows this computer’s picture on a television. It needs one more piece of software.</source>
+        <translation>Montre l’image de cet ordinateur sur un téléviseur. Il faut un logiciel de plus.</translation>
+    </message>
+    <message>
+        <source>Connected to “%1”</source>
+        <translation>Connecté à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Disconnecting from “%1”…</source>
+        <translation>Déconnexion de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Connecting to “%1”…</source>
+        <translation>Connexion à «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Déconnecter</translation>
+    </message>
+    <message>
+        <source>Connect…</source>
+        <translation>Connecter…</translation>
+    </message>
+    <message>
+        <source>Install…</source>
+        <translation>Installer…</translation>
+    </message>
+    <message>
+        <source>Disconnect the wireless display</source>
+        <translation>Déconnecter l’écran sans fil</translation>
+    </message>
+    <message>
+        <source>Connect a wireless display</source>
+        <translation>Connecter un écran sans fil</translation>
+    </message>
+    <message>
+        <source>Install what a wireless display needs</source>
+        <translation>Installer ce qu’il faut pour un écran sans fil</translation>
+    </message>
+    <message>
         <source>The brightness could not be changed</source>
         <translation>La luminosité n’a pas pu être modifiée</translation>
     </message>
@@ -10605,6 +11642,26 @@
     <message>
         <source>270°</source>
         <translation>270°</translation>
+    </message>
+    <message>
+        <source>The picture arrives a moment late: right for a film or slides, not for a game. It goes over your network to the television you choose, with all the sound of this computer, calls included, when it speaks Google Cast.</source>
+        <translation>L’image arrive avec un peu de retard&#xa0;: c’est fait pour un film ou des diapositives, pas pour un jeu. Elle passe par votre réseau jusqu’au téléviseur que vous choisissez, avec tout le son de cet ordinateur, appels compris, quand il parle Google Cast.</translation>
+    </message>
+    <message>
+        <source>Shows this computer’s picture on a television. It needs one more piece of software, cast-helper, which cannot be installed from here yet.</source>
+        <translation>Montre l’image de cet ordinateur sur un téléviseur. Il faut un logiciel de plus, cast-helper, qui ne peut pas encore être installé d’ici.</translation>
+    </message>
+    <message>
+        <source>Televisions without Google Cast</source>
+        <translation>Téléviseurs sans Google Cast</translation>
+    </message>
+    <message>
+        <source>Some of them can show this computer’s picture too, with one more piece of software.</source>
+        <translation>Certains peuvent aussi montrer l’image de cet ordinateur, avec un logiciel de plus.</translation>
+    </message>
+    <message>
+        <source>Install what televisions without Google Cast need</source>
+        <translation>Installer ce qu’il faut aux téléviseurs sans Google Cast</translation>
     </message>
     <message>
         <source>Night Light</source>
@@ -11221,6 +12278,90 @@
     </message>
 </context>
 <context>
+    <name>EditSheet</name>
+    <message>
+        <source>New Password</source>
+        <translation>Nouveau mot de passe</translation>
+    </message>
+    <message>
+        <source>Edit the Password</source>
+        <translation>Modifier le mot de passe</translation>
+    </message>
+    <message>
+        <source>Sanaga fills it on this site.</source>
+        <translation>Sanaga le remplit sur ce site.</translation>
+    </message>
+    <message>
+        <source>Change it on the site too: this only changes what is kept here.</source>
+        <translation>Changez-le aussi sur le site&#xa0;: seul ce qui est gardé ici est modifié.</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>Enregistrer</translation>
+    </message>
+    <message>
+        <source>Type a password, or generate one.</source>
+        <translation>Saisissez un mot de passe, ou générez-en un.</translation>
+    </message>
+    <message>
+        <source>Site, such as example.com</source>
+        <translation>Site, par exemple example.com</translation>
+    </message>
+    <message>
+        <source>Site</source>
+        <translation>Site</translation>
+    </message>
+    <message>
+        <source>User name or email address</source>
+        <translation>Nom d’utilisateur ou adresse e-mail</translation>
+    </message>
+    <message>
+        <source>User name</source>
+        <translation>Nom d’utilisateur</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>New password (empty: unchanged)</source>
+        <translation>Nouveau mot de passe (vide&#xa0;: inchangé)</translation>
+    </message>
+    <message>
+        <source>New password, empty to leave it unchanged</source>
+        <translation>Nouveau mot de passe, vide pour ne pas le changer</translation>
+    </message>
+    <message>
+        <source>Show the password</source>
+        <translation>Afficher le mot de passe</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>Générer</translation>
+    </message>
+    <message>
+        <source>Generate a password</source>
+        <translation>Générer un mot de passe</translation>
+    </message>
+    <message>
+        <source>Length:</source>
+        <extracomment>The number of characters of a generated password.</extracomment>
+        <translation>Longueur&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Length of the password</source>
+        <translation>Longueur du mot de passe</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>Symboles</translation>
+    </message>
+</context>
+<context>
     <name>Editor</name>
     <message>
         <source>Zoom Out</source>
@@ -11643,6 +12784,14 @@
     </message>
 </context>
 <context>
+    <name>Fact</name>
+    <message>
+        <source>%1: %2</source>
+        <comment>%1 names a fact, %2 is its value</comment>
+        <translation>%1&#xa0;: %2</translation>
+    </message>
+</context>
+<context>
     <name>FactCards</name>
     <message>
         <source>Not known</source>
@@ -11869,6 +13018,35 @@
     <message>
         <source>For example: 10 min pasta, or 3 pm call Awa</source>
         <translation>Par exemple&#xa0;: 10&#xa0;min pâtes, ou 15&#xa0;h appeler Awa</translation>
+    </message>
+</context>
+<context>
+    <name>FeedDay</name>
+    <message>
+        <source>Your Day</source>
+        <translation>Le point du jour</translation>
+    </message>
+    <message>
+        <source>Open %1</source>
+        <comment>a document</comment>
+        <translation>Ouvrir %1</translation>
+    </message>
+    <message>
+        <source>Fold Your Day until tomorrow</source>
+        <translation>Replier Le point du jour jusqu’à demain</translation>
+    </message>
+    <message>
+        <source>Unfold Your Day</source>
+        <translation>Déplier Le point du jour</translation>
+    </message>
+    <message>
+        <source>Open the Day</source>
+        <translation>Ouvrir la journée</translation>
+    </message>
+    <message>
+        <source>Sum Up…</source>
+        <comment>a model of this computer says the day in a few words</comment>
+        <translation>Résumer…</translation>
     </message>
 </context>
 <context>
@@ -16339,6 +17517,62 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <comment>a verb: calls the number typed</comment>
         <translation>Appeler</translation>
     </message>
+    <message>
+        <source>New Password…</source>
+        <translation>Nouveau mot de passe…</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>Importer…</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Exporter…</translation>
+    </message>
+    <message>
+        <source>Between Devices…</source>
+        <translation>Entre vos appareils…</translation>
+    </message>
+    <message>
+        <source>Find a Password</source>
+        <translation>Rechercher un mot de passe</translation>
+    </message>
+    <message>
+        <source>Find a Passkey</source>
+        <translation>Rechercher une clé d’accès</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Hide Password</source>
+        <translation>Masquer le mot de passe</translation>
+    </message>
+    <message>
+        <source>Show Password</source>
+        <translation>Afficher le mot de passe</translation>
+    </message>
+    <message>
+        <source>Copy Password</source>
+        <translation>Copier le mot de passe</translation>
+    </message>
+    <message>
+        <source>Copy User Name</source>
+        <translation>Copier le nom d’utilisateur</translation>
+    </message>
+    <message>
+        <source>Open Site</source>
+        <translation>Ouvrir le site</translation>
+    </message>
+    <message>
+        <source>Edit…</source>
+        <translation>Modifier…</translation>
+    </message>
+    <message>
+        <source>Check Passwords</source>
+        <translation>Vérifier les mots de passe</translation>
+    </message>
 </context>
 <context>
     <name>GoToFolderPanel</name>
@@ -20078,6 +21312,94 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>ImportSheet</name>
+    <message>
+        <source>Import 1 Password?</source>
+        <translation>Importer 1 mot de passe&#xa0;?</translation>
+    </message>
+    <message numerus="yes">
+        <source>Import %n Passwords?</source>
+        <translation>
+            <numerusform>Importer %n mot de passe&#xa0;?</numerusform>
+            <numerusform>Importer %n mots de passe&#xa0;?</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Nothing to Import</source>
+        <translation>Rien à importer</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n added.</source>
+        <translation>
+            <numerusform>%n ajouté.</numerusform>
+            <numerusform>%n ajoutés.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n changed: the file’s password takes the place of the Vault’s.</source>
+        <translation>
+            <numerusform>%n modifié&#xa0;: le mot de passe du fichier remplace celui du Coffre.</numerusform>
+            <numerusform>%n modifiés&#xa0;: les mots de passe du fichier remplacent ceux du Coffre.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>%n left out.</source>
+        <translation>
+            <numerusform>%n laissé de côté.</numerusform>
+            <numerusform>%n laissés de côté.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Import</source>
+        <translation>Importer</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continuer</translation>
+    </message>
+    <message>
+        <source>Added</source>
+        <translation>Ajouté</translation>
+    </message>
+    <message>
+        <source>Password changed</source>
+        <translation>Mot de passe modifié</translation>
+    </message>
+    <message>
+        <source>Already there</source>
+        <translation>Déjà présent</translation>
+    </message>
+    <message>
+        <source>Twice in the file</source>
+        <translation>En double dans le fichier</translation>
+    </message>
+    <message>
+        <source>User name cannot be kept</source>
+        <translation>Nom d’utilisateur impossible à garder</translation>
+    </message>
+    <message>
+        <source>Too many addresses</source>
+        <translation>Trop d’adresses</translation>
+    </message>
+    <message>
+        <source>No password to keep</source>
+        <translation>Aucun mot de passe à garder</translation>
+    </message>
+    <message>
+        <source>Not a website</source>
+        <translation>Pas un site web</translation>
+    </message>
+    <message>
+        <source>What the import does</source>
+        <translation>Ce que fait l’importation</translation>
+    </message>
+    <message>
+        <source>%1, %2, %3</source>
+        <comment>a site, a user name, and what happens to them</comment>
+        <translation>%1, %2, %3</translation>
+    </message>
+</context>
+<context>
     <name>InfoCard</name>
     <message>
         <source>%1 Card</source>
@@ -22612,6 +23934,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>calme silence concentration ne pas déranger bannières horaire apps autorisées</translation>
     </message>
     <message>
+        <source>Profiles</source>
+        <translation>Profils</translation>
+    </message>
+    <message>
+        <source>profiles profile work development meeting personal mode automatic hours network camera</source>
+        <translation>profils profil travail développement réunion personnel mode automatique heures réseau caméra</translation>
+    </message>
+    <message>
+        <source>Agenda</source>
+        <translation>Agenda</translation>
+    </message>
+    <message>
+        <source>agenda calendar events meetings appointments accounts google outlook nextcloud caldav ics subscribe</source>
+        <translation>agenda calendrier événements réunions rendez-vous comptes google outlook nextcloud caldav ics abonnement</translation>
+    </message>
+    <message>
         <source>Privacy &amp; Security</source>
         <translation>Confidentialité et sécurité</translation>
     </message>
@@ -22816,6 +24154,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>avion mode vol couper radios</translation>
     </message>
     <message>
+        <source>Your Day</source>
+        <translation>Le point du jour</translation>
+    </message>
+    <message>
+        <source>your day briefing agenda tasks weather morning notification remind event meeting</source>
+        <translation>point du jour journée agenda tâches météo matin notification rappel événement réunion</translation>
+    </message>
+    <message>
+        <source>Work Groups</source>
+        <translation>Groupes de travail</translation>
+    </message>
+    <message>
+        <source>work groups sort windows desktops by kind of work development communication research</source>
+        <translation>groupes de travail trier ranger fenêtres bureaux par genre de travail développement communication recherche</translation>
+    </message>
+    <message>
         <source>Screen Saver</source>
         <translation>Économiseur d’écran</translation>
     </message>
@@ -22856,12 +24210,12 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>numériser scanner document papier pdf</translation>
     </message>
     <message>
-        <source>Mail and Calendars</source>
-        <translation>Courrier et calendriers</translation>
+        <source>Mail Accounts</source>
+        <translation>Comptes de courrier</translation>
     </message>
     <message>
-        <source>internet accounts google microsoft nextcloud mail calendar</source>
-        <translation>comptes internet google microsoft nextcloud courrier calendrier</translation>
+        <source>internet accounts google microsoft mail</source>
+        <translation>comptes internet google microsoft courrier</translation>
     </message>
     <message>
         <source>Remote Screen</source>
@@ -22906,6 +24260,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>screen rotation rotate turn portrait landscape tablet</source>
         <translation>rotation écran tourner pivoter portrait paysage tablette</translation>
+    </message>
+    <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
+    </message>
+    <message>
+        <source>wireless display television cast screen mirroring</source>
+        <translation>écran sans fil téléviseur télévision diffuser recopie d’écran</translation>
     </message>
     <message>
         <source>Share the Connection</source>
@@ -23228,8 +24590,248 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Nom ou numéro</translation>
     </message>
     <message>
+        <source>Passwords</source>
+        <translation>Mots de passe</translation>
+    </message>
+    <message>
+        <source>What the window shows</source>
+        <translation>Ce que montre la fenêtre</translation>
+    </message>
+    <message>
+        <source>Passkeys</source>
+        <translation>Clés d’accès</translation>
+    </message>
+    <message>
+        <source>Search passwords</source>
+        <translation>Rechercher dans les mots de passe</translation>
+    </message>
+    <message>
+        <source>Search passkeys</source>
+        <translation>Rechercher une clé d’accès</translation>
+    </message>
+    <message>
+        <source>Passwords shown</source>
+        <translation>Mots de passe affichés</translation>
+    </message>
+    <message>
+        <source>All</source>
+        <extracomment>All the passwords, or only those to change after a check; %1 is how many.</extracomment>
+        <translation>Tous</translation>
+    </message>
+    <message>
+        <source>To change (%1)</source>
+        <translation>À changer (%1)</translation>
+    </message>
+    <message>
+        <source>No password found</source>
+        <translation>Aucun mot de passe trouvé</translation>
+    </message>
+    <message>
+        <source>No passkey found</source>
+        <translation>Aucune clé d’accès trouvée</translation>
+    </message>
+    <message>
+        <source>Part of the Vault is locked.</source>
+        <translation>Une partie du Coffre est verrouillée.</translation>
+    </message>
+    <message>
+        <source>Your other devices may not have the same passwords.</source>
+        <translation>Vos autres appareils n’ont peut-être pas les mêmes mots de passe.</translation>
+    </message>
+    <message>
+        <source>Unlock…</source>
+        <translation>Déverrouiller…</translation>
+    </message>
+    <message>
+        <source>See Why…</source>
+        <translation>Voir pourquoi…</translation>
+    </message>
+    <message>
+        <source>Check for easy and reused passwords</source>
+        <translation>Chercher les mots de passe faciles à deviner ou réutilisés</translation>
+    </message>
+    <message>
+        <source>New Password</source>
+        <translation>Nouveau mot de passe</translation>
+    </message>
+    <message>
+        <source>Choose a password</source>
+        <translation>Choisissez un mot de passe</translation>
+    </message>
+    <message>
+        <source>It stays hidden until you confirm that it is you.</source>
+        <translation>Il reste masqué tant que vous n’avez pas confirmé que c’est vous.</translation>
+    </message>
+    <message>
+        <source>No passwords yet</source>
+        <translation>Aucun mot de passe pour l’instant</translation>
+    </message>
+    <message>
+        <source>Those you save in Sanaga appear here, and those you add here are filled by Sanaga. You can also bring the ones of another browser, from the CSV file it exports.</source>
+        <translation>Ceux que vous enregistrez dans Sanaga paraissent ici, et Sanaga remplit ceux que vous ajoutez ici. Vous pouvez aussi apporter ceux d’un autre navigateur, avec le fichier CSV qu’il exporte.</translation>
+    </message>
+    <message>
+        <source>Import…</source>
+        <translation>Importer…</translation>
+    </message>
+    <message>
+        <source>The Vault is locked</source>
+        <translation>Le Coffre est verrouillé</translation>
+    </message>
+    <message>
+        <source>The Vault does not answer</source>
+        <translation>Le Coffre ne répond pas</translation>
+    </message>
+    <message>
+        <source>Opening the Vault…</source>
+        <translation>Ouverture du Coffre…</translation>
+    </message>
+    <message>
+        <source>Your passwords are in it. It usually opens with your session.</source>
+        <translation>Vos mots de passe y sont. Il s’ouvre d’habitude avec votre session.</translation>
+    </message>
+    <message>
+        <source>Your passwords are safe in it. Log out, then log in again if it does not come back.</source>
+        <translation>Vos mots de passe y sont en sécurité. S’il ne revient pas, fermez la session, puis rouvrez-la.</translation>
+    </message>
+    <message>
+        <source>The import is not finished. Close the window again to stop it there: the file keeps your passwords in clear.</source>
+        <translation>L’import n’est pas terminé. Fermez encore la fenêtre pour l’arrêter là&#xa0;: le fichier garde vos mots de passe en clair.</translation>
+    </message>
+    <message>
+        <source>Waiting for you to confirm…</source>
+        <translation>En attente de votre confirmation…</translation>
+    </message>
+    <message>
+        <source>Writing to the Vault…</source>
+        <translation>Écriture dans le Coffre…</translation>
+    </message>
+    <message>
+        <source>Reading the Vault…</source>
+        <translation>Lecture du Coffre…</translation>
+    </message>
+    <message>
+        <source>Export…</source>
+        <translation>Exporter…</translation>
+    </message>
+    <message>
+        <source>Between Devices…</source>
+        <translation>Entre vos appareils…</translation>
+    </message>
+    <message>
+        <source>Delete the password of “%1”?</source>
+        <translation>Supprimer le mot de passe de «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Files will ask for it the next time. This can’t be undone.</source>
+        <translation>Fichiers le demandera la prochaine fois. Cette action est irréversible.</translation>
+    </message>
+    <message>
+        <source>Sanaga will no longer fill it. This can’t be undone.</source>
+        <translation>Sanaga ne le remplira plus. Cette action est irréversible.</translation>
+    </message>
+    <message>
+        <source>Sanaga will no longer fill it, and it goes from your other devices too. This can’t be undone.</source>
+        <translation>Sanaga ne le remplira plus, et il disparaît aussi de vos autres appareils. Cette action est irréversible.</translation>
+    </message>
+    <message>
         <source>Delete</source>
         <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Remove the passkey of “%1”?</source>
+        <translation>Supprimer la clé d’accès de «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>You can no longer sign in with it. Check first that you have another way in, then remove this passkey on the site too. This can’t be undone.</source>
+        <translation>Vous ne pourrez plus vous connecter avec elle. Vérifiez d’abord que vous avez un autre moyen d’entrer, puis supprimez aussi cette clé d’accès sur le site. Cette action est irréversible.</translation>
+    </message>
+    <message>
+        <source>Move the File to Trash?</source>
+        <translation>Mettre le fichier à la corbeille&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Passwords added: %1. Changed: %2.</source>
+        <translation>Mots de passe ajoutés&#xa0;: %1. Modifiés&#xa0;: %2.</translation>
+    </message>
+    <message>
+        <source>1 password was changed in the Vault meanwhile and stays as it is there.</source>
+        <translation>1 mot de passe a changé entre-temps dans le Coffre et y reste tel quel.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n passwords were changed in the Vault meanwhile and stay as they are there.</source>
+        <translation>
+            <numerusform>%n mot de passe a changé entre-temps dans le Coffre et y reste tel quel.</numerusform>
+            <numerusform>%n mots de passe ont changé entre-temps dans le Coffre et y restent tels quels.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The file still holds your passwords in clear: anyone who opens it can read them. Empty the Trash afterwards.</source>
+        <translation>Le fichier contient encore vos mots de passe en clair&#xa0;: quiconque l’ouvre peut les lire. Videz ensuite la corbeille.</translation>
+    </message>
+    <message>
+        <source>Move to Trash</source>
+        <translation>Mettre à la corbeille</translation>
+    </message>
+    <message>
+        <source>Keep the File</source>
+        <translation>Garder le fichier</translation>
+    </message>
+    <message>
+        <source>Export Your Passwords?</source>
+        <translation>Exporter vos mots de passe&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The file holds all of them in clear: anyone, and any app, that opens it can read them. Delete it once it has served.</source>
+        <translation>Le fichier les contient tous en clair&#xa0;: toute personne et toute app qui l’ouvre peut les lire. Supprimez-le dès qu’il a servi.</translation>
+    </message>
+    <message>
+        <source>Your passwords are no longer shared between devices.</source>
+        <translation>Vos mots de passe ne sont plus partagés entre appareils.</translation>
+    </message>
+    <message>
+        <source>Stop sharing your passwords between devices?</source>
+        <translation>Ne plus partager vos mots de passe entre appareils&#xa0;?</translation>
+    </message>
+    <message>
+        <source>The passwords of this computer stay in the Vault. The file stays where it is, with the passwords in it, for your other devices.</source>
+        <translation>Les mots de passe de cet ordinateur restent dans le Coffre. Le fichier reste où il est, avec les mots de passe qu’il contient, pour vos autres appareils.</translation>
+    </message>
+    <message>
+        <source>Turn Off</source>
+        <translation>Désactiver</translation>
+    </message>
+    <message>
+        <source>Where to keep the file: a folder that travels between your devices</source>
+        <translation>Où garder le fichier&#xa0;: un dossier qui voyage entre vos appareils</translation>
+    </message>
+    <message>
+        <source>KeePass files (%1)</source>
+        <translation>Fichiers KeePass (%1)</translation>
+    </message>
+    <message>
+        <source>Choose the file of your other device</source>
+        <translation>Choisir le fichier de votre autre appareil</translation>
+    </message>
+    <message>
+        <source>Choose the file of passwords</source>
+        <translation>Choisir le fichier de mots de passe</translation>
+    </message>
+    <message>
+        <source>CSV files (%1)</source>
+        <translation>Fichiers CSV (%1)</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>Tous les fichiers (*)</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Plus</translation>
+    </message>
+    <message>
+        <source>Export Your Passwords</source>
+        <translation>Exporter vos mots de passe</translation>
     </message>
     <message>
         <source>Plus</source>
@@ -25096,6 +26698,58 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>1 jour</translation>
     </message>
     <message>
+        <source>Your Day</source>
+        <translation>Le point du jour</translation>
+    </message>
+    <message>
+        <source>Your agenda, the tasks that come first and the weather, in a few sentences made on this computer.</source>
+        <translation>Votre agenda, les tâches qui pressent et la météo, en quelques phrases écrites sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Show it at the top of the Feed</source>
+        <translation>L’afficher en haut du Fil</translation>
+    </message>
+    <message>
+        <source>Show Your Day at the top of the Feed</source>
+        <translation>Afficher Le point du jour en haut du Fil</translation>
+    </message>
+    <message>
+        <source>Tell me in the morning</source>
+        <translation>Me le dire le matin</translation>
+    </message>
+    <message>
+        <source>One notification a day, at this hour or when you open your session a little later.</source>
+        <translation>Une notification par jour, à cette heure ou quand vous ouvrez votre session un peu plus tard.</translation>
+    </message>
+    <message>
+        <source>Tell me Your Day in the morning</source>
+        <translation>Me dire Le point du jour le matin</translation>
+    </message>
+    <message>
+        <source>At</source>
+        <comment>the hour of the morning’s notification</comment>
+        <translation>À</translation>
+    </message>
+    <message>
+        <source>Your Day comes at</source>
+        <translation>Heure du point du jour</translation>
+    </message>
+    <message>
+        <source>Remind me of an event</source>
+        <translation>Me rappeler un événement</translation>
+    </message>
+    <message>
+        <source>For the calendars of Settings › Agenda.</source>
+        <translation>Pour les calendriers de Réglages › Agenda.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n minutes before</source>
+        <translation>
+            <numerusform>%n minute avant</numerusform>
+            <numerusform>%n minutes avant</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>App Notifications</source>
         <translation>Notifications des apps</translation>
     </message>
@@ -26252,6 +27906,161 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>PasskeyAlert</name>
+    <message>
+        <source>An account without a name</source>
+        <translation>Un compte sans nom</translation>
+    </message>
+    <message>
+        <source>Create a Passkey for This Site?</source>
+        <translation>Créer une clé d’accès pour ce site&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Account: %1. This computer keeps the passkey in its Vault. You then prove that it’s you.</source>
+        <translation>Compte&#xa0;: %1. Cet ordinateur garde la clé d’accès dans son Coffre. Vous prouvez ensuite que c’est vous.</translation>
+    </message>
+    <message>
+        <source>Create</source>
+        <translation>Créer</translation>
+    </message>
+    <message>
+        <source>Replace Your Passkey for This Site?</source>
+        <translation>Remplacer votre clé d’accès pour ce site&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Account: %1. This computer already keeps a passkey for this account: the new one takes its place. You then prove that it’s you.</source>
+        <translation>Compte&#xa0;: %1. Cet ordinateur garde déjà une clé d’accès pour ce compte&#xa0;: la nouvelle prend sa place. Vous prouvez ensuite que c’est vous.</translation>
+    </message>
+    <message>
+        <source>Replace</source>
+        <translation>Remplacer</translation>
+    </message>
+    <message>
+        <source>Sign In with Your Passkey?</source>
+        <translation>Se connecter avec votre clé d’accès&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Choose the account. You then prove that it’s you.</source>
+        <translation>Choisissez le compte. Vous prouvez ensuite que c’est vous.</translation>
+    </message>
+    <message>
+        <source>Account: %1. You then prove that it’s you.</source>
+        <translation>Compte&#xa0;: %1. Vous prouvez ensuite que c’est vous.</translation>
+    </message>
+    <message>
+        <source>Sign In</source>
+        <translation>Se connecter</translation>
+    </message>
+    <message>
+        <source>You Already Have a Passkey for This Site</source>
+        <translation>Vous avez déjà une clé d’accès pour ce site</translation>
+    </message>
+    <message>
+        <source>Account: %1. This computer keeps it. No new passkey is created.</source>
+        <translation>Compte&#xa0;: %1. Cet ordinateur la garde. Aucune nouvelle clé d’accès n’est créée.</translation>
+    </message>
+    <message>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <source>Use a Passkey of This Computer?</source>
+        <translation>Utiliser une clé d’accès de cet ordinateur&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Your browser found several security keys and asks which one to use. Nothing is signed yet.</source>
+        <translation>Votre navigateur a trouvé plusieurs clés de sécurité et demande laquelle utiliser. Rien n’est encore signé.</translation>
+    </message>
+    <message>
+        <source>Use This Computer</source>
+        <translation>Utiliser cet ordinateur</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Account</source>
+        <translation>Compte</translation>
+    </message>
+</context>
+<context>
+    <name>PasskeyPane</name>
+    <message>
+        <source>Use Grassfield for passkeys in the browsers</source>
+        <translation>Utiliser Grassfield pour les clés d’accès dans les navigateurs</translation>
+    </message>
+    <message>
+        <source>Chromium, Firefox and the browsers made from them can then make and use passkeys that the Vault of this computer keeps, each time after your password or your fingerprint. Sanaga can’t yet. Passkeys aren’t synced to your other devices: keep another way to sign in to each site.</source>
+        <translation>Chromium, Firefox et les navigateurs qui en sont issus peuvent alors créer et utiliser des clés d’accès que garde le Coffre de cet ordinateur, chaque fois après votre mot de passe ou votre empreinte. Sanaga ne le peut pas encore. Les clés d’accès ne vont pas sur vos autres appareils&#xa0;: gardez un autre moyen de vous connecter à chaque site.</translation>
+    </message>
+    <message>
+        <source>Passkeys are on, but nothing answers the browsers. Turn them off, then on again.</source>
+        <translation>Les clés d’accès sont activées, mais rien ne répond aux navigateurs. Désactivez-les, puis activez-les de nouveau.</translation>
+    </message>
+    <message>
+        <source>Account</source>
+        <translation>Compte</translation>
+    </message>
+    <message>
+        <source>An account without a name</source>
+        <translation>Un compte sans nom</translation>
+    </message>
+    <message>
+        <source>Added</source>
+        <extracomment>The date a passkey was made.</extracomment>
+        <translation>Ajouté</translation>
+    </message>
+    <message>
+        <source>Remove…</source>
+        <translation>Supprimer…</translation>
+    </message>
+    <message>
+        <source>Reading the passkeys…</source>
+        <translation>Lecture des clés d’accès…</translation>
+    </message>
+    <message>
+        <source>The Vault is locked</source>
+        <translation>Le Coffre est verrouillé</translation>
+    </message>
+    <message>
+        <source>The passkeys could not be read</source>
+        <translation>Les clés d’accès n’ont pas pu être lues</translation>
+    </message>
+    <message>
+        <source>No passkeys yet</source>
+        <translation>Pas encore de clé d’accès</translation>
+    </message>
+    <message>
+        <source>Choose a passkey</source>
+        <translation>Choisissez une clé d’accès</translation>
+    </message>
+    <message>
+        <source>Your passkeys are in it. It usually opens with your session.</source>
+        <translation>Vos clés d’accès s’y trouvent. Il s’ouvre d’habitude avec votre session.</translation>
+    </message>
+    <message>
+        <source>The Vault keeps its key. This window never shows it.</source>
+        <translation>Le Coffre garde sa clé. Cette fenêtre ne la montre jamais.</translation>
+    </message>
+    <message>
+        <source>Sites that offer them say so in the settings of your account, often next to the password.</source>
+        <translation>Les sites qui en proposent le disent dans les réglages de votre compte, souvent à côté du mot de passe.</translation>
+    </message>
+    <message>
+        <source>Once this is on, sites that offer them say so in the settings of your account.</source>
+        <translation>Une fois ceci activé, les sites qui en proposent le disent dans les réglages de votre compte.</translation>
+    </message>
+    <message>
+        <source>Unlock…</source>
+        <translation>Déverrouiller…</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+</context>
+<context>
     <name>PasswordField</name>
     <message>
         <source>Enter Password</source>
@@ -26268,6 +28077,36 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Unlock</source>
         <translation>Déverrouiller</translation>
+    </message>
+</context>
+<context>
+    <name>PasswordRow</name>
+    <message numerus="yes">
+        <source>Used for %n sites</source>
+        <translation>
+            <numerusform>Utilisé pour %n site</numerusform>
+            <numerusform>Utilisé pour %n sites</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Easy to guess</source>
+        <translation>Facile à deviner</translation>
+    </message>
+    <message>
+        <source>%1, %2</source>
+        <translation>%1, %2</translation>
+    </message>
+    <message>
+        <source>Network Places</source>
+        <translation>Emplacements réseau</translation>
+    </message>
+    <message>
+        <source>No user name</source>
+        <translation>Aucun nom d’utilisateur</translation>
+    </message>
+    <message>
+        <source>An account without a name</source>
+        <translation>Un compte sans nom</translation>
     </message>
 </context>
 <context>
@@ -26400,6 +28239,297 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>%1, %2</source>
         <translation>%1, %2</translation>
+    </message>
+</context>
+<context>
+    <name>PhoneCamera</name>
+    <message>
+        <source>Scan</source>
+        <comment>the beginning of a file’s name</comment>
+        <translation>Document</translation>
+    </message>
+    <message>
+        <source>Waiting for the phone</source>
+        <translation>En attente du téléphone</translation>
+    </message>
+    <message>
+        <source>The phone’s camera is on</source>
+        <translation>La caméra du téléphone est en marche</translation>
+    </message>
+    <message>
+        <source>A phone is connected</source>
+        <translation>Un téléphone est relié</translation>
+    </message>
+    <message>
+        <source>No picture comes from it</source>
+        <translation>Aucune image n’en arrive</translation>
+    </message>
+    <message>
+        <source>To scan documents</source>
+        <translation>Pour numériser des documents</translation>
+    </message>
+    <message>
+        <source>As a camera</source>
+        <translation>Comme caméra</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Arrêter</translation>
+    </message>
+</context>
+<context>
+    <name>PhoneCameraNotices</name>
+    <message>
+        <source>The document is in Downloads</source>
+        <translation>Le document est dans Téléchargements</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n document(s) in Downloads</source>
+        <translation>
+            <numerusform>%n document dans Téléchargements</numerusform>
+            <numerusform>%n documents dans Téléchargements</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Open</source>
+        <translation>Ouvrir</translation>
+    </message>
+    <message>
+        <source>The phone’s camera is off</source>
+        <translation>La caméra du téléphone est éteinte</translation>
+    </message>
+    <message>
+        <source>It was on for twelve hours.</source>
+        <translation>Elle était en marche depuis douze heures.</translation>
+    </message>
+    <message>
+        <source>The phone no longer answers. Click for a new code.</source>
+        <translation>Le téléphone ne répond plus. Cliquez pour un nouveau code.</translation>
+    </message>
+</context>
+<context>
+    <name>PhoneCameraPanel</name>
+    <message>
+        <source>Scan with My Phone</source>
+        <translation>Numériser avec mon téléphone</translation>
+    </message>
+    <message>
+        <source>Use My Phone as a Camera</source>
+        <translation>Utiliser mon téléphone comme caméra</translation>
+    </message>
+    <message>
+        <source>Any phone with a browser can do it, on the same network as this computer. Its photos and files come straight here.</source>
+        <translation>Tout téléphone qui a un navigateur convient, sur le même réseau que cet ordinateur. Ses photos et ses fichiers arrivent directement ici.</translation>
+    </message>
+    <message>
+        <source>Any phone with a browser can do it, on the same network as this computer. Its pictures come straight here.</source>
+        <translation>Tout téléphone qui a un navigateur convient, sur le même réseau que cet ordinateur. Ses images arrivent directement ici.</translation>
+    </message>
+    <message>
+        <source>Your iPhone is connected.</source>
+        <translation>Votre iPhone est relié.</translation>
+    </message>
+    <message>
+        <source>Your iPad is connected.</source>
+        <translation>Votre iPad est relié.</translation>
+    </message>
+    <message>
+        <source>Your phone is connected.</source>
+        <translation>Votre téléphone est relié.</translation>
+    </message>
+    <message>
+        <source>Its camera is on. In an app, choose “%1” among the cameras.</source>
+        <translation>Sa caméra est en marche. Dans une app, choisissez «&#xa0;%1&#xa0;» parmi les caméras.</translation>
+    </message>
+    <message>
+        <source>Its camera is on, as “%1”, for the apps that ask the system for a camera.</source>
+        <translation>Sa caméra est en marche, sous le nom «&#xa0;%1&#xa0;», pour les apps qui demandent une caméra au système.</translation>
+    </message>
+    <message>
+        <source>No picture comes from it. Keep its page open and its screen on.</source>
+        <translation>Aucune image n’en arrive. Gardez sa page ouverte et son écran allumé.</translation>
+    </message>
+    <message>
+        <source>This computer has nowhere to show its camera now: another app may use “%1”. Close that app, then start the camera again on the phone.</source>
+        <translation>Cet ordinateur ne peut montrer sa caméra nulle part pour le moment&#xa0;: une autre app utilise peut-être «&#xa0;%1&#xa0;». Fermez cette app, puis relancez la caméra sur le téléphone.</translation>
+    </message>
+    <message>
+        <source>Phone Camera</source>
+        <translation>Phone Camera</translation>
+    </message>
+    <message>
+        <source>Choose Start Camera on the phone.</source>
+        <translation>Choisissez «&#xa0;Démarrer la caméra&#xa0;» sur le téléphone.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n page(s) received</source>
+        <translation>
+            <numerusform>%n page reçue</numerusform>
+            <numerusform>%n pages reçues</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Take photos of the pages on the phone, or choose files, then send them.</source>
+        <translation>Photographiez les pages avec le téléphone, ou choisissez des fichiers, puis envoyez-les.</translation>
+    </message>
+    <message>
+        <source>“%1” is in Downloads.</source>
+        <translation>«&#xa0;%1&#xa0;» est dans Téléchargements.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n files are in Downloads.</source>
+        <translation>
+            <numerusform>%n fichier est dans Téléchargements.</numerusform>
+            <numerusform>%n fichiers sont dans Téléchargements.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The firewall of this computer keeps the phone out. Turning on Connect opens it to the devices of your network: do it in Settings › Connect, then come back here.</source>
+        <translation>Le pare-feu de cet ordinateur ne laisse pas entrer le téléphone. Activer Connect l’ouvre aux appareils de votre réseau&#xa0;: faites-le dans Réglages › Connect, puis revenez ici.</translation>
+    </message>
+    <message>
+        <source>No phone came, so the code no longer works.</source>
+        <translation>Aucun téléphone n’est venu&#xa0;: le code ne sert plus.</translation>
+    </message>
+    <message>
+        <source>The phone went silent, so it was disconnected.</source>
+        <translation>Le téléphone ne répondait plus&#xa0;: il a été déconnecté.</translation>
+    </message>
+    <message>
+        <source>The phone was connected for twelve hours, so it was disconnected.</source>
+        <translation>Le téléphone était relié depuis douze heures&#xa0;: il a été déconnecté.</translation>
+    </message>
+    <message>
+        <source>The phone was disconnected.</source>
+        <translation>Le téléphone a été déconnecté.</translation>
+    </message>
+    <message>
+        <source>This computer is not on a home or office network. Connect it to the same network as your phone.</source>
+        <translation>Cet ordinateur n’est pas sur un réseau de maison ou de bureau. Connectez-le au même réseau que votre téléphone.</translation>
+    </message>
+    <message>
+        <source>The ports that a phone can reach are all in use.</source>
+        <translation>Les ports qu’un téléphone peut atteindre sont tous pris.</translation>
+    </message>
+    <message>
+        <source>There is no Downloads folder on this computer to receive the pages.</source>
+        <translation>Cet ordinateur n’a pas de dossier Téléchargements pour recevoir les pages.</translation>
+    </message>
+    <message>
+        <source>The kernel that runs is too old to do this safely.</source>
+        <translation>Le noyau en marche est trop ancien pour le faire en sûreté.</translation>
+    </message>
+    <message>
+        <source>It could not start: a part of Grassfield is missing or does not answer.</source>
+        <translation>Impossible de démarrer&#xa0;: une partie de Grassfield manque ou ne répond pas.</translation>
+    </message>
+    <message>
+        <source>Preparing the code…</source>
+        <translation>Préparation du code…</translation>
+    </message>
+    <message>
+        <source>A code that opens the page on your phone</source>
+        <translation>Un code qui ouvre la page sur votre téléphone</translation>
+    </message>
+    <message>
+        <source>Another Network</source>
+        <translation>Autre réseau</translation>
+    </message>
+    <message>
+        <source>Wi-Fi, %1</source>
+        <translation>Wi-Fi, %1</translation>
+    </message>
+    <message>
+        <source>Cable, %1</source>
+        <translation>Câble, %1</translation>
+    </message>
+    <message>
+        <source>1. Read the code with the phone’s camera, and open its page.</source>
+        <translation>1. Lisez le code avec l’appareil photo du téléphone, et ouvrez sa page.</translation>
+    </message>
+    <message>
+        <source>1. Open this address in the phone’s browser:</source>
+        <translation>1. Ouvrez cette adresse dans le navigateur du téléphone&#xa0;:</translation>
+    </message>
+    <message>
+        <source>2. Your phone will say that it does not know this computer. That is expected: the page comes from here, not from the internet. On an iPhone, tap Show Details, then the link that visits the website. On Android, tap Advanced, then the link that continues.</source>
+        <translation>2. Votre téléphone dira qu’il ne connaît pas cet ordinateur. C’est normal&#xa0;: la page vient d’ici, pas d’internet. Sur un iPhone, touchez «&#xa0;Afficher les détails&#xa0;», puis le lien qui visite le site web. Sur Android, touchez «&#xa0;Paramètres avancés&#xa0;», puis le lien qui continue.</translation>
+    </message>
+    <message>
+        <source>3. Take photos of the pages, or choose files, then send them.</source>
+        <translation>3. Photographiez les pages, ou choisissez des fichiers, puis envoyez-les.</translation>
+    </message>
+    <message>
+        <source>3. Tap Start Camera, and allow the camera.</source>
+        <translation>3. Touchez «&#xa0;Démarrer la caméra&#xa0;», et autorisez la caméra.</translation>
+    </message>
+    <message>
+        <source>The address of the page</source>
+        <translation>L’adresse de la page</translation>
+    </message>
+    <message>
+        <source>Sent to “%1”</source>
+        <translation>Envoyée à «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Open on “%1”</source>
+        <translation>Ouvrir sur «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>The page was not sent. Read the code instead.</source>
+        <translation>La page n’a pas été envoyée. Lisez plutôt le code.</translation>
+    </message>
+    <message>
+        <source>Your apps will see it as “%1”, beside the camera of this computer.</source>
+        <translation>Vos apps la verront sous le nom «&#xa0;%1&#xa0;», à côté de la caméra de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>On this computer, only the apps that ask the system for a camera will see it, and most browsers do not. For all apps, run this once in a terminal, then ask for a new code:</source>
+        <translation>Sur cet ordinateur, seules les apps qui demandent une caméra au système la verront, et la plupart des navigateurs ne le font pas. Pour toutes les apps, lancez ceci une fois dans un terminal, puis demandez un nouveau code&#xa0;:</translation>
+    </message>
+    <message>
+        <source>Copy</source>
+        <translation>Copier</translation>
+    </message>
+    <message>
+        <source>Copy the Command</source>
+        <translation>Copier la commande</translation>
+    </message>
+    <message>
+        <source>With Android 14 or later, a cable also works without this page: in the phone’s USB options, choose Webcam.</source>
+        <translation>Avec Android 14 ou plus récent, un câble suffit aussi, sans cette page&#xa0;: dans les options USB du téléphone, choisissez Webcam.</translation>
+    </message>
+    <message>
+        <source>This computer has a firewall of its own: it must let your network reach TCP port %1.</source>
+        <translation>Cet ordinateur a son propre pare-feu&#xa0;: il doit laisser votre réseau atteindre le port TCP %1.</translation>
+    </message>
+    <message>
+        <source>Do this on a network you trust: on another one, somebody could pass for this computer. Its certificate begins with %1.</source>
+        <translation>Faites-le sur un réseau de confiance&#xa0;: sur un autre, quelqu’un pourrait se faire passer pour cet ordinateur. Son certificat commence par %1.</translation>
+    </message>
+    <message>
+        <source>Show in Files</source>
+        <translation>Afficher dans Fichiers</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Déconnecter</translation>
+    </message>
+    <message>
+        <source>New Code</source>
+        <translation>Nouveau code</translation>
+    </message>
+    <message>
+        <source>Open Connect Settings</source>
+        <translation>Ouvrir les réglages de Connect</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
     </message>
 </context>
 <context>
@@ -28192,6 +30322,366 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>ProfileList</name>
+    <message>
+        <source>None</source>
+        <comment>no profile is on</comment>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>By itself</source>
+        <comment>the profile started without the person asking</comment>
+        <translation>Automatique</translation>
+    </message>
+    <message>
+        <source>What a profile changes comes back when you turn it off.</source>
+        <translation>Ce qu’un profil change revient quand vous le désactivez.</translation>
+    </message>
+    <message>
+        <source>Profile Settings…</source>
+        <translation>Réglages des profils…</translation>
+    </message>
+</context>
+<context>
+    <name>ProfilePage</name>
+    <message>
+        <source>Grassfield</source>
+        <translation>Grassfield</translation>
+    </message>
+    <message>
+        <source>Meadow</source>
+        <translation>Prairie</translation>
+    </message>
+    <message>
+        <source>Field Rows</source>
+        <translation>Sillons</translation>
+    </message>
+    <message>
+        <source>Ridgeline</source>
+        <translation>Ligne de crête</translation>
+    </message>
+    <message>
+        <source>Leave as It Is</source>
+        <translation>Ne pas changer</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Activé</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Désactivé</translation>
+    </message>
+    <message>
+        <source>No</source>
+        <translation>Non</translation>
+    </message>
+    <message>
+        <source>Use this profile</source>
+        <translation>Utiliser ce profil</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>Nom</translation>
+    </message>
+    <message>
+        <source>Profile name</source>
+        <translation>Nom du profil</translation>
+    </message>
+    <message>
+        <source>What It Changes</source>
+        <translation>Ce qu’il change</translation>
+    </message>
+    <message>
+        <source>Each thing comes back when the profile ends, except what you changed meanwhile. The Dock you arrange during the profile stays the profile’s.</source>
+        <translation>Chaque chose revient à la fin du profil, sauf ce que vous avez changé entre-temps. Le Dock que vous arrangez pendant le profil reste celui du profil.</translation>
+    </message>
+    <message>
+        <source>Calm</source>
+        <translation>Calme</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>Apparence</translation>
+    </message>
+    <message>
+        <source>Light</source>
+        <translation>Clair</translation>
+    </message>
+    <message>
+        <source>Dark</source>
+        <translation>Sombre</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <source>A wallpaper of its own</source>
+        <translation>Son propre fond d’écran</translation>
+    </message>
+    <message>
+        <source>The one you have now, when you turn this on</source>
+        <translation>Celui d’aujourd’hui, quand vous l’activez</translation>
+    </message>
+    <message>
+        <source>Take the One in Use</source>
+        <translation>Prendre celui en place</translation>
+    </message>
+    <message>
+        <source>A Dock of its own</source>
+        <translation>Son propre Dock</translation>
+    </message>
+    <message>
+        <source>Arrange it while the profile is on</source>
+        <translation>Arrangez-le pendant que le profil est activé</translation>
+    </message>
+    <message>
+        <source>Stay awake</source>
+        <translation>Rester éveillé</translation>
+    </message>
+    <message>
+        <source>The display stays on and does not lock by itself</source>
+        <translation>L’écran reste allumé et ne se verrouille pas tout seul</translation>
+    </message>
+    <message>
+        <source>Windows by work group</source>
+        <translation>Fenêtres par groupe de travail</translation>
+    </message>
+    <message>
+        <source>Open a Mise en Place</source>
+        <translation>Ouvrir une Mise en place</translation>
+    </message>
+    <message>
+        <source>When you choose the profile, never when it starts by itself</source>
+        <translation>Quand vous choisissez le profil, jamais quand il démarre tout seul</translation>
+    </message>
+    <message>
+        <source>Save one first, with Search</source>
+        <translation>Enregistrez-en d’abord une, avec la recherche</translation>
+    </message>
+    <message>
+        <source>Also Allowed During Calm</source>
+        <translation>Autorisées en plus pendant Calme</translation>
+    </message>
+    <message>
+        <source>Apps appear here after they send a notification.</source>
+        <translation>Les apps apparaissent ici après avoir envoyé une notification.</translation>
+    </message>
+    <message>
+        <source>Besides the apps allowed in Calm.</source>
+        <translation>En plus des apps autorisées dans Calme.</translation>
+    </message>
+    <message>
+        <source>Allow %1 during Calm</source>
+        <translation>Autoriser %1 pendant Calme</translation>
+    </message>
+    <message>
+        <source>Starts by Itself</source>
+        <translation>Démarre tout seul</translation>
+    </message>
+    <message>
+        <source>A meeting needs an account in Agenda. A camera or a meeting comes before a network, and a network before the hours. Nothing starts or ends while the computer is locked.</source>
+        <translation>Une réunion demande un compte dans Agenda. La caméra et la réunion passent avant le réseau, et le réseau avant les heures. Rien ne commence ni ne finit quand l’ordinateur est verrouillé.</translation>
+    </message>
+    <message>
+        <source>While the camera is in use</source>
+        <translation>Quand la caméra est utilisée</translation>
+    </message>
+    <message>
+        <source>During a meeting of the agenda</source>
+        <translation>Pendant une réunion de l’agenda</translation>
+    </message>
+    <message>
+        <source>On a Wi-Fi network</source>
+        <translation>Sur un réseau Wi-Fi</translation>
+    </message>
+    <message>
+        <source>Connect to the network first</source>
+        <translation>Connectez-vous d’abord au réseau</translation>
+    </message>
+    <message>
+        <source>At set hours</source>
+        <translation>À des heures choisies</translation>
+    </message>
+    <message>
+        <source>From</source>
+        <translation>De</translation>
+    </message>
+    <message>
+        <source>The profile starts at</source>
+        <translation>Le profil commence à</translation>
+    </message>
+    <message>
+        <source>To</source>
+        <translation>À</translation>
+    </message>
+    <message>
+        <source>The profile ends at</source>
+        <translation>Le profil finit à</translation>
+    </message>
+    <message>
+        <source>Days</source>
+        <translation>Jours</translation>
+    </message>
+    <message>
+        <source>The profile’s days</source>
+        <translation>Jours du profil</translation>
+    </message>
+    <message>
+        <source>Every Day</source>
+        <translation>Tous les jours</translation>
+    </message>
+    <message>
+        <source>Weekdays</source>
+        <translation>En semaine</translation>
+    </message>
+    <message>
+        <source>Weekends</source>
+        <translation>Le week-end</translation>
+    </message>
+    <message>
+        <source>Remove This Profile</source>
+        <translation>Supprimer ce profil</translation>
+    </message>
+</context>
+<context>
+    <name>Profiles</name>
+    <message>
+        <source>Profile: %1</source>
+        <comment>the name of a profile, as Work</comment>
+        <translation>Profil&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Profile %1 is off</source>
+        <comment>the name of a profile, as Work</comment>
+        <translation>Profil %1 terminé</translation>
+    </message>
+    <message>
+        <source>Profile off</source>
+        <translation>Profil terminé</translation>
+    </message>
+    <message>
+        <source>Work</source>
+        <translation>Travail</translation>
+    </message>
+    <message>
+        <source>Development</source>
+        <translation>Développement</translation>
+    </message>
+    <message>
+        <source>Meeting</source>
+        <translation>Réunion</translation>
+    </message>
+    <message>
+        <source>Personal</source>
+        <comment>the profile for one&apos;s own life, beside Work</comment>
+        <translation>Personnel</translation>
+    </message>
+</context>
+<context>
+    <name>ProfilesPage</name>
+    <message>
+        <source>Profiles</source>
+        <translation>Profils</translation>
+    </message>
+    <message>
+        <source>A profile changes several things at once, and gives them back when it ends.</source>
+        <translation>Un profil change plusieurs choses à la fois, et les rend quand il se termine.</translation>
+    </message>
+    <message>
+        <source>at set hours</source>
+        <translation>à des heures choisies</translation>
+    </message>
+    <message>
+        <source>on the network “%1”</source>
+        <translation>sur le réseau «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>with the camera</source>
+        <translation>avec la caméra</translation>
+    </message>
+    <message>
+        <source>during a meeting</source>
+        <translation>pendant une réunion</translation>
+    </message>
+    <message>
+        <source>Starts %1</source>
+        <comment>%1: when a profile starts by itself, as: at set hours, with the camera</comment>
+        <translation>Démarre %1</translation>
+    </message>
+    <message>
+        <source>Calm</source>
+        <translation>Calme</translation>
+    </message>
+    <message>
+        <source>appearance</source>
+        <translation>apparence</translation>
+    </message>
+    <message>
+        <source>wallpaper</source>
+        <translation>fond d’écran</translation>
+    </message>
+    <message>
+        <source>Dock</source>
+        <translation>Dock</translation>
+    </message>
+    <message>
+        <source>stay awake</source>
+        <translation>rester éveillé</translation>
+    </message>
+    <message>
+        <source>windows</source>
+        <translation>fenêtres</translation>
+    </message>
+    <message>
+        <source>Mise en Place</source>
+        <translation>Mise en place</translation>
+    </message>
+    <message>
+        <source>Changes: %1</source>
+        <comment>%1: what a profile changes, as: Calm, appearance, Dock</comment>
+        <translation>Change&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Changes nothing yet</source>
+        <translation>Ne change encore rien</translation>
+    </message>
+    <message>
+        <source>New Profile</source>
+        <translation>Nouveau profil</translation>
+    </message>
+    <message>
+        <source>New Profile %1</source>
+        <translation>Nouveau profil %1</translation>
+    </message>
+    <message>
+        <source>Profile on now</source>
+        <translation>Profil activé</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>no profile is on</comment>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Quick Settings and Search turn a profile on too. One that starts by itself never opens an app, and turning it off holds until the next time.</source>
+        <translation>Les Réglages rapides et la recherche activent aussi un profil. Celui qui démarre tout seul n’ouvre jamais d’app, et le désactiver vaut jusqu’à la prochaine fois.</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Activé</translation>
+    </message>
+    <message>
+        <source>Add a Profile…</source>
+        <translation>Ajouter un profil…</translation>
+    </message>
+    <message>
+        <source>Bring Back the Profiles of Grassfield</source>
+        <translation>Remettre les profils de Grassfield</translation>
+    </message>
+</context>
+<context>
     <name>ProgressWindow</name>
     <message>
         <source>In Progress</source>
@@ -28425,6 +30915,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Call with your phone, from this computer.</source>
         <translation>Appeler avec votre téléphone, depuis cet ordinateur.</translation>
     </message>
+    <message>
+        <source>See and change the passwords kept in the Vault.</source>
+        <translation>Voir et modifier les mots de passe gardés dans le Coffre.</translation>
+    </message>
+    <message>
+        <source>Bring the passwords in step with the file shared between your devices, without a window.</source>
+        <translation>Mettre les mots de passe en accord avec le fichier partagé entre vos appareils, sans fenêtre.</translation>
+    </message>
 </context>
 <context>
     <name>QuickSettings</name>
@@ -28451,6 +30949,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Appearance</source>
         <translation>Apparence</translation>
+    </message>
+    <message>
+        <source>Profile</source>
+        <translation>Profil</translation>
     </message>
     <message>
         <source>Quick Settings</source>
@@ -28493,6 +30995,11 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Auto</translation>
     </message>
     <message>
+        <source>None</source>
+        <comment>no profile is on</comment>
+        <translation>Aucun</translation>
+    </message>
+    <message>
         <source>Airplane Mode</source>
         <translation>Mode Avion</translation>
     </message>
@@ -28507,6 +31014,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Rotation Lock</source>
         <translation>Verrou de rotation</translation>
+    </message>
+    <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
     </message>
     <message>
         <source>Low Power Mode</source>
@@ -28682,6 +31193,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Météo</translation>
     </message>
     <message>
+        <source>Tasks</source>
+        <translation>Tâches</translation>
+    </message>
+    <message>
         <source>Weather from wttr.in, for the place saved in Omarchy, or else the place wttr.in finds from your IP address.</source>
         <translation>Météo de wttr.in, pour le lieu enregistré dans Omarchy, ou sinon le lieu que wttr.in déduit de votre adresse IP.</translation>
     </message>
@@ -28727,6 +31242,25 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Every file of this account is erased. This cannot be undone.</source>
         <translation>Tous les fichiers de ce compte sont effacés. Cette action est irréversible.</translation>
+    </message>
+</context>
+<context>
+    <name>RemoveAgendaAccountSheet</name>
+    <message>
+        <source>Remove “%1”?</source>
+        <translation>Supprimer «&#xa0;%1&#xa0;»&#xa0;?</translation>
+    </message>
+    <message>
+        <source>Its events are no longer shown. The file stays where it is.</source>
+        <translation>Ses événements ne sont plus affichés. Le fichier reste à sa place.</translation>
+    </message>
+    <message>
+        <source>Its events are no longer shown, and the Vault forgets it. Nothing changes in the account itself.</source>
+        <translation>Ses événements ne sont plus affichés, et le Coffre l’oublie. Rien ne change dans le compte lui-même.</translation>
+    </message>
+    <message>
+        <source>Remove</source>
+        <translation>Supprimer</translation>
     </message>
 </context>
 <context>
@@ -29958,6 +32492,15 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <source>Through a program that can’t be named, with %1</source>
         <comment>where a question goes; %1 is a model&apos;s name</comment>
         <translation>Par un programme impossible à nommer, avec %1</translation>
+    </message>
+    <message>
+        <source>The list is full: finish one first.</source>
+        <translation>La liste est pleine&#xa0;: terminez d’abord une tâche.</translation>
+    </message>
+    <message>
+        <source>(%1 adds it)</source>
+        <comment>a key: Return</comment>
+        <translation>(%1 l’ajoute)</translation>
     </message>
     <message>
         <source>Say</source>
@@ -31946,8 +34489,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Partager votre écran</translation>
     </message>
     <message>
+        <source>The wireless display you are connecting asks for your screen. Choose what it can see.</source>
+        <translation>L’écran sans fil que vous connectez demande votre écran. Choisissez ce qu’il peut voir.</translation>
+    </message>
+    <message>
         <source>An app wants to share your screen. Choose what it can see.</source>
         <translation>Une app souhaite partager votre écran. Choisissez ce qu’elle peut voir.</translation>
+    </message>
+    <message>
+        <source>An app wants to share your screen. Choose what it can see. It is not the wireless display you are connecting.</source>
+        <translation>Une app souhaite partager votre écran. Choisissez ce qu’elle peut voir. Ce n’est pas l’écran sans fil que vous connectez.</translation>
+    </message>
+    <message>
+        <source>An app wants to share your screen. Choose what it can see. It may not be the wireless display you are connecting.</source>
+        <translation>Une app souhaite partager votre écran. Choisissez ce qu’elle peut voir. Ce n’est peut-être pas l’écran sans fil que vous connectez.</translation>
     </message>
     <message>
         <source>What to share</source>
@@ -35378,6 +37933,46 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Système</translation>
     </message>
     <message>
+        <source>%1 TB</source>
+        <translation>%1&#xa0;To</translation>
+    </message>
+    <message>
+        <source>%1 GB</source>
+        <translation>%1&#xa0;Go</translation>
+    </message>
+    <message>
+        <source>%1 MB</source>
+        <translation>%1&#xa0;Mo</translation>
+    </message>
+    <message>
+        <source>%1 kB</source>
+        <translation>%1&#xa0;ko</translation>
+    </message>
+    <message>
+        <source>Storage</source>
+        <translation>Stockage</translation>
+    </message>
+    <message>
+        <source>%1 free of %2</source>
+        <comment>a disk</comment>
+        <translation>%1 libres sur %2</translation>
+    </message>
+    <message>
+        <source>Up %1 h %2 min</source>
+        <translation>Allumé depuis %1&#xa0;h %2&#xa0;min</translation>
+    </message>
+    <message>
+        <source>Up 1 day, %1 h</source>
+        <translation>Allumé depuis 1 jour et %1&#xa0;h</translation>
+    </message>
+    <message numerus="yes">
+        <source>Up %n days, %1 h</source>
+        <translation>
+            <numerusform>Allumé depuis %n jour et %1&#xa0;h</numerusform>
+            <numerusform>Allumé depuis %n jours et %1&#xa0;h</numerusform>
+        </translation>
+    </message>
+    <message>
         <source>%1%</source>
         <translation>%1&#xa0;%</translation>
     </message>
@@ -36051,6 +38646,147 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>Tasks</name>
+    <message>
+        <source>Late, %1</source>
+        <comment>a task; its day</comment>
+        <translation>En retard, %1</translation>
+    </message>
+    <message>
+        <source>Today</source>
+        <translation>Aujourd’hui</translation>
+    </message>
+    <message>
+        <source>Tomorrow</source>
+        <translation>Demain</translation>
+    </message>
+    <message>
+        <source>Yesterday</source>
+        <translation>Hier</translation>
+    </message>
+    <message>
+        <source>Late, yesterday</source>
+        <comment>a task</comment>
+        <translation>En retard, hier</translation>
+    </message>
+    <message>
+        <source>first</source>
+        <comment>a task that comes before the others</comment>
+        <translation>en premier</translation>
+    </message>
+    <message>
+        <source>Nothing to do</source>
+        <translation>Rien à faire</translation>
+    </message>
+    <message>
+        <source>1 task to do</source>
+        <translation>1 tâche à faire</translation>
+    </message>
+    <message>
+        <source>%1 tasks to do</source>
+        <translation>%1 tâches à faire</translation>
+    </message>
+    <message>
+        <source>To do</source>
+        <translation>À faire</translation>
+    </message>
+    <message>
+        <source>Tasks</source>
+        <translation>Tâches</translation>
+    </message>
+    <message>
+        <source>Add a task</source>
+        <translation>Ajouter une tâche</translation>
+    </message>
+    <message>
+        <source>%1 more…</source>
+        <comment>tasks that do not fit</comment>
+        <translation>%1 de plus…</translation>
+    </message>
+    <message>
+        <source>Show every task</source>
+        <translation>Afficher toutes les tâches</translation>
+    </message>
+    <message>
+        <source>Task</source>
+        <translation>Tâche</translation>
+    </message>
+    <message>
+        <source>New Task</source>
+        <translation>Nouvelle tâche</translation>
+    </message>
+    <message>
+        <source>Call Ewa tomorrow</source>
+        <translation>Appeler Awa demain</translation>
+    </message>
+    <message>
+        <source>What to do</source>
+        <translation>À faire</translation>
+    </message>
+    <message>
+        <source>Day</source>
+        <translation>Jour</translation>
+    </message>
+    <message>
+        <source>No day</source>
+        <translation>Aucun jour</translation>
+    </message>
+    <message>
+        <source>Comes first</source>
+        <translation>En premier</translation>
+    </message>
+    <message>
+        <source>Delete</source>
+        <translation>Supprimer</translation>
+    </message>
+    <message>
+        <source>Delete this task</source>
+        <translation>Supprimer cette tâche</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
+        <source>comes first</source>
+        <translation>en premier</translation>
+    </message>
+    <message>
+        <source>done</source>
+        <translation>faite</translation>
+    </message>
+    <message>
+        <source>Done: %1</source>
+        <comment>a check box; a task</comment>
+        <translation>Faite&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Edit %1</source>
+        <comment>a task</comment>
+        <translation>Modifier «&#xa0;%1&#xa0;»</translation>
+    </message>
+    <message>
+        <source>Nothing on that day</source>
+        <translation>Rien ce jour-là</translation>
+    </message>
+    <message>
+        <source>The list is full: finish one first</source>
+        <translation>La liste est pleine&#xa0;: terminez d’abord une tâche</translation>
+    </message>
+    <message>
+        <source>Add a task for that day</source>
+        <translation>Ajouter une tâche pour ce jour</translation>
+    </message>
+</context>
+<context>
     <name>TerminalSetupSheet</name>
     <message>
         <source>Set Up Fingerprint</source>
@@ -36200,6 +38936,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>One more piece of software reads the sensor that knows how the computer is held. Omarchy installs it in a Terminal window and asks for your password there. Then turn the setting on here.</source>
         <translation>Un logiciel de plus lit le capteur qui sait comment l’ordinateur est tenu. Omarchy l’installe dans une fenêtre du Terminal où il demande votre mot de passe. Activez ensuite le réglage ici.</translation>
+    </message>
+    <message>
+        <source>Show the Picture on a Television</source>
+        <translation>Montrer l’image sur un téléviseur</translation>
+    </message>
+    <message>
+        <source>One more piece of software, grassfield-cast-helper, sends this computer’s picture to the televisions that speak Google Cast. Omarchy installs it in a Terminal window and asks for your password there. Then connect a wireless display here.</source>
+        <translation>Un logiciel de plus, grassfield-cast-helper, envoie l’image de cet ordinateur aux téléviseurs qui parlent Google Cast. Omarchy l’installe dans une fenêtre de Terminal, où votre mot de passe vous est demandé. Connectez ensuite un écran sans fil ici.</translation>
+    </message>
+    <message>
+        <source>Televisions without Google Cast</source>
+        <translation>Téléviseurs sans Google Cast</translation>
+    </message>
+    <message>
+        <source>One more piece of software, doubletake, is needed for some of the televisions and boxes that do not speak Google Cast. Omarchy installs it in a Terminal window and asks for your password there.</source>
+        <translation>Un logiciel de plus, doubletake, est nécessaire pour certains des téléviseurs et des boîtiers qui ne parlent pas Google Cast. Omarchy l’installe dans une fenêtre de Terminal, où votre mot de passe vous est demandé.</translation>
     </message>
     <message>
         <source>Install the On-Screen Keyboard</source>
@@ -37269,16 +40021,16 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Comptes Internet</translation>
     </message>
     <message>
-        <source>Mail and calendars</source>
-        <translation>Courrier et calendriers</translation>
+        <source>Mail</source>
+        <translation>Courrier</translation>
     </message>
     <message>
-        <source>Grassfield does not connect to your Google, Microsoft or Nextcloud account itself. Add it in Thunderbird for its mail and its calendars.</source>
-        <translation>Grassfield ne se connecte pas lui-même à votre compte Google, Microsoft ou Nextcloud. Ajoutez-le dans Thunderbird pour son courrier et ses calendriers.</translation>
+        <source>Grassfield does not read your mail: add your account in Thunderbird. Your calendars are in Agenda.</source>
+        <translation>Grassfield ne lit pas votre courrier&#xa0;: ajoutez votre compte dans Thunderbird. Vos calendriers sont dans Agenda.</translation>
     </message>
     <message>
-        <source>Grassfield does not connect to your Google, Microsoft or Nextcloud account itself. Thunderbird, a free app, has their mail and their calendars.</source>
-        <translation>Grassfield ne se connecte pas lui-même à votre compte Google, Microsoft ou Nextcloud. Thunderbird, une app gratuite, a leur courrier et leurs calendriers.</translation>
+        <source>Grassfield does not read your mail: Thunderbird, a free app, does. Your calendars are in Agenda.</source>
+        <translation>Grassfield ne lit pas votre courrier&#xa0;: Thunderbird, une app gratuite, le fait. Vos calendriers sont dans Agenda.</translation>
     </message>
 </context>
 <context>
@@ -39302,6 +42054,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Fenêtres</translation>
     </message>
     <message>
+        <source>Choose the Group of an App</source>
+        <translation>Choisir le groupe d’une app</translation>
+    </message>
+    <message>
+        <source>Choose an app, then its work group in the list.</source>
+        <translation>Choisissez une app, puis son groupe de travail dans la liste.</translation>
+    </message>
+    <message>
+        <source>Add</source>
+        <translation>Ajouter</translation>
+    </message>
+    <message>
         <source>Minimized window animation</source>
         <translation>Animation de réduction des fenêtres</translation>
     </message>
@@ -39400,6 +42164,35 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Keep the windows of one app in front and stage the other recent apps on plates behind them, each with its name.</source>
         <translation>Garder au premier plan les fenêtres d’une app et poser les autres apps récentes sur des plateaux étagés derrière, chacun avec son nom.</translation>
+    </message>
+    <message>
+        <source>Work Groups</source>
+        <translation>Groupes de travail</translation>
+    </message>
+    <message>
+        <source>Development, administration, communication, research, creation and leisure. The group comes from what the app says of itself; the list holds the apps you decided for. Search can also sort the windows you have now, once.</source>
+        <translation>Développement, administration, communication, recherche, création et loisirs. Le groupe vient de ce que l’app dit d’elle-même&#xa0;; la liste contient les apps pour lesquelles vous avez décidé. La recherche peut aussi trier une fois les fenêtres que vous avez.</translation>
+    </message>
+    <message>
+        <source>Open windows on their group’s desktop</source>
+        <translation>Ouvrir les fenêtres sur le bureau de leur groupe</translation>
+    </message>
+    <message>
+        <source>Each kind of work has its desktop, made with its first window and gone with the last one.</source>
+        <translation>Chaque genre de travail a son bureau, créé avec sa première fenêtre et supprimé avec la dernière.</translation>
+    </message>
+    <message>
+        <source>Work group of %1</source>
+        <translation>Groupe de travail de %1</translation>
+    </message>
+    <message>
+        <source>None</source>
+        <comment>an app without a work group</comment>
+        <translation>Aucun</translation>
+    </message>
+    <message>
+        <source>Choose the Group of an App…</source>
+        <translation>Choisir le groupe d’une app…</translation>
     </message>
     <message>
         <source>Compositor Extension</source>
@@ -39516,6 +42309,281 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Edit Layouts…</source>
         <translation>Modifier les dispositions…</translation>
+    </message>
+</context>
+<context>
+    <name>WirelessDisplay</name>
+    <message>
+        <source>“%1” is disconnected</source>
+        <translation>«&#xa0;%1&#xa0;» est déconnecté</translation>
+    </message>
+    <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
+    </message>
+    <message>
+        <source>“%1” · one more display</source>
+        <translation>«&#xa0;%1&#xa0;» · un écran de plus</translation>
+    </message>
+    <message>
+        <source>“%1” · same picture</source>
+        <translation>«&#xa0;%1&#xa0;» · la même image</translation>
+    </message>
+    <message>
+        <source>Disconnecting from “%1”…</source>
+        <translation>Déconnexion de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>“%1” asks for a code</source>
+        <translation>«&#xa0;%1&#xa0;» demande un code</translation>
+    </message>
+    <message>
+        <source>Connecting to “%1”…</source>
+        <translation>Connexion à «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Déconnecter</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+</context>
+<context>
+    <name>WirelessDisplayPanel</name>
+    <message>
+        <source>Wireless Display</source>
+        <translation>Écran sans fil</translation>
+    </message>
+    <message>
+        <source>Showing this computer’s picture on a television needs one more piece of software. Settings installs it.</source>
+        <translation>Pour montrer l’image de cet ordinateur sur un téléviseur, il faut un logiciel de plus. Réglages l’installe.</translation>
+    </message>
+    <message>
+        <source>Showing this computer’s picture on a television needs one more piece of software, cast-helper. It cannot be installed from here yet.</source>
+        <translation>Pour montrer l’image de cet ordinateur sur un téléviseur, il faut un logiciel de plus, cast-helper. Il ne peut pas encore être installé d’ici.</translation>
+    </message>
+    <message>
+        <source>Choose where to show this computer’s picture. It arrives a moment late: right for a film or slides, not for a game.</source>
+        <translation>Choisissez où montrer l’image de cet ordinateur. Elle arrive avec un peu de retard&#xa0;: c’est fait pour un film ou des diapositives, pas pour un jeu.</translation>
+    </message>
+    <message>
+        <source>Type the password of “%1”.</source>
+        <translation>Saisissez le mot de passe de «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>Type the code shown on “%1”.</source>
+        <translation>Saisissez le code affiché sur «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>“%1” is one more display, at the right of the others.</source>
+        <translation>«&#xa0;%1&#xa0;» est un écran de plus, à droite des autres.</translation>
+    </message>
+    <message>
+        <source>“%1” shows the same picture as this display.</source>
+        <translation>«&#xa0;%1&#xa0;» montre la même image que cet écran.</translation>
+    </message>
+    <message>
+        <source>The sound stays on this computer.</source>
+        <translation>Le son reste sur cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>All the sound of this computer is heard there too, calls included.</source>
+        <translation>Tout le son de cet ordinateur s’y entend aussi, appels compris.</translation>
+    </message>
+    <message>
+        <source>All the sound of this computer goes there, calls included.</source>
+        <translation>Tout le son de cet ordinateur y va, appels compris.</translation>
+    </message>
+    <message>
+        <source>This computer cannot prepare the picture for “%1”.</source>
+        <translation>Cet ordinateur ne peut pas préparer l’image pour «&#xa0;%1&#xa0;».</translation>
+    </message>
+    <message>
+        <source>“%1” needs software that is not on this computer: %2.</source>
+        <translation>Pour «&#xa0;%1&#xa0;», il manque des logiciels sur cet ordinateur&#xa0;: %2.</translation>
+    </message>
+    <message>
+        <source>“%1” did not take the picture. Turn it off and on, then try again.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pris l’image. Éteignez-le, rallumez-le, puis réessayez.</translation>
+    </message>
+    <message>
+        <source>If this computer’s firewall is on, open the UDP ports %1 to your local network.</source>
+        <translation>Si le pare-feu de cet ordinateur est activé, ouvrez les ports UDP %1 à votre réseau local.</translation>
+    </message>
+    <message>
+        <source>“%1” does not answer any more. Is it on, and on the same network?</source>
+        <translation>«&#xa0;%1&#xa0;» ne répond plus. Est-il allumé, et sur le même réseau&#xa0;?</translation>
+    </message>
+    <message>
+        <source>“%1” ended the connection.</source>
+        <translation>«&#xa0;%1&#xa0;» a mis fin à la connexion.</translation>
+    </message>
+    <message>
+        <source>Nothing is shown on “%1”: the screen was not shared.</source>
+        <translation>Rien n’est montré sur «&#xa0;%1&#xa0;»&#xa0;: l’écran n’a pas été partagé.</translation>
+    </message>
+    <message>
+        <source>One more display could not be made for “%1”. Mirror may still work.</source>
+        <translation>L’écran de plus n’a pas pu être créé pour «&#xa0;%1&#xa0;». Recopier peut encore fonctionner.</translation>
+    </message>
+    <message>
+        <source>“%1” took too long to answer. Try again.</source>
+        <translation>«&#xa0;%1&#xa0;» a mis trop de temps à répondre. Réessayez.</translation>
+    </message>
+    <message>
+        <source>The program that speaks to the televisions stopped.</source>
+        <translation>Le programme qui parle aux téléviseurs s’est arrêté.</translation>
+    </message>
+    <message>
+        <source>“%1” could not be connected.</source>
+        <translation>«&#xa0;%1&#xa0;» n’a pas pu être connecté.</translation>
+    </message>
+    <message>
+        <source>The network cannot be searched: the service that finds its devices (Avahi) does not answer.</source>
+        <translation>La recherche sur le réseau est impossible&#xa0;: le service qui trouve ses appareils (Avahi) ne répond pas.</translation>
+    </message>
+    <message>
+        <source>Looking for televisions. Turn yours on, on the same network as this computer.</source>
+        <translation>Recherche de téléviseurs. Allumez le vôtre, sur le même réseau que cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>Televisions and receivers</source>
+        <translation>Téléviseurs et récepteurs</translation>
+    </message>
+    <message>
+        <source>What it shows</source>
+        <translation>Ce qu’il montre</translation>
+    </message>
+    <message>
+        <source>Extend</source>
+        <translation>Étendre</translation>
+    </message>
+    <message>
+        <source>Mirror</source>
+        <translation>Recopier</translation>
+    </message>
+    <message>
+        <source>One more display, with its own desktops and windows.</source>
+        <translation>Un écran de plus, avec ses bureaux et ses fenêtres.</translation>
+    </message>
+    <message>
+        <source>The same picture as this display.</source>
+        <translation>La même image que cet écran.</translation>
+    </message>
+    <message>
+        <source>Disconnecting from “%1”…</source>
+        <translation>Déconnexion de «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Connecting to “%1”…</source>
+        <translation>Connexion à «&#xa0;%1&#xa0;»…</translation>
+    </message>
+    <message>
+        <source>Password</source>
+        <translation>Mot de passe</translation>
+    </message>
+    <message>
+        <source>Code</source>
+        <translation>Code</translation>
+    </message>
+    <message>
+        <source>That was not it. Try again.</source>
+        <translation>Ce n’est pas le bon. Réessayez.</translation>
+    </message>
+    <message>
+        <source>Unnamed receiver</source>
+        <translation>Récepteur sans nom</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>Fermer</translation>
+    </message>
+    <message>
+        <source>Disconnect</source>
+        <translation>Déconnecter</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <comment>ends a connection being made</comment>
+        <translation>Arrêter</translation>
+    </message>
+    <message>
+        <source>“%1” needs one more piece of software. Settings installs it.</source>
+        <translation>Il faut un logiciel de plus pour «&#xa0;%1&#xa0;». Réglages l’installe.</translation>
+    </message>
+    <message>
+        <source>ends in %1</source>
+        <comment>the end of a television&apos;s own number</comment>
+        <translation>se termine par %1</translation>
+    </message>
+    <message>
+        <source>Open Settings…</source>
+        <translation>Ouvrir Réglages…</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <translation>Connecter</translation>
+    </message>
+    <message>
+        <source>Connect</source>
+        <comment>gives the code</comment>
+        <translation>Connecter</translation>
+    </message>
+</context>
+<context>
+    <name>WorkGroups</name>
+    <message>
+        <source>Every window is with its group</source>
+        <translation>Chaque fenêtre est avec son groupe</translation>
+    </message>
+    <message>
+        <source>1 window sorted by work group</source>
+        <translation>1 fenêtre triée par groupe de travail</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n windows sorted by work group</source>
+        <translation>
+            <numerusform>%n fenêtre triée par groupe de travail</numerusform>
+            <numerusform>%n fenêtres triées par groupe de travail</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The windows are back</source>
+        <translation>Les fenêtres sont revenues</translation>
+    </message>
+    <message>
+        <source>Development</source>
+        <translation>Développement</translation>
+    </message>
+    <message>
+        <source>Administration</source>
+        <translation>Administration</translation>
+    </message>
+    <message>
+        <source>Communication</source>
+        <translation>Communication</translation>
+    </message>
+    <message>
+        <source>Research</source>
+        <translation>Recherche</translation>
+    </message>
+    <message>
+        <source>Creation</source>
+        <translation>Création</translation>
+    </message>
+    <message>
+        <source>Leisure</source>
+        <translation>Loisirs</translation>
     </message>
 </context>
 <context>
@@ -41042,6 +44110,246 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Settings could not be opened.</source>
         <translation>Les Réglages n’ont pas pu s’ouvrir.</translation>
+    </message>
+</context>
+<context>
+    <name>passwords::Devices</name>
+    <message>
+        <source>The file has another password now: it was changed on another device, or another file took its place.</source>
+        <translation>Le fichier a maintenant un autre mot de passe&#xa0;: il a été changé sur un autre appareil, ou un autre fichier a pris sa place.</translation>
+    </message>
+    <message>
+        <source>The file is not where it was. Its folder may not be there yet; nothing was deleted here.</source>
+        <translation>Le fichier n’est plus où il était. Son dossier n’est peut-être pas encore là&#xa0;; rien n’a été supprimé ici.</translation>
+    </message>
+    <message>
+        <source>The file cannot be read.</source>
+        <translation>Le fichier ne peut pas être lu.</translation>
+    </message>
+    <message>
+        <source>This is not a KeePass file.</source>
+        <translation>Ce n’est pas un fichier KeePass.</translation>
+    </message>
+    <message>
+        <source>This file has an older form of KeePass. Save it as KDBX 4 in the app that made it.</source>
+        <translation>Ce fichier a une forme plus ancienne de KeePass. Enregistrez-le en KDBX 4 dans l’app qui l’a créé.</translation>
+    </message>
+    <message>
+        <source>This file is encrypted in a way that Grassfield cannot read. In the app that made it, choose AES or ChaCha20, with Argon2.</source>
+        <translation>Ce fichier est chiffré d’une façon que Grassfield ne sait pas lire. Dans l’app qui l’a créé, choisissez AES ou ChaCha20, avec Argon2.</translation>
+    </message>
+    <message>
+        <source>Opening this file would take more memory or time than Grassfield allows. In the app that made it, lower the settings of its key.</source>
+        <translation>Ouvrir ce fichier demanderait plus de mémoire ou de temps que Grassfield n’en accorde. Dans l’app qui l’a créé, baissez les réglages de sa clé.</translation>
+    </message>
+    <message>
+        <source>This file is too large.</source>
+        <translation>Ce fichier est trop gros.</translation>
+    </message>
+    <message>
+        <source>The file is damaged, or not whole yet. Nothing was changed in it.</source>
+        <translation>Le fichier est abîmé, ou pas encore entier. Rien n’y a été changé.</translation>
+    </message>
+    <message>
+        <source>This is not the password of the file. A file that also asks for a key file cannot be used here.</source>
+        <translation>Ce n’est pas le mot de passe du fichier. Un fichier qui demande aussi un fichier-clé ne peut pas servir ici.</translation>
+    </message>
+    <message>
+        <source>The file cannot be written. What changed here goes to it as soon as it can.</source>
+        <translation>Le fichier ne peut pas être écrit. Ce qui a changé ici y va dès que possible.</translation>
+    </message>
+    <message>
+        <source>There is no room left on the disk. The file is as it was.</source>
+        <translation>Il n’y a plus de place sur le disque. Le fichier est tel qu’il était.</translation>
+    </message>
+    <message>
+        <source>Something in this file is not known to Grassfield, which only reads it: new passwords come from it, and nothing is written to it.</source>
+        <translation>Grassfield ne connaît pas une partie de ce fichier et ne fait que le lire&#xa0;: les nouveaux mots de passe en viennent, et rien n’y est écrit.</translation>
+    </message>
+    <message>
+        <source>Another program keeps writing the file. Grassfield tries again later.</source>
+        <translation>Un autre programme n’arrête pas d’écrire ce fichier. Grassfield réessaie plus tard.</translation>
+    </message>
+    <message>
+        <source>There is already a file with this name. Use it, or choose another name.</source>
+        <translation>Il y a déjà un fichier de ce nom. Utilisez-le, ou choisissez un autre nom.</translation>
+    </message>
+    <message>
+        <source>The Vault is locked.</source>
+        <translation>Le Coffre est verrouillé.</translation>
+    </message>
+    <message>
+        <source>The Vault could not do that.</source>
+        <translation>Le Coffre n’a pas pu le faire.</translation>
+    </message>
+    <message>
+        <source>Beside the file is a copy that another device left, which could not be brought in: it has another password, takes longer to open than the file, or is damaged.</source>
+        <translation>À côté du fichier se trouve une copie laissée par un autre appareil, qui n’a pas pu être reprise&#xa0;: elle a un autre mot de passe, est plus longue à ouvrir que le fichier, ou est endommagée.</translation>
+    </message>
+    <message>
+        <source>An older version of the file keeps coming back, so what you delete on another device may stay here. Look at the program that carries the file.</source>
+        <translation>Une version plus ancienne du fichier revient sans cesse&#xa0;: ce que vous supprimez sur un autre appareil peut donc rester ici. Regardez du côté du programme qui transporte le fichier.</translation>
+    </message>
+    <message>
+        <source>Opening the file took too long. Its folder may be on a server that does not answer, or the settings of its key are too high.</source>
+        <translation>Le fichier a mis trop de temps à s’ouvrir. Son dossier est peut-être sur un serveur qui ne répond pas, ou les réglages de sa clé sont trop élevés.</translation>
+    </message>
+    <message>
+        <source>This password is easy to guess, and the file goes to other places: choose a longer one.</source>
+        <translation>Ce mot de passe est facile à deviner, et le fichier va ailleurs&#xa0;: choisissez-en un plus long.</translation>
+    </message>
+    <message>
+        <source>The session could not be told to do this by itself: the file is only looked at while this window is open.</source>
+        <translation>La session n’a pas pu être chargée de le faire seule&#xa0;: le fichier n’est regardé que lorsque cette fenêtre est ouverte.</translation>
+    </message>
+</context>
+<context>
+    <name>passwords::Passkeys</name>
+    <message>
+        <source>Passkeys could not be turned on.</source>
+        <translation>Les clés d’accès n’ont pas pu être activées.</translation>
+    </message>
+    <message>
+        <source>Passkeys could not be turned off.</source>
+        <translation>Les clés d’accès n’ont pas pu être désactivées.</translation>
+    </message>
+    <message>
+        <source>Passkey removed.</source>
+        <translation>Clé d’accès supprimée.</translation>
+    </message>
+    <message>
+        <source>The Vault is locked.</source>
+        <translation>Le Coffre est verrouillé.</translation>
+    </message>
+    <message>
+        <source>The passkey could not be removed.</source>
+        <translation>La clé d’accès n’a pas pu être supprimée.</translation>
+    </message>
+</context>
+<context>
+    <name>passwords::PasswordsApp</name>
+    <message>
+        <source>The Vault does not answer.</source>
+        <translation>Le Coffre ne répond pas.</translation>
+    </message>
+    <message>
+        <source>The Vault is locked.</source>
+        <translation>Le Coffre est verrouillé.</translation>
+    </message>
+    <message>
+        <source>The Vault could not do that.</source>
+        <translation>Le Coffre n’a pas pu le faire.</translation>
+    </message>
+    <message>
+        <source>The browser could not be opened.</source>
+        <translation>Le navigateur n’a pas pu être ouvert.</translation>
+    </message>
+    <message>
+        <source>You closed the confirmation. The passwords stay hidden.</source>
+        <translation>Vous avez fermé la confirmation. Les mots de passe restent masqués.</translation>
+    </message>
+    <message>
+        <source>Nothing in this session can ask you to confirm. The passwords stay hidden.</source>
+        <translation>Rien dans cette session ne peut vous demander de confirmer. Les mots de passe restent masqués.</translation>
+    </message>
+    <message>
+        <source>The confirmation is not available on this computer. The passwords stay hidden.</source>
+        <translation>La confirmation n’est pas disponible sur cet ordinateur. Les mots de passe restent masqués.</translation>
+    </message>
+    <message>
+        <source>The confirmation was refused. The passwords stay hidden.</source>
+        <translation>La confirmation a été refusée. Les mots de passe restent masqués.</translation>
+    </message>
+    <message>
+        <source>The lock stopped the import after %1 added and %2 changed. The file is where it was, and still holds your passwords in clear.</source>
+        <translation>Le verrouillage a arrêté l’import après %1 ajoutés et %2 modifiés. Le fichier est où il était, et contient toujours vos mots de passe en clair.</translation>
+    </message>
+    <message>
+        <source>Password copied. It leaves the clipboard in one minute.</source>
+        <translation>Mot de passe copié. Il quitte le presse-papiers dans une minute.</translation>
+    </message>
+    <message>
+        <source>User name copied.</source>
+        <translation>Nom d’utilisateur copié.</translation>
+    </message>
+    <message>
+        <source>This password is no longer in the Vault.</source>
+        <translation>Ce mot de passe n’est plus dans le Coffre.</translation>
+    </message>
+    <message>
+        <source>The user name is too long, or holds a character that cannot be kept.</source>
+        <translation>Le nom d’utilisateur est trop long, ou contient un caractère qui ne peut pas être gardé.</translation>
+    </message>
+    <message>
+        <source>There is already a password for this site and this user name.</source>
+        <translation>Il y a déjà un mot de passe pour ce site et ce nom d’utilisateur.</translation>
+    </message>
+    <message>
+        <source>Type the address of a website, such as example.com.</source>
+        <translation>Saisissez l’adresse d’un site web, par exemple example.com.</translation>
+    </message>
+    <message>
+        <source>The password is too long, or holds a line break.</source>
+        <translation>Le mot de passe est trop long, ou contient un saut de ligne.</translation>
+    </message>
+    <message>
+        <source>You closed the confirmation. Nothing was shown, and nothing was changed.</source>
+        <translation>Vous avez fermé la confirmation. Rien n’a été affiché ni changé.</translation>
+    </message>
+    <message>
+        <source>Grassfield could not confirm that it is you. Nothing was shown, and nothing was changed.</source>
+        <translation>Grassfield n’a pas pu confirmer que c’est vous. Rien n’a été affiché ni changé.</translation>
+    </message>
+    <message>
+        <source>No password is easy to guess or used for several sites.</source>
+        <translation>Aucun mot de passe n’est facile à deviner ni utilisé pour plusieurs sites.</translation>
+    </message>
+    <message>
+        <source>This file could not be read.</source>
+        <translation>Ce fichier n’a pas pu être lu.</translation>
+    </message>
+    <message>
+        <source>This file is too big to be a list of passwords.</source>
+        <translation>Ce fichier est trop gros pour être une liste de mots de passe.</translation>
+    </message>
+    <message>
+        <source>This file has no columns of addresses and passwords. Export a CSV file from the other browser or password manager.</source>
+        <translation>Ce fichier n’a pas de colonnes d’adresses et de mots de passe. Exportez un fichier CSV depuis l’autre navigateur ou gestionnaire de mots de passe.</translation>
+    </message>
+    <message>
+        <source>This is not a CSV file.</source>
+        <translation>Ce n’est pas un fichier CSV.</translation>
+    </message>
+    <message>
+        <source>There is no password in this file.</source>
+        <translation>Il n’y a aucun mot de passe dans ce fichier.</translation>
+    </message>
+    <message>
+        <source>The Vault refused a password: the import stopped after %1 added and %2 changed. The file is where it was.</source>
+        <translation>Le Coffre a refusé un mot de passe&#xa0;: l’importation s’est arrêtée après %1 ajoutés et %2 modifiés. Le fichier est resté à sa place.</translation>
+    </message>
+    <message>
+        <source>The file is in the Trash. Empty the Trash to delete the passwords it holds.</source>
+        <translation>Le fichier est dans la corbeille. Videz-la pour supprimer les mots de passe qu’il contient.</translation>
+    </message>
+    <message>
+        <source>The file could not be moved to Trash. It still holds your passwords in clear.</source>
+        <translation>Le fichier n’a pas pu être mis à la corbeille. Il contient toujours vos mots de passe en clair.</translation>
+    </message>
+    <message>
+        <source>1 password exported. The file holds it in clear: delete it once it has served.</source>
+        <translation>1 mot de passe exporté. Le fichier le contient en clair&#xa0;: supprimez-le dès qu’il a servi.</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n passwords exported. The file holds them in clear: delete it once it has served.</source>
+        <translation>
+            <numerusform>%n mot de passe exporté. Le fichier le contient en clair&#xa0;: supprimez-le dès qu’il a servi.</numerusform>
+            <numerusform>%n mots de passe exportés. Le fichier les contient en clair&#xa0;: supprimez-le dès qu’il a servi.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>The file could not be written.</source>
+        <translation>Le fichier n’a pas pu être écrit.</translation>
     </message>
 </context>
 <context>

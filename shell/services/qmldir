@@ -5,6 +5,7 @@ singleton ScreenReader 1.0 ScreenReader.qml
 singleton Popups 1.0 Popups.qml
 singleton Power 1.0 Power.qml
 singleton OnScreenKeyboard 1.0 OnScreenKeyboard.qml
+singleton WirelessDisplay 1.0 WirelessDisplay.qml
 singleton ReopenApps 1.0 ReopenApps.qml
 singleton DayPhase 1.0 DayPhase.qml
 singleton Ground 1.0 Ground.qml
@@ -56,6 +57,7 @@ singleton Clipboard 1.0 Clipboard.qml
 singleton Touchpad 1.0 Touchpad.qml
 singleton Connect 1.0 Connect.qml
 singleton SessionResume 1.0 SessionResume.qml
+singleton PhoneCamera 1.0 PhoneCamera.qml
 singleton ContinuePage 1.0 ContinuePage.qml
 singleton TilingHover 1.0 TilingHover.qml
 singleton TilingSuggest 1.0 TilingSuggest.qml
@@ -68,8 +70,12 @@ singleton Emoji 1.0 Emoji.qml
 singleton CaptureState 1.0 CaptureState.qml
 singleton AppEnergy 1.0 AppEnergy.qml
 singleton LidChoice 1.0 LidChoice.qml
+singleton Profiles 1.0 Profiles.qml
+singleton WorkGroups 1.0 WorkGroups.qml
 singleton VisualAlert 1.0 VisualAlert.qml
 singleton AgentUsage 1.0 AgentUsage.qml
 AgentUsageRecord 1.0 AgentUsageRecord.qml
 singleton StatsSampler 1.0 StatsSampler.qml
 singleton PointerMarks 1.0 PointerMarks.qml
+singleton Tasks 1.0 Tasks.qml
+singleton Agenda 1.0 Agenda.qml

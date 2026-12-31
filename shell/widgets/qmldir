@@ -10,3 +10,8 @@ WidgetGallery 1.0 WidgetGallery.qml
 singleton SystemSampler 1.0 SystemSampler.qml
 singleton WeatherSampler 1.0 WeatherSampler.qml
 singleton WorldClock 1.0 WorldClock.qml
+WidgetEditor 1.0 WidgetEditor.qml
+TaskEditor 1.0 TaskEditor.qml
+TaskSheet 1.0 TaskSheet.qml
+TaskRow 1.0 TaskRow.qml
+EventRow 1.0 EventRow.qml

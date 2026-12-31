@@ -383,6 +383,8 @@ Scope {
         keeper.entries,
         // The diagnosis (ADR-0094 D-11): it opens beside the results.
         why.entries,
+        // The day in short (ADR-0116): it opens beside the results.
+        brief.entries,
         // The text commands (ADR-0094 D-12), with a model: they open beside the results.
         texts.entries,
         // The same on a text of the screen, that the person draws around.
@@ -493,6 +495,19 @@ Scope {
         onLeft: root.hide()
     }
 
+    readonly property alias dayBrief: brief
+    Brief {
+        id: brief
+        onShown: level => {
+            root.dropQuestion();
+            root.openDetail(level);
+        }
+        onChanged: patch => root.updateDetail(brief.levelId, patch)
+        model: root.localModel.model
+        place: root.localPlace
+        onAsked: text => root.putQuestion({text: text, quick: true}, brief.levelId, text => brief.wording(text), (how, text) => brief.worded(how, text, root.endText(how, text === "", root.localPlace)))
+    }
+
     readonly property alias keptCommands: keeper
     readonly property alias textCommands: texts
     readonly property alias screenText: about
@@ -595,6 +610,8 @@ Scope {
             saying.forget();
         if (why.running && !details.some(l => l.id === why.levelId))
             why.stop();
+        if (brief.day !== "" && !details.some(l => l.id === brief.levelId))
+            brief.forget();
         if (texts.current !== null && !details.some(l => l.id === texts.textId || l.id === texts.answerId))
             texts.forget();
     }
@@ -713,6 +730,13 @@ Scope {
             subtitle: full ? qsTr("The list is full: delete one first.") : qsTr("%1 (%2 sets it)", "what is set; a key: Return").arg(Countdowns.askedText(asked)).arg(keyNames.enter)};
     }
 
+    // "task call Ewa tomorrow" (Tasks.asked): the row Return adds it with.
+    function mkTask(asked: var): var {
+        const more = Tasks.askedText(asked);
+        return {kind: "task", key: "task", title: asked.text, glyph: "checklist", asked: asked, ordered: !Tasks.full,
+            subtitle: Tasks.full ? qsTr("The list is full: finish one first.") : (more !== "" ? more + " " : "") + qsTr("(%1 adds it)", "a key: Return").arg(keyNames.enter)};
+    }
+
     // Under an answer: the typed expression and what Return does with it.
     function copyHint(expression: string): string {
         return expression + " (" + qsTr("%1 copies the result", "a key: Return").arg(keyNames.enter) + ")";
@@ -745,6 +769,7 @@ Scope {
         // Each kind of result only when Settings > Search shows it.
         const calc = showCalculator && q !== "" ? Calc.answer(q, Qt.locale()) : null;
         const countdown = showCommands && q !== "" ? Countdowns.read(q, false) : null;
+        const task = countdown === null && showCommands && q !== "" ? Tasks.asked(q) : null;
         const unit = countdown === null && showConversions && q !== "" ? Units.answer(q, Qt.locale()) : null;
         const lq = Ranking.norm(q);
 
@@ -1215,6 +1240,10 @@ Scope {
             // Read again: what was typed a while ago starts now.
             Countdowns.add(Countdowns.read(query, false) ?? item.asked);
             return;
+        case "task":
+            hide();
+            Tasks.add(item.asked);
+            return;
         case "command":
             // A script command stays open: nothing runs until the runner is connected (X7), and Search says why under the rows.
             // The diagnosis and the text commands answer here.
@@ -1366,6 +1395,16 @@ Scope {
             typedCommand.run([], "row");
         else
             Commands.run(commandRegistry, id, [], "row");
+    }
+
+    // The Feed's card asks for the words of the day (Day.wordsAsked): Search opens on that view.
+    function openDay(): void {
+        if (SessionState.refuses("search"))
+            return;
+        builtins.holdFront();
+        screenName = focusedScreenName();
+        show("");
+        brief.start();
     }
 
     // ---- a command by the keys the person gave it (ADR-0097) -------------------------------------------------------------------------
@@ -1630,7 +1669,7 @@ Scope {
     // Nothing was sent, for it would have gone another way: every open view that says where says the new way.
     function sayPlaceAgain(): void {
         for (const l of details) {
-            if (viewsBy[l.id] !== undefined && l.id !== why.levelId)
+            if (viewsBy[l.id] !== undefined && l.id !== why.levelId && l.id !== brief.levelId)
                 // A text that waits for Send says it beside Send.
                 updateDetail(l.id, l.id === "ask" && l.actions.some(a => a.id === "send") ? {message: unsent()} : {subtitle: l.id === about.textId || l.id === about.answerId ? about.here : localPlace});
         }
@@ -1721,6 +1760,8 @@ Scope {
         }
         if (detail.id === why.levelId)
             why.action(id);
+        else if (detail.id === brief.levelId)
+            brief.action(id);
         else if (detail.id === texts.textId || detail.id === texts.answerId)
             texts.action(id);
         else if (detail.id === about.textId || detail.id === about.answerId)

@@ -4,6 +4,7 @@ import qs.services
 import QtQuick
 import Grassfield.Ui
 import "../../Calendar.js" as CalendarMath
+import "../../../services/AgendaLogic.js" as AgendaLogic
 
 // Calendar widget (UI audit 2026-12-09, 5.3; owner decision Q-35: Grassfield's own composition): today's day as the
 // widgets say a day (the weekday in the accent ink of the Mist, the date as a figure, the month and year under it, as the
@@ -12,7 +13,9 @@ import "../../Calendar.js" as CalendarMath
 // weight (a shape and a weight, never colour alone). Small: the day, and at its foot the strip of this week's seven dates.
 // Medium: the day at the left; right of it the month, the week of today on a row plate (the row role of docs/design-system.md
 // section 6.1), the other weeks bare, days of the neighbouring months not drawn. Large: the month and year over the same
-// month, full width. The first weekday comes from Settings > General > Language & Region (region.firstDayOfWeek, else the
+// month, full width, with the months before and after at its title, and under it what is left of today when an account's agenda is read
+// (docs/specs/agenda.md). A day that holds an event or a task has a dot at its number's shoulder; a click on it opens the day (its events, its
+// tasks, a field to add one). The first weekday comes from Settings > General > Language & Region (region.firstDayOfWeek, else the
 // formats'). Texts go through qsTranslate with this file's context, as the Clock does.
 WidgetBase {
     id: root
@@ -21,11 +24,39 @@ WidgetBase {
     // The formats (region.formats) are Qt.locale() once the Translator applied them; reading the key here re-evaluates the
     // binding when they change.
     readonly property int firstDay: CalendarMath.firstDay(Settings.regionFirstDayOfWeek, Settings.regionFormats !== "auto" ? Qt.locale(Settings.regionFormats).firstDayOfWeek : Qt.locale().firstDayOfWeek)
-    readonly property var weeks: CalendarMath.monthGrid(now.getFullYear(), now.getMonth(), firstDay)
+    readonly property bool acts: !root.preview
+    // The month shown: today's, or one the person went to (large), which goes back to today's when the widget is not in view any more.
+    property int away: 0
+    onActiveChanged: if (!root.active)
+        root.away = 0
+    readonly property string thisMonth: AgendaLogic.monthOf(root.now)
+    readonly property string shownMonth: AgendaLogic.plusMonths(root.thisMonth, root.away)
+    readonly property date shownDate: root.away === 0 ? root.now : new Date(root.shownMonth + "-01T12:00:00")
+    onShownMonthChanged: root.read()
+    Component.onCompleted: root.read()
+    function read(): void {
+        if (root.active && root.acts)
+            Agenda.ask(root.shownMonth);
+    }
+    function dayOf(number: int): string {
+        return root.shownMonth + "-" + String(number).padStart(2, "0");
+    }
+    function openDay(day: string, item: Item): void {
+        const p = item.mapToItem(root, 0, item.height);
+        root.editorRequested("day", day, p.x, p.y);
+    }
+    // What is left of today, for the foot of the tile: as many as it holds.
+    readonly property var rest: Agenda.rest.slice(0, root.isLarge ? Tokens.widgetCalendarEvents : 1)
+
+    opens: root.isSmall
+    opensByKey: true
+    onOpenRequested: root.editorRequested("day", Agenda.today, root.padding, root.padding)
+
+    readonly property var weeks: CalendarMath.monthGrid(shownDate.getFullYear(), shownDate.getMonth(), firstDay)
     readonly property var order: CalendarMath.weekdayOrder(firstDay)
-    readonly property string monthText: Qt.locale().toString(now, "MMMM yyyy")
+    readonly property string monthText: Qt.locale().toString(shownDate, "MMMM yyyy")
     // The row of the month that holds today, and that week's seven cells.
-    readonly property int todayWeek: root.weeks.findIndex(week => week.some(cell => cell.inMonth && cell.day === root.now.getDate()))
+    readonly property int todayWeek: root.away !== 0 ? -1 : root.weeks.findIndex(week => week.some(cell => cell.inMonth && cell.day === root.now.getDate()))
     readonly property var thisWeek: root.todayWeek >= 0 ? root.weeks[root.todayWeek] : []
     // The day's column, left of the month (medium) or the whole tile (small).
     readonly property real dayWidth: root.isMedium ? Math.min(root.width * Tokens.widgetDateColumnRatio, Tokens.widgetCell - root.padding) : root.width - 2 * root.padding
@@ -36,7 +67,7 @@ WidgetBase {
     }
 
     Accessible.role: Accessible.StaticText
-    Accessible.name: qsTranslate("Calendar", "Calendar, %1").arg(Qt.locale().toString(now, Qt.locale().dateFormat(Locale.LongFormat)))
+    Accessible.name: qsTranslate("Calendar", "Calendar, %1").arg(Qt.locale().toString(now, Qt.locale().dateFormat(Locale.LongFormat))) + root.rest.map(e => ", " + Agenda.hoursText(e) + " " + Agenda.titleOf(e)).join("")
 
     // One date of a week: its number, today in the title weight over the horizon line.
     component DayCell: Item {
@@ -46,7 +77,9 @@ WidgetBase {
         // A day of a neighbouring month is drawn in the secondary colour (the week strip) or not at all (the month).
         property bool showOther: false
         property real size: Tokens.typographyCaptionSize
-        readonly property bool today: cell.cellData.inMonth && cell.cellData.day === root.now.getDate()
+        readonly property bool today: root.away === 0 && cell.cellData.inMonth && cell.cellData.day === root.now.getDate()
+        readonly property string day: cell.cellData.inMonth ? root.dayOf(cell.cellData.day) : ""
+        readonly property int things: cell.day === "" || root.preview ? 0 : Agenda.on(cell.day).length + Tasks.on(cell.day).filter(t => t.done === 0).length
 
         WidgetLabel {
             id: number
@@ -69,6 +102,29 @@ WidgetBase {
             height: Tokens.windowActiveLineHeight
             radius: height / 2
             color: Appearance.colors.accentLine
+        }
+
+        // The day holds something: a dot at the number's shoulder, apart from today's line.
+        Rectangle {
+            objectName: "dayDot"
+            visible: cell.things > 0
+            anchors.left: number.right
+            anchors.leftMargin: (number.contentWidth - number.width) / 2 + 1
+            y: number.y
+            width: Tokens.widgetCalendarDotSize
+            height: width
+            radius: height / 2
+            color: cell.today ? Appearance.colors.text : Appearance.colors.textSecondary
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.acts && !root.isSmall && cell.day !== ""
+            visible: enabled
+            Accessible.role: Accessible.Button  // button-ok: a date of the month, which opens the day
+            Accessible.name: enabled ? Qt.locale().toString(new Date(cell.day + "T12:00:00"), Qt.locale().dateFormat(Locale.LongFormat)) + (cell.things === 0 ? "" : ", " + (cell.things === 1 ? qsTranslate("Calendar", "1 thing") : qsTranslate("Calendar", "%1 things").arg(cell.things))) : ""
+            Accessible.onPressAction: root.openDay(cell.day, cell)
+            onClicked: root.openDay(cell.day, cell)
         }
     }
 
@@ -113,6 +169,29 @@ WidgetBase {
         }
     }
 
+    // Medium: the next thing of today, under the day.
+    Column {
+        objectName: "nextEvent"
+        visible: root.isMedium && root.rest.length > 0 && !root.preview
+        x: root.padding
+        y: root.height - root.padding - height
+        width: root.dayWidth
+
+        WidgetLabel {
+            width: parent.width
+            text: root.rest.length > 0 ? Agenda.titleOf(root.rest[0]) : ""
+            size: Tokens.typographyCaptionSize
+        }
+
+        WidgetLabel {
+            width: parent.width
+            text: root.rest.length > 0 ? Agenda.hoursText(root.rest[0]) : ""
+            size: Tokens.typographyCaptionSize
+            font.features: {"tnum": 1}
+            color: Appearance.colors.textSecondary
+        }
+    }
+
     // Small: this week's seven dates along the foot of the tile.
     Row {
         objectName: "weekStrip"
@@ -144,12 +223,34 @@ WidgetBase {
         x: root.isLarge ? root.padding : root.padding + root.dayWidth + root.padding
         y: root.padding
         width: root.width - x - root.padding
-        height: root.height - 2 * root.padding
+        height: root.height - 2 * root.padding - (todayList.visible ? todayList.height + Tokens.spacingSm : 0)
+
+        Row {
+            id: steps
+            visible: root.isLarge
+            anchors.right: parent.right
+            anchors.verticalCenter: title.verticalCenter
+
+            Repeater {
+                model: [{by: -1, nav: "back", name: qsTranslate("Calendar", "Previous month")}, {by: 1, nav: "forward", name: qsTranslate("Calendar", "Next month")}]
+
+                ToolButton {
+                    required property var modelData
+
+                    compact: true
+                    dimsWithWindow: false
+                    enabled: root.acts
+                    navigation: modelData.nav
+                    accessibleName: modelData.name
+                    onClicked: root.away += modelData.by
+                }
+            }
+        }
 
         WidgetLabel {
             id: title
             visible: root.isLarge
-            width: parent.width
+            width: steps.x - Tokens.spacingSm
             text: root.monthText
             size: Tokens.typographyHeadlineSize
             font.weight: Tokens.typographyTitleWeight
@@ -217,6 +318,29 @@ WidgetBase {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    // Large: what is left of today, under the month.
+    Column {
+        id: todayList
+        objectName: "todayList"
+        visible: root.isLarge && root.rest.length > 0 && !root.preview
+        x: root.padding
+        y: root.height - root.padding - height
+        width: root.width - 2 * root.padding
+        spacing: Tokens.spacingXs
+
+        Repeater {
+            model: todayList.visible ? root.rest : []
+
+            EventRow {
+                required property var modelData
+
+                width: todayList.width
+                event: modelData
+                acts: root.acts
             }
         }
     }
