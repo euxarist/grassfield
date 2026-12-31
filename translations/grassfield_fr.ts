@@ -20672,6 +20672,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>José répond d’ailleurs maintenant. Lisez d’où, sous le champ, puis appuyez sur Retour.</translation>
     </message>
     <message>
+        <source>José answers from somewhere else now, so nothing was sent.</source>
+        <translation>José répond d’ailleurs maintenant&#xa0;: rien n’a été envoyé.</translation>
+    </message>
+    <message>
         <source>%1. A model can be wrong.</source>
         <comment>under a whole answer; %1: where the question went, for example On this computer, with llama3.2</comment>
         <translation>%1. Un modèle peut se tromper.</translation>

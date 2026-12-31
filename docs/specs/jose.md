@@ -97,7 +97,7 @@ tool has `jose.voiceWriteMs` to write. No wake word: it would need a microphone 
 - **New since the last time**, it stands beside the question with its first words and their number. Backspace in the empty field, or its button, takes it off.
 - **The same as the last time**, it is offered ("Use the Selected Text"), because it may have nothing to do with the question.
 - A text a password manager marks is not read, and the panel says so. **Over a password manager nothing is read at all**: what is selected there with the mouse carries no mark. They are those of
-  `shell/services/protected-classes.txt`, as for the clipboard's history; when that list cannot be read, no selection is. A password selected there, then José opened over another app, is not seen for what it is.
+  `shell/services/protected-classes.txt`, as for the clipboard's history; when that list cannot be read, no selection is. With a menu or a panel open, the app is the one that was in front before it. A password selected there, then José opened over another app, is not seen for what it is.
 - A text longer than what a model is given (`TextCommands.MAX_TEXT`) is not read either, and the panel says so.
 - Beside a text, Ask comes first and Return asks: a sentence such as "make it shorter" is about the text, not about the windows. Show Actions stays the second button.
 - A service gets it only after the panel showed it whole, with Send (Q-179).

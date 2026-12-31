@@ -127,4 +127,6 @@ check test "$(alone /nonexistent off nobody '--no;phone')" = "$none"
 desc="9 a phone that says its conversations one after the other is read until no more come"
 rm -f "$tmp/alone".*
 check test "$(alone /nonexistent pixel | python3 -I -c 'import json, sys; d = json.load(sys.stdin); print(len(d["messages"]), sum(len(m["lines"]) for m in d["messages"]), d["late"])')" = "2 4 False"
+desc="10 one that stops answering keeps what it said, and is said to be late"
+check test "$(alone /nonexistent gone | python3 -I -c 'import json, sys; d = json.load(sys.stdin); print([x["text"] for m in d["messages"] for x in m["lines"]], d["late"])')" = "['Before it went'] True"
 exit $fail

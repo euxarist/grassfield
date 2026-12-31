@@ -196,7 +196,8 @@ ShellRoot {
             Jose.press();
             when("the microphone", () => Jose.voice.phase === "listening", () => {
                 Jose.release();
-                when("the wait to end", () => Jose.voice.phase === "", () => after(300, passwords));
+                // Then it returns after all: told once more.
+                when("the wait to end", () => Jose.voice.phase === "", () => after(1500, passwords));
             });
         });
     }
@@ -208,7 +209,15 @@ ShellRoot {
             Jose.readSelected("org.keepassxc.KeePassXC", false);
             after(400, () => {
                 check("nothing is read there, and it is said: " + Jose.note, Jose.open && Jose.given === null && Jose.offered === null && Jose.note === "This app holds passwords: the text selected in it is not read.");
-                finish();
+                // Over a menu no window is active: the app is known a moment later, and the text is left there.
+                Popups.close();
+                Jose.note = "";
+                Jose.readSelected("", false);
+                Jose.frontAppId = "org.keepassxc.KeePassXC";
+                when("what was read to come", () => Jose.note !== "", () => {
+                    check("nor when it is known late: " + Jose.note, Jose.given === null && Jose.offered === null && Jose.note.startsWith("This app holds passwords"));
+                    finish();
+                });
             });
         });
     }

@@ -117,6 +117,7 @@ Singleton {
             send: qsTr("Send"),
             sendTo: qsTr("Send to %1", "%1: a company's name"),
             moved: qsTr("José answers from somewhere else now. Read where, under the field, then press Return."),
+            movedAway: qsTr("José answers from somewhere else now, so nothing was sent."),
             wrong: qsTr("%1. A model can be wrong.", "under a whole answer; %1: where the question went, for example On this computer, with llama3.2"),
             notCopied: qsTr("The text could not be copied"),
             onlyCopied: qsTr("Copied, not pasted: this terminal would run its lines at once."),
@@ -201,27 +202,34 @@ Singleton {
         if (root.open)
             return;
         // Before the panel takes the keyboard: some apps drop their selection with it.
-        root.readSelected(Compositor.focusedAppId, false);
+        root.readSelected(root.appBehind(), false);
     }
 
     // Ask José… in the menu of an app (ADR-0113 D-7): about what is selected there, or about the file it shows. The panel opens; nothing is asked and nothing is answered to the app.
     function askSelected(): void {
         if (!SessionState.refuses("jose selected"))
-            root.readSelected(Compositor.focusedAppId, true);
+            root.readSelected(root.appBehind(), true);
     }
 
-    // The password managers, read as the session starts; null when they are not known.
+    // The app a selection is taken over: the one in front, or, while a menu or a panel of the shell has the keyboard and no window is active, the one that was.
+    function appBehind(): string {
+        const behind = FocusReturn.anyOpen() ? FocusReturn.previous : null;
+        return behind !== null ? Compositor.toplevelByAddress(Minimized.normalizeAddress(behind.address))?.appId ?? "" : Compositor.focusedAppId;
+    }
+
+    // The password managers, read as the session starts; null when they are not known: then no selection is read.
     readonly property var passwordApps: Clipboard.protectedClasses
+    readonly property bool overPasswords: ClipboardLogic.isProtectedClass(root.frontAppId, root.passwordApps)
 
     // Not over a password manager: what is selected there with the mouse carries no mark (as for the clipboard's history, ClipboardLogic.js).
     function readSelected(appId: string, asked: bool): void {
         root.frontAppId = appId;
-        const holdsPasswords = ClipboardLogic.isProtectedClass(root.frontAppId, root.passwordApps);
-        if (!holdsPasswords)
+        const reads = !root.overPasswords;
+        if (reads)
             selected.read(asked);
         root.show();
-        if (holdsPasswords && root.open)
-            root.note = root.words.holdsPasswords;
+        if (!reads && root.open)
+            root.note = root.passwordApps !== null ? root.words.holdsPasswords : asked ? root.words.nothing : "";
     }
 
     function askAbout(path: string): void {
@@ -316,6 +324,11 @@ Singleton {
         onCame: (text, isNew) => {
             if (!root.open)
                 return;
+            // The window behind is known for sure once the panel is open (`opened`).
+            if (root.overPasswords) {
+                root.note = root.words.holdsPasswords;
+                return;
+            }
             const given = {kind: Logic.kindOf(root.frontAppId), text: text, name: root.words.selected, words: Logic.words(text), start: Logic.start(text)};
             if (selected.asked || isNew && root.given === null)
                 root.given = given;
@@ -475,7 +488,7 @@ Singleton {
         acting.forget();
         root.past = Logic.shown(root.past, root.last);
         root.last = e;
-        if (root.note === root.words.moved)
+        if (root.note === root.words.moved || root.note === root.words.movedAway)
             root.note = "";
         root.since = Date.now();
         root.copied = false;
@@ -528,6 +541,8 @@ Singleton {
             actions.push({id: "again", text: root.words.again});
         const told = service !== null ? Models.serviceEndText(why, text === "", service.service) : Models.endText(why, text === "", Models.localPlace);
         root.patch({text: text, state: whole || why === "stopped" ? "done" : "failed", message: told !== "" ? told : root.words.wrong.arg(root.last.place), actions: actions, command: command,
+            // The new way, when the message above names it.
+            told: why === "moved" ? root.at : "",
             quotesTitle: cited.title, quotes: cited.quotes});
         // The screen reader says the answer already. As it came: with the marks of its code, which is not said.
         if (whole && root.readsAloud)
@@ -637,14 +652,15 @@ Singleton {
         }
         if (root.tooSoon(root.since) || SessionState.refuses(root.kind))
             return;
-        if ((id === "again" || id === "ask") && e.given === null && root.to !== "" && e.to !== root.to) {
-            // It was asked of this computer, or of another company: one press does not send it to this one. The question is in the field again, over where it goes now.
-            if (root.draft === "") {
+        if ((id === "again" || id === "ask") && e.given === null && root.at !== e.at && root.at !== e.told) {
+            // It was asked of another place than this one (Models.destination): one press does not send it here. The question is in the field again, over where it goes now.
+            const free = root.draft === "";
+            if (free) {
                 root.draft = e.asked;
                 root.toAsk = id === "ask" || !e.act ? e.asked : "";
             }
             root.placeSince = Date.now();
-            root.note = root.words.moved;
+            root.note = free ? root.words.moved : root.words.movedAway;
         } else if (e.act) {
             // Tried again: in the place of the one that failed.
             if (id === "again")
@@ -670,8 +686,7 @@ Singleton {
         root.put();
     }
 
-    // The same question, to the same place, or another way to the model of this computer (`run` keeps it from another company). A text that was given is read again first when that
-    // is another place, a company included.
+    // The same question, to the same place or to the one its message named (`run`). A text that was given is read again first when that is another place.
     function again(): void {
         const e = root.last;
         if (!Models.takes(e.kind, root.to))

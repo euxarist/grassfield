@@ -23,7 +23,7 @@ processes), `Models.qml` (which service is there, the words of an end), `Asking.
 - **Never**: a picture, the menus, the diagnosis, a message, a notification or a memo. The text commands of Search and its file rows go to a model of this computer or nowhere.
 - **Actions (Say)**: a service can choose among them (Q-183), though neither was measured (`docs/specs/say.md` section 3). It gets the closed list and the sentence; Grassfield checks the answer and the person runs it.
 - **The answer** comes as it is written (Claude Code) or whole (Codex, which gives nothing before the end), with Stop, then Copy, Paste and Try Again, as in section 3.8. Under a whole answer: "A model can be wrong.". Try Again goes to the same service.
-  When José answers from another company by then, or from one instead of this computer, one press sends nothing: the question is back in the field, over where it goes now. A text the person gave is shown whole again, with Send.
+  When José answers from another place by then (another company, one instead of this computer, another program that holds Ollama's port) and the answer did not say so, one press sends nothing: the question is back in the field, over where it goes now. A text the person gave is shown whole again, with Send.
 - **A refusal is said, and nothing goes elsewhere**: signed out, set up for another server, a version that cannot be limited, the account refused,
   its limit reached, no network, three minutes passed. The service's own words are not shown.
 - **Installed with mise or asdf only**, a service keeps its row in Settings, without a switch, with why and what to do: its maker's installer or a package.

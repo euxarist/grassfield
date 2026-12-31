@@ -2400,6 +2400,8 @@ Scope {
         if (Apps.hiddenReady)
             rebuildApps();
         prepare.running = true;
+        // The store of the commands is there before Search, and stays after it.
+        root.commandStore.look();
     }
 
     SearchPanel {

@@ -1,6 +1,6 @@
 #!/bin/sh
 # A stand-in for the dictation tool (tests/shell/jose_key.sh): says what it was asked, in the order it ended. It takes a moment to start, as Superwhisper does.
-[ "$1" != start ] || [ ! -e "$GF_CLIP/stuck" ] || exec sleep 5
+[ "$1" != start ] || [ ! -e "$GF_CLIP/stuck" ] || exec sleep 1
 [ "$1" = start ] && sleep 0.3
 echo "$1" >>"$GF_CLIP/dictation"
 [ ! -e "$GF_CLIP/broken" ] || exit 1

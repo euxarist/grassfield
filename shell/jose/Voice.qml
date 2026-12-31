@@ -131,15 +131,13 @@ Scope {
         onTriggered: root.stop()
     }
 
-    // Nothing was heard, or the tool does not say. One whose start never returned is told to stop all the same.
+    // Nothing was heard, or the tool does not say. One whose start has not returned is told to stop all the same, and once more if it returns (`next`).
     Timer {
         id: written
         interval: root.writeMs
         onTriggered: {
-            if (root.next === "stop") {
-                root.next = "";
+            if (root.next === "stop")
                 Quickshell.execDetached(root.order("stop"));
-            }
             if (root.phase === "writing")
                 root.phase = "";
         }

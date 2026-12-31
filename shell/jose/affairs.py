@@ -110,7 +110,7 @@ def names(people):
 
 def ends(phone, threads, until):
     """The end of each of these conversations, and whether some did not come in time. A phone sends them little by little after it is asked: all are asked, then read again."""
-    said, still, waiting = {}, {}, list(threads)
+    said, still, waiting, failed = {}, {}, list(threads), False
     with ThreadPoolExecutor(4) as pool:
         while waiting:
             answers = list(pool.map(lambda t: ask("Conversation", "sxi", phone, t, MAX_LINES), waiting))
@@ -118,6 +118,7 @@ def ends(phone, threads, until):
             for thread, answer in zip(waiting, answers):
                 lines = answer.get("messages") if answer else None
                 if not isinstance(lines, list):
+                    failed = failed or answer is None
                     continue
                 before = said.get(thread)
                 still[thread] = still.get(thread, 0) + 1 if before is not None and len(before) == len(lines) else 0
@@ -130,7 +131,7 @@ def ends(phone, threads, until):
                 return said, True
             if waiting:
                 time.sleep(STEP)
-    return said, False
+    return said, failed
 
 
 def newest(phone, until):
@@ -139,6 +140,9 @@ def newest(phone, until):
     before, still = [], 0
     while True:
         said = ask("Conversations", "s", phone)
+        # It did not answer this time: what it said before stands.
+        if said is None and before:
+            return before[:MAX_THREADS], True
         state = said.get("state") if said else "off"
         if state not in ("waiting", "ready"):
             return [], False

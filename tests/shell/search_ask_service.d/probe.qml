@@ -218,7 +218,7 @@ ShellRoot {
         check("nor by a second Return", root.last.state === "failed" && Jose.draft === "limit me");
         Jose.last = Object.assign({}, Jose.last, {act: true, actions: [{id: "ask", text: "Ask"}]});
         press("ask");
-        check("nor does a sentence that is asked after all", root.last.state === "failed" && Jose.draft === "limit me");
+        check("nor does a sentence that is asked after all", root.last.state === "failed" && Jose.draft === "limit me" && Jose.note === "José answers from somewhere else now, so nothing was sent.");
         Jose.clear();
         search.show("");
         search.setQuery("dark mode and show my downloads");

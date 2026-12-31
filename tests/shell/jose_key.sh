@@ -79,12 +79,12 @@ check seen "$tmp/clip/asked" reads <<'PY'
 import sys
 types, text = "--primary --list-types", "--primary --no-newline --type text/plain;charset=utf-8"
 asked = open(sys.argv[1], encoding="utf-8").read().splitlines()
-# Two openings over a text, one over a password, and the others over nothing.
-if asked[:7] != [types, text, types, types, text, types, types] or set(asked[7:]) != {types}:
+# Two openings over a text, one over a password, the others over nothing, and the last over an app that is known a moment later.
+if asked[:7] != [types, text, types, types, text, types, types] or set(asked[7:-3]) != {types} or asked[-3:] != [types, text, types]:
     sys.exit("asked: %r" % asked)
 PY
-desc="4 the microphone opens for a long press alone, once Dictation is on, and every opening is closed, in order, even when the tool never said that it had started"
-check bash -c '[[ $(tr "\n" " " <"$1/dictation") == "start stop start stop start stop stop " && ! -e $1/early ]]' - "$tmp/clip"
+desc="4 the microphone opens for a long press alone, once Dictation is on, and every opening is closed, in order, even when the tool is slow to say that it has started"
+check bash -c '[[ $(tr "\n" " " <"$1/dictation") == "start stop start stop start stop stop stop " && ! -e $1/early ]]' - "$tmp/clip"
 [[ -s $tmp/clip/dictation ]] && tr '\n' ' ' <"$tmp/clip/dictation" && echo
 desc="5 the proxy and any other place saw nothing"
 check bash -c '[[ -s $1 ]] && ! grep -qE "\"at\": \"(proxy|elsewhere)\"" "$1"' - "$tmp/seen"
