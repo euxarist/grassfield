@@ -3,6 +3,7 @@
 
 #include "fakevault.h"
 #include "otppicture.h"
+#include "recognition.h"
 
 #include <QElapsedTimer>
 #include <QImage>
