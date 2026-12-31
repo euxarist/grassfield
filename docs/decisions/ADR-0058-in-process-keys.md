@@ -39,7 +39,7 @@ bindings.lua and fails when a binding sends a request the list lacks or the list
 
 D-3 The lock key alone stays a process: `qs ipc` to the security process and, when it does not answer, Grassfield's stand-in
 (`omarchy-shell lock lock`). It must lock with the UI process dead or restarting, and an event delivered to no listener would be
-a silent "no lock" (fail closed). One fork per lock request costs nothing. Since ADR-0121 (decision 11) Log Out
+a silent "no lock" (fail closed). One fork per lock request costs nothing. Since ADR-0124 (decision 11) Log Out
 (Super+Shift+Q) is the second such key, for the same reason: a way out of the session when no process of the shell answers.
 
 D-4 Gestures (Overview: 3 fingers up / down; Apps: 4-finger pinch in / out) use Hyprland's Lua gesture callbacks (`action =

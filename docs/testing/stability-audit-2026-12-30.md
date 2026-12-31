@@ -44,7 +44,7 @@ happened by itself in the session: every crash in this document was provoked.
 
 ## What was corrected
 
-The findings below are written as they were found. This section says what became of each, in the tree that follows the audit (ADR-0121 for the
+The findings below are written as they were found. This section says what became of each, in the tree that follows the audit (ADR-0124 for the
 decisions that cross modules). "Fixed" means a change with a test that fails without it, unless the row says otherwise; what the bench has
 shown since is in "The bench, replayed".
 
