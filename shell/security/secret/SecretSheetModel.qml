@@ -78,7 +78,7 @@ QtObject {
     // a KIO request's (the bridge's requester) and the vault's: "Vault" is Grassfield's word, so the vault's sheet says it is
     // the session's own password store, a line an app never gets (an app's name is always quoted as "the app “…”", so even an
     // app named after that sentence cannot write the vault's line); a pairing step's device address; "" otherwise.
-    readonly property string requesterDetail: network ? qsTr("Asked by this computer’s network service.") : server ? serverRequesterOf(role, requesterName) : pairing ? qsTr("Device address: %1").arg(deviceAddress) : role === "keyring" ? qsTr("Asked by your Vault, the password store of this session.") : ""
+    readonly property string requesterDetail: network ? qsTr("Asked by this computer’s network service.") : server ? serverRequesterOf(role, titleName(requesterName)) : pairing ? qsTr("Device address: %1").arg(deviceAddress) : role === "keyring" ? qsTr("Asked by your Vault, the password store of this session.") : ""
     // The program behind that sentence, an identifier for the sheet's Details ({key, label, value}): NetworkManager, KIO's worker,
     // gnome-keyring (the program the bridge resolved, /usr/bin/gnome-keyring-daemon: the name the vault's own text uses below);
     // none for an app, an unidentified program (its path is in the sheet itself) or a device.
@@ -124,7 +124,7 @@ QtObject {
     // The server of a KIO request, whole: a host name only (never free text, decision 9-42), "" for any other request.
     readonly property string serverLine: server ? serverName : ""
     // The line that introduces the caller's text (spec SC3b): whose text it is.
-    readonly property string callerIntro: server ? qsTr("The server describes this login as follows. It is not verified:") : callerIntroOf(role, requesterName)
+    readonly property string callerIntro: server ? qsTr("The server describes this login as follows. It is not verified:") : callerIntroOf(role, titleName(requesterName))
     // The caller's own text: its title, message and description (plain lines, capped by the bridge and again here); for a
     // KIO request, its realm only.
     readonly property string callerTitle: server ? Prompter.flatten(request.login.realm, Prompter.CAPS.realm) : request ? Prompter.flatten(request.texts.title, Prompter.CAPS.title) : ""
@@ -361,7 +361,7 @@ QtObject {
         return network && canSubmit && Prompter.networkLengthOk(networkSecurity, passwordLength);
     }
 
-    // An outside name inside the title: at most two lines' worth of the sheet, as drawn (a count of characters bounds nothing:
+    // An outside name inside the title, and in the lines under it that say who asks: at most two lines' worth of the sheet, as drawn (a count of characters bounds nothing:
     // one sign can be as wide as ten letters), so the words after it, what is asked, stay in sight and the buttons on the screen. Its own
     // quotation marks become apostrophes: it cannot seem to end sooner.
     readonly property real titleNameWidth: 2 * (Tokens.panelAlertWidth - 2 * Tokens.panelAlertTextInset)

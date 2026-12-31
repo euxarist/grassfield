@@ -53,10 +53,11 @@ FocusScope {
     // Rendered line caps of an unidentified program's path and of the caller's text (elided past them; assistive technologies
     // read the whole block). The sheet's own title has none: it is never cut (SecretSheetModel.titleName bounds the name in it).
     readonly property int pathLines: 2
-    readonly property int callerTitleLines: 2
-    readonly property int messageLines: 3
-    // Two on a small screen, or with large text: the sheet then fits, its buttons with it.
-    readonly property int descriptionLines: root.room > 0 && root.room < root.fullLines * Tokens.typographyBodyLineHeight ? 2 : 6
+    // Fewer on a small screen, or with large text: the sheet then fits, its title and its buttons with it.
+    readonly property bool small: root.room > 0 && root.room < root.fullLines * Tokens.typographyBodyLineHeight
+    readonly property int callerTitleLines: root.small ? 1 : 2
+    readonly property int messageLines: root.small ? 2 : 3
+    readonly property int descriptionLines: root.small ? 2 : 6
     readonly property int fullLines: 40
     // The height of the screen (SecretAgent).
     property real room: 0

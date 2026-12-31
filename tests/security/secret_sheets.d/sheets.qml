@@ -1037,6 +1037,10 @@ Item {
                 const bottom = ok.mapToItem(rig, 0, ok.height).y;
                 verify(bottom <= rig.height, scale + ": the buttons end at " + bottom + " of " + rig.height);
                 verify(ok.mapToItem(rig, 0, 0).y > 0, "and are there");
+                // And the title, on the smallest screen (1366 x 768 at 125 %: 614 high, 14 more than here): the line that says whose text
+                // follows holds no more of a name than the title does.
+                const top = title.mapToItem(rig, 0, 0).y + Math.floor(768 / 1.25) - rig.height;
+                verify(top >= 0, scale + ": the title begins at " + top);
                 rig.secret.model.cancel();
                 tryVerify(() => !rig.secret.model.active, 4000);
             }
