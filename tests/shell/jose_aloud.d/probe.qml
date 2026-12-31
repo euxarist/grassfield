@@ -122,6 +122,8 @@ ShellRoot {
             check("its first button stops it: " + buttons(), buttons() === "quiet copy" && Jose.last.actions[0].text === "Stop Reading");
             when("its end", () => !Jose.speaking, () => {
                 check("the button went with it", buttons() === "copy" && Jose.note === "");
+                panel.enter();
+                check("a Return that was for it does not press the one that takes its place", Jose.copiedBy === "" && !Jose.copied);
                 ask("aloud, stopped");
                 when("the voice again", () => Jose.speaking, () => after(150, stopped));
             });

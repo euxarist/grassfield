@@ -54,7 +54,26 @@ ShellRoot {
             root.check("and leads to Settings", root.named("joseSettings", null).visible && !root.named("joseAsk", null).visible);
             root.check("the field cannot be typed in", !root.named("joseField", null).enabled);
         }},
+        {name: "choose", set: () => {
+            Models.claude.enabled = true;
+            Models.claude.state = "ready";
+            Jose.draft = "What is a lake?";
+        }, look: () => {
+            root.check("a service alone does not answer before it is chosen: " + root.visibleText("joseWhere"), !Jose.able && root.visibleText("joseWhere") === "No model of this computer answers now. Nothing goes to a service until you choose it above.");
+            root.check("it can be, and a question can be typed", root.named("joseWho", null).visible && root.named("joseField", null).enabled && !root.named("joseAsk", null).visible && root.visibleText("joseNobody") === "");
+            Jose.placeSince = 0;
+            Jose.submit();
+            root.check("a Return sends nothing", Jose.last === null && Jose.draft === "What is a lake?");
+        }},
+        {name: "chosen", set: () => {
+            Jose.choose("claude");
+        }, look: () => {
+            root.check("chosen, it answers: " + root.visibleText("joseWhere"), Jose.able && root.visibleText("joseWhere") === "Sent to Anthropic, with Claude" && root.named("joseAsk", null).visible);
+        }},
         {name: "empty", set: () => {
+            Models.claude.enabled = false;
+            Jose.wanted = "";
+            Jose.draft = "";
             Models.local.found = {state: "present", models: ["llama3.2:3b"], readers: [], sizes: {"llama3.2:3b": 2000000000}};
         }, look: () => {
             root.check("one model: its name, and no choice", root.visibleText("joseName") === "llama3.2:3b" && !root.named("joseWho", null).visible);
@@ -76,6 +95,16 @@ ShellRoot {
             root.check("the choice changes what is said under the field: " + root.visibleText("joseWhere"), root.visibleText("joseWhere") === "Sent to Anthropic, with Claude");
             Jose.submit();
             root.check("a Return as the place changes sends nothing", Jose.last === null);
+            Models.claude.state = "signed-out";
+            root.check("the one that was chosen is gone: this computer, and it is said", Jose.to === "" && root.visibleText("joseWhere") === "On this computer, with llama3.2:3b");
+            Models.claude.state = "ready";
+            root.check("it does not come back by itself", Jose.to === "");
+            const found = Models.local.found;
+            Models.local.found = {state: "absent", models: [], readers: [], sizes: {}};
+            Jose.placeSince = 0;
+            Jose.submit();
+            root.check("nor does it take the place of the model of this computer when that one stops: " + root.visibleText("joseWhere"), Jose.last === null && !Jose.able && root.visibleText("joseWhere").startsWith("No model of this computer"));
+            Models.local.found = found;
         }},
         {name: "waiting", set: () => {
             Jose.choose("");

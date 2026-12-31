@@ -1486,13 +1486,14 @@ void PreviewApp::showInFiles(int index)
 
 bool PreviewApp::joseReads(int index) const
 {
-    return grassfield::apps::joseReads(actionPath(index));
+    // By its name alone: the menus ask at every file, and nothing of the disk is waited for (stability audit, ST-A09).
+    return grassfield::apps::joseReads(pathAt(index));
 }
 
-void PreviewApp::askJose(int index, const QString &selected) const
+void PreviewApp::askJose(int index, const QString &selected)
 {
     if (selected.isEmpty())
-        grassfield::apps::askJoseAbout(actionPath(index));
+        grassfield::apps::askJoseAbout(actionPath(index, QStringLiteral("open")));
     else
         grassfield::apps::askJoseOf(selected);
 }

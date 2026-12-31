@@ -48,8 +48,7 @@ Singleton {
     readonly property bool reading: root.ofFile && root.given.file === null
     // The passages of the file that go with what is typed (Passages.choose), null without a file that is read.
     readonly property var chosen: {
-        // (a selected text that takes the place of a file: ofFile may still be the file's while this is read again)
-        const file = root.ofFile ? root.given.file ?? null : null;
+        const file = root.given?.file ?? null;
         const typed = Details.cleanText(root.draft).trim();
         return file === null ? null : typed === "" && (root.ofAffairs || file.length > Texts.MAX_TEXT) ? {passages: [], how: root.ofAffairs ? "ownFirst" : "someFirst", more: false} : Passages.choose(file, typed, root.turn);
     }
@@ -79,13 +78,19 @@ Singleton {
 
     // ---- where a question goes ---------------------------------------------------------------------------------------------------------
 
-    // The person's choice in the panel, kept for the session: a service's name, "" for the model of this computer.
+    // Who answers, for the session: a service the person pressed, here or in Search, else "", the model of this computer. A service never answers without that press: when the model of this
+    // computer is gone, nobody does until the person chooses.
     property string wanted: ""
     readonly property string subject: root.given !== null ? root.given.kind : "typed"
     // The destinations this very text can go to (Models.destinations): a text that must stay here offers no service.
     readonly property var choices: Models.destinations(root.subject)
-    readonly property bool able: root.choices.length > 0
-    readonly property string to: root.choices.some(c => c.id === root.wanted) ? root.wanted : root.able ? root.choices[0].id : ""
+    readonly property string to: root.choices.some(c => c.id === root.wanted) ? root.wanted : ""
+    readonly property bool able: root.choices.some(c => c.id === root.to)
+    // Only services could answer, and the person pressed none of them.
+    readonly property bool unchosen: !root.able && root.choices.length > 0 && !Models.local.looking
+    // Once the model of this computer answered in the place of the service that was chosen, that service does not come back by itself either.
+    onChoicesChanged: if (root.wanted !== "" && root.choices.some(c => c.id === "") && !root.choices.some(c => c.id === root.wanted))
+        root.wanted = ""
     readonly property string place: root.choices.find(c => c.id === root.to)?.place ?? ""
     readonly property string at: ModelsJs.destination(root.to, Models.local.by)
     // The earlier questions that would go with the next one.
@@ -93,7 +98,7 @@ Singleton {
     // Since when the panel says `place`: a text does not go to a place that has just been written there.
     property double placeSince: 0
     onPlaceChanged: root.placeSince = Date.now()
-    // Since when the last exchange shows what a button would send or run.
+    // Since when the last exchange shows its first button, the one Return presses: a Return that was on its way when it came is not for it.
     property double since: 0
 
     function choose(id: string): void {
@@ -193,9 +198,12 @@ Singleton {
             if (early(root.given))
                 root.given = null;
             root.offered = null;
+            selected.seenKind = "secret";
             root.note = root.words.holdsPasswords;
             return;
         }
+        if (root.open && root.frontAppId !== "" && (early(root.given) || early(root.offered)))
+            selected.seenKind = Logic.kindOf(root.frontAppId);
         const known = t => early(t) && root.frontAppId !== "" ? Object.assign({}, t, {from: root.frontAppId, kind: Logic.kindOf(root.frontAppId)}) : t;
         if (root.open && early(root.given))
             root.given = known(root.given);
@@ -216,8 +224,9 @@ Singleton {
     // A tap opens the panel, at once, or folds it when it was open. Held, it opens the microphone of the dictation tool; let go, it closes it.
     property bool wasOpen: false
 
+    // Nothing is read, neither a selection nor a file, while the screen is locked or a password sheet is open: here, askSelected and askAbout.
     function press(): void {
-        if (SessionState.refuses("jose key"))
+        if (SessionState.refuses("jose key") || SessionState.refusesUnderSheet("jose key"))
             return;
         root.wasOpen = root.open;
         holding.restart();
@@ -229,7 +238,7 @@ Singleton {
 
     // Ask José… in the menu of an app (ADR-0123 D-7): about what is selected there, or about the file it shows. The panel opens; nothing is asked and nothing is answered to the app.
     function askSelected(): void {
-        if (!SessionState.refuses("jose selected"))
+        if (!SessionState.refuses("jose selected") && !SessionState.refusesUnderSheet("jose selected"))
             root.readSelected(root.appBehind(), true);
     }
 
@@ -256,7 +265,7 @@ Singleton {
 
     function askAbout(path: string): void {
         const file = Logic.path(path);
-        if (file === "" || SessionState.refuses("jose about"))
+        if (file === "" || SessionState.refuses("jose about") || SessionState.refusesUnderSheet("jose about"))
             return;
         root.frontAppId = Compositor.focusedAppId;
         root.show();
@@ -343,15 +352,17 @@ Singleton {
 
     Selected {
         id: selected
-        onCame: (text, isNew) => {
+        onCame: (text, isNew, was) => {
+            // The window behind is known for sure once the panel is open (`opened`). A text that was the person's own, or a password, when it was seen before is still that over any other window.
+            const is = root.overPasswords ? "secret" : was !== "given" ? was : Logic.kindOf(root.frontAppId);
+            selected.seenKind = is;
             if (!root.open)
                 return;
-            // The window behind is known for sure once the panel is open (`opened`).
-            if (root.overPasswords) {
-                root.note = root.words.holdsPasswords;
+            if (is === "secret") {
+                root.note = root.overPasswords ? root.words.holdsPasswords : root.words.secret;
                 return;
             }
-            const given = {kind: Logic.kindOf(root.frontAppId), from: root.frontAppId, text: text, name: root.words.selected, words: Logic.words(text), start: Logic.start(text)};
+            const given = {kind: is, from: was === "own" ? "?" : root.frontAppId, text: text, name: root.words.selected, words: Logic.words(text), start: Logic.start(text)};
             if (selected.asked || isNew && root.given === null)
                 root.given = given;
             else if (root.given === null || root.given.text !== text)
@@ -421,7 +432,8 @@ Singleton {
         root.given = null;
         root.draft = text;
         root.toAsk = act ? "" : text;
-        root.wanted = to;
+        // Its row was the press on that service.
+        root.wanted = root.choices.some(c => c.id === to) ? to : "";
         root.placeSince = Date.now();
         if (root.waiting || root.to !== to || Models.local.by !== by || (to !== "" || by !== "") && !whole)
             return;
@@ -519,9 +531,9 @@ Singleton {
     function patch(p: var): void {
         if (root.last === null)
             return;
-        const state = root.last.state;
+        const state = root.last.state, first = root.last.actions[0]?.id;
         root.last = Object.assign({}, root.last, p);
-        if (root.last.state !== state)
+        if (root.last.state !== state || root.last.actions[0]?.id !== first)
             root.since = Date.now();
         // The answer is there, or it failed: folded, the menu bar says so.
         if (state === "waiting" && root.last.state !== "waiting")
@@ -548,8 +560,8 @@ Singleton {
         // In a terminal, what would run there by itself is not pasted: only one line, and Return stays the person's.
         const pastes = t => Clipboard.pasteReady && (!root.last.terminal || Logic.oneLine(t));
         const command = root.last.terminal && why === "done" ? Logic.command(answer, text) : "";
+        // Never first: Return presses the first one, and what it pastes in a terminal is one Return away from running.
         if (command !== "" && command !== text) {
-            // Copy comes first, so it is the one of Return: pasted by a Return, a second one would run a command that may not have been read.
             actions.push({id: "copyCommand", text: root.words.copyCommand});
             if (pastes(command))
                 actions.push({id: "pasteCommand", text: root.words.pasteCommand});
@@ -581,8 +593,6 @@ Singleton {
     // The first button of the answer while it is said.
     onSpeakingChanged: {
         const others = (root.last?.actions ?? []).filter(a => a.id !== "quiet");
-        // The first button is another one now, under a finger that may be on its way.
-        root.since = Date.now();
         root.patch({actions: root.speaking ? [{id: "quiet", text: root.words.quiet}].concat(others) : others});
     }
 
@@ -665,8 +675,7 @@ Singleton {
             root.quiet();
             return;
         }
-        // What leaves for another window waits for the answer to have been there a moment, as what runs does: the Return meant for something else pastes nothing.
-        if ((id === "paste" || id === "pasteCommand") && root.tooSoon(root.since))
+        if (root.tooSoon(root.since) || SessionState.refuses(root.kind))
             return;
         if (id === "copy" || id === "paste") {
             root.copiedBy = "copy";
@@ -678,8 +687,6 @@ Singleton {
             root.copy(e.command, id === "pasteCommand");
             return;
         }
-        if (root.tooSoon(root.since) || SessionState.refuses(root.kind))
-            return;
         if ((id === "again" || id === "ask") && e.given === null && root.at !== e.at && root.at !== e.told) {
             // It was asked of another place than this one (Models.destination): one press does not send it here. The question is in the field again, over where it goes now.
             const free = root.draft === "";
@@ -751,9 +758,8 @@ Singleton {
     function copy(text: string, paste: bool): void {
         if (text === "" || copier.running)
             return;
-        copier.paste = paste && (!root.terminal || Logic.oneLine(text));
-        if (paste && !copier.paste)
-            root.patch({message: /[\n\t]/.test(text) ? root.words.onlyCopied : root.words.hiddenSigns});
+        copier.target = paste ? Clipboard.pasteTarget : "";
+        copier.refusal = Logic.oneLine(text) ? "" : /[\n\t]/.test(text) ? root.words.onlyCopied : root.words.hiddenSigns;
         copier.pending = text;
         copier.command = Apps.helperScoped(["wl-copy", "--type", "text/plain;charset=utf-8"], "Grassfield Jose copy");
         copier.stdinEnabled = true;
@@ -764,7 +770,10 @@ Singleton {
         id: copier
 
         property string pending: ""
-        property bool paste: false
+        // The window Paste was pressed over, "" for Copy.
+        property string target: ""
+        // Why a terminal does not get it, "" when it does.
+        property string refusal: ""
 
         onStarted: {
             write(pending);
@@ -779,10 +788,15 @@ Singleton {
             }
             root.copied = true;
             copiedTimer.restart();
-            if (paste && root.open) {
-                Popups.close();
-                Clipboard.pasteCopiedText();
+            // The panel can be open over another window by now, or that one be known for a terminal a moment after the press.
+            if (target === "" || !root.open || Clipboard.pasteTarget !== target)
+                return;
+            if (root.terminal && refusal !== "") {
+                root.patch({message: refusal});
+                return;
             }
+            Popups.close();
+            Clipboard.pasteCopiedText();
         }
     }
 

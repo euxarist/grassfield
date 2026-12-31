@@ -274,7 +274,8 @@ expect("SessionState.refusesUnderSheet() refuses while a sheet is open",
        re.search(r"if\s*\(!sheetOpen\)\s*return false;[\s\S]*return true;", code(function(read("shell/services/SessionState.qml"), "refusesUnderSheet") or "")) is not None)
 for path, opens, surface, lines in (("shell/search/Search.qml", "show", "search", 1), ("shell/apps/AppsController.qml", "show", "apps", 1), ("shell/overview/Overview.qml", "show", "overview", 1),
                                     ("shell/notifications/Notifications.qml", "toggleCenter", "notification center", 5), ("shell/dock/Dock.qml", "enterKeyboardMode", "dock keyboard", 1),
-                                    ("shell/plateaus/Plateaus.qml", "enterKeyboardMode", "plateaus keyboard", 1)):
+                                    ("shell/plateaus/Plateaus.qml", "enterKeyboardMode", "plateaus keyboard", 1),
+                                    ("shell/jose/Jose.qml", "press", "jose key", 1), ("shell/jose/Jose.qml", "askSelected", "jose selected", 1), ("shell/jose/Jose.qml", "askAbout", "jose about", 2)):
     first_decision(path, opens, f'SessionState.refusesUnderSheet("{surface}")', lines=lines)
 # The Layout Strip of a drag (TL40): the plugin asks for it, none comes over the lock and one in view goes.
 first_decision("shell/layouts/LayoutStripHost.qml", "show", R, lines=1)
@@ -362,7 +363,8 @@ closes("shell/dock/Dock.qml", r"target:\s*SessionState.*?onLockedChanged.*?Sessi
 closes("shell/switcher/Switcher.qml", r"onLockedChanged:.*?if\s*\(locked\)\s*cancel\(\)", "ends when the session locks")
 closes("shell/desktop/IconsView.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?root\.closeMenu\(\"outside\"\).*?root\.closeAbout\(\"outside\"\)", "closes its menu and card when the session locks")
 closes("shell/desktop/DesktopWidgets.qml", r"target:\s*SessionState.*?onLockedChanged.*?SessionState\.locked.*?scope\.closeMenu\(\)", "closes the widget menu when the session locks")
-closes("shell/jose/Voice.qml", r"target:\s*SessionState.*?onLockedChanged.*?if\s*\(SessionState\.locked\)\s*root\.stop\(\)", "closes the microphone when the session locks")
+closes("shell/jose/Voice.qml", r"target:\s*SessionState.*?onLockedChanged.*?if\s*\(SessionState\.locked\)\s*root\.cancel\(\)", "closes the microphone when the session locks, and has nothing written")
+closes("shell/jose/Voice.qml", r"target:\s*SessionState.*?onSheetOpenChanged.*?if\s*\(SessionState\.sheetOpen\)\s*root\.cancel\(\)", "closes the microphone when a password sheet opens, and has nothing written in it")
 closes("shell/services/Emoji.qml", r"target:\s*SessionState.*?onLockedChanged.*?root\.placing\s*=\s*false;.*?root\.cancelInsert\(\"locked\"\)", "stops placing the panel and drops a waiting insertion when the session locks")
 closes("shell/capture/Capture.qml", r"onLockedChanged:\s*\{\s*if\s*\(locked\)\s*hide\(\);\s*\}", "closes the toolbar when the session locks")
 closes("shell/capture/CaptureFrozen.qml", r"onLockedChanged:\s*\{\s*if\s*\(locked\)\s*close\(\);\s*\}", "closes the frozen screen when the session locks")
@@ -985,7 +987,11 @@ for case_ in 'shell/dock/Dock.qml#SessionState.refuses("dock keyboard")#false' \
   'shell/overlay/ExitCover.qml#SessionState.refuses("exit cover")#false' \
   'shell/services/Emoji.qml#SessionState.refuses("emoji")#false' \
   'shell/jose/Jose.qml#SessionState.refuses("jose key")#false' \
-  'shell/jose/Voice.qml#            if (SessionState.locked)\n                root.stop();#            root.stop();' \
+  'shell/jose/Jose.qml#SessionState.refusesUnderSheet("jose key")#false' \
+  'shell/jose/Jose.qml#SessionState.refusesUnderSheet("jose selected")#false' \
+  'shell/jose/Jose.qml#SessionState.refusesUnderSheet("jose about")#false' \
+  'shell/jose/Voice.qml#            if (SessionState.locked)\n                root.cancel();#            root.cancel();' \
+  'shell/jose/Voice.qml#            if (SessionState.sheetOpen)\n                root.cancel();#            root.cancel();' \
   'shell/services/Emoji.qml#        if (SessionState.locked)\n            return;\n        root.cancelInsert#        root.cancelInsert' \
   'shell/desktop/DesktopWidgets.qml#SessionState.refuses("widget menu")#false' \
   'shell/desktop/IconsView.qml#root.closeMenu("outside");#root.closeAbout("outside");' \

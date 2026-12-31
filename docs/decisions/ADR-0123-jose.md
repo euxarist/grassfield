@@ -37,6 +37,8 @@ What may go where is one table in `Models.js`, read by that one place and tested
 
 "Only through Ollama itself": when another program holds Ollama's port (`LocalModel.by`: ssh, a container), the text may leave this computer. The person's own affairs then go nowhere.
 
+A service answers only once the person pressed it in the session. The model of this computer is never replaced by one: when it stops, the panel says so and waits for a choice.
+
 No API key is kept by Grassfield (Q-186).
 
 ### D-3. A question that follows another
@@ -57,6 +59,7 @@ nothing runs before the list is shown (Q-81).
   field, and **nothing is sent before Return**.
 - Grassfield starts and stops a tool the person installed and hears nothing itself. Without a tool, holding does nothing more than a tap. No wake word: it would need a microphone always open.
 - `omarchy-dictation start|stop` when Omarchy names a tool, else `voxtype record start|stop`. Never in a dev session.
+- When the panel goes before the words are there, the tool is told to drop them, where it can (Voxtype, Hex).
 
 ### D-6. The selected text
 - Read when José opens by the key, once, never while the panel is closed. A text that a password manager marks is not read.

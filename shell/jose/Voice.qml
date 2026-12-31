@@ -80,7 +80,7 @@ Scope {
         return root.standIn !== "" ? [root.standIn, what] : ["sh", Quickshell.shellPath("jose/voice.sh"), what];
     }
 
-    // One at a time, in order: a stop asked while the tool starts waits for it.
+    // One at a time, in order: a stop or a cancel asked while the tool starts waits for it.
     property string next: ""
     function tell(what: string): void {
         if (tool.running) {
@@ -122,7 +122,7 @@ Scope {
                 root.why = exitCode === 127 ? "none" : "failed";
                 // Some tools answer with a failure after they opened the microphone.
                 if (exitCode !== 127)
-                    root.tell("stop");
+                    root.tell(next === "cancel" ? next : "stop");
                 return;
             }
             if (next !== "")
@@ -167,6 +167,12 @@ Scope {
         function onLockedChanged(): void {
             // (the words would be typed in the field of the password)
             if (SessionState.locked)
+                root.cancel();
+        }
+
+        // (and so would they in the sheet's)
+        function onSheetOpenChanged(): void {
+            if (SessionState.sheetOpen)
                 root.cancel();
         }
     }
