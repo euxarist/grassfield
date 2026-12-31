@@ -39,5 +39,6 @@ if [[ -n $nested ]]; then
 else
   dev_stop "$dev/nested.pid" "nested Hyprland" || status=1
 fi
-rm -f "$dev/nested.instance" "$dev/nested.wayland"
+# A compositor that still runs keeps the records that name it: nestctl finds it, and the next nested-down too.
+[[ -e $dev/nested.pid ]] || rm -f "$dev/nested.instance" "$dev/nested.wayland"
 exit "$status"
