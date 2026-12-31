@@ -50,10 +50,15 @@ namespace gf::menubridge::screensaver {
     // missed beats (shell/platform/MenuBridge.js limits.screensaverStaleMs), so a hung bridge cannot hold the idle lock off.
     inline constexpr int  kHeartbeatMs  = 20000;
     // While cookies are held, the time in their file is written again this often; a bridge that comes back more than
-    // kRestoreMaxGapSec after that time (one beat, systemd's longest wait before a restart, 30 s, and room) takes none back. A bridge
-    // ended by its watchdog was silent for longer: it takes none back either.
+    // kRestoreMaxGapSec after that time takes none back: an UnInhibit sent meanwhile reached nobody. The limit holds one beat and the
+    // first restarts of the unit (1 s, then longer and longer), and stays under the shortest silence of a bridge that its watchdog
+    // ends: killed kWatchdogSec after its last sign of life, itself at most a third of that older than the file's time.
     inline constexpr int    kStoreBeatMs      = 20000;
-    inline constexpr qint64 kRestoreMaxGapSec = 60;
+    inline constexpr qint64 kWatchdogSec      = 60; // WatchdogSec= of the unit
+    inline constexpr qint64 kRestoreMaxGapSec = 35;
+    // A cookie taken back is let go after this long, unless its holder gave it back before: the UnInhibit may have been sent while no
+    // bridge ran, and nothing would ever say so. The length of a film; the idle lock is on again after it.
+    inline constexpr int    kRestoredForMs    = 2 * 60 * 60 * 1000;
 
     // Cookies by sender. Every change of active() is reported by the caller.
     class Book {
@@ -93,11 +98,14 @@ namespace gf::menubridge::screensaver {
         // Takes back a cookie given before a restart; false, and nothing changes, for cookie 0, a number in use, a sender without a
         // unique name, or past the caps of inhibit().
         bool         restore(const Saved& saved);
+        // Releases every cookie taken back that is still held; how many they were (kRestoredForMs).
+        int          letRestoredGo();
 
       private:
         struct Entry {
             QString sender;
             QString application;
+            bool    restored = false;
         };
         QHash<quint32, Entry> m_entries;
         QHash<QString, int>   m_perSender;
@@ -166,6 +174,9 @@ namespace gf::menubridge::screensaver {
       private:
         static constexpr int kConfirmTimeoutMs = 2000;
 
+        // Lets go of the cookies taken back that are still held (kRestoredForMs).
+        void letRestoredGo();
+
         void save();
         void report();
         // Asks the bus whether `sender` still owns its unique name (after its watch was added); drops it when not.
@@ -183,6 +194,7 @@ namespace gf::menubridge::screensaver {
         QHash<QString, QList<Book::Saved>> m_pending; // read back, by sender, until the bus says that the sender is still there
         QTimer                             m_storeBeat;
         bool                               m_storeFailed = false;
+        QTimer                             m_restoredFor; // until the cookies taken back are let go
     };
 
 } // namespace gf::menubridge::screensaver

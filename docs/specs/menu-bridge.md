@@ -251,10 +251,13 @@ top-level menus (Left/Right).
       forgotten them, and the screen locked in the middle of a film). They are kept in `<socket>.screensaver` (the runtime
       folder; 0600, written whole and renamed) with the bus's id and a time written again every 20 s while one is held. A bridge
       that starts reads the file and takes a cookie back only on the same bus (a unique name is never given twice by one
-      bus), from a time at most 60 s old (`kRestoreMaxGapSec`: an `UnInhibit` sent while no bridge ran was answered by nobody,
+      bus), from a time at most 35 s old (`kRestoreMaxGapSec`: an `UnInhibit` sent while no bridge ran was answered by nobody,
       so past that everything is dropped and idle locking is on), and once the bus says that its holder is still there (the
       same watch and `NameHasOwner` as for a new holder). A file that does not hold in every line is ignored whole. A bridge
-      ended by its watchdog was silent for longer than that: it takes none back;
+      ended by its watchdog takes none back: it is killed 60 s after its last sign of life, given every 20 s, so the time in the
+      file is more than 40 s old by then. A cookie taken back is let go two hours later unless its holder gave it back before
+      (`kRestoredForMs`): the `UnInhibit` may have been one of those that nobody heard, and the idle lock must not stay off for as
+      long as the application runs (security read of 2026-12-31);
     - the other methods of the interface (`Lock`, `SetActive`, `GetActive`, `GetActiveTime`, `GetSessionIdleTime`,
       `SimulateUserActivity`, `Throttle`, `UnThrottle`) answer `NotSupported`, a wrong signature `InvalidArgs`, a member the
       interface does not have `UnknownMethod`; Properties and other interfaces are answered as on

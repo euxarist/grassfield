@@ -156,8 +156,30 @@ TEST(ScreenSaverStore, NothingIsTakenBackOnAnotherBusOrAfterTooLong) {
     EXPECT_TRUE(restorable(stored, QString(), 1001).isEmpty());
     // A time ahead of now is not this boot's.
     EXPECT_TRUE(restorable(stored, bus, 999).isEmpty());
-    // One beat of the file's time and systemd's longest wait before a restart fit in the limit.
-    EXPECT_GE(kRestoreMaxGapSec * 1000, kStoreBeatMs + 30 * 1000);
+    // One beat of the file's time and the first restarts of the unit fit in the limit.
+    EXPECT_GE(kRestoreMaxGapSec * 1000, kStoreBeatMs + 10 * 1000);
+    // A bridge that hung and was ended by its watchdog takes none back: what was sent to it meanwhile was read by nobody. It is killed
+    // kWatchdogSec after its last sign of life, which it gives every third of that (apps/watchdog.h), so the file's time, written by
+    // the same thread, is older than this when it comes back.
+    EXPECT_LT(kRestoreMaxGapSec, kWatchdogSec - kWatchdogSec / 3);
+}
+
+TEST(ScreenSaverStore, ACookieTakenBackIsNotHeldForEver) {
+    // Its holder may have given it back while no bridge ran: nobody heard it, and nothing says so afterwards.
+    Book book;
+    ASSERT_TRUE(book.restore({7, kA, QStringLiteral("VLC")}));
+    ASSERT_TRUE(book.restore({8, kA, QStringLiteral("VLC")}));
+    ASSERT_TRUE(book.restore({9, kB, QStringLiteral("mpv")}));
+    const quint32 since = inhibit(book, kB, QStringLiteral("mpv"));
+    EXPECT_TRUE(book.uninhibit(kA, 8)) << "given back since";
+    EXPECT_EQ(book.letRestoredGo(), 2);
+    EXPECT_EQ(book.saved(), (QList<Book::Saved>{{since, kB, QStringLiteral("mpv")}})) << "one that was asked for since then stays";
+    EXPECT_FALSE(book.holds(kA));
+    EXPECT_TRUE(book.uninhibit(kB, since));
+    EXPECT_FALSE(book.active());
+    EXPECT_EQ(book.letRestoredGo(), 0);
+    // A film's length at least: the cookies were taken back so that its end is not a lock screen.
+    EXPECT_GE(kRestoredForMs, 90 * 60 * 1000);
 }
 
 TEST(ScreenSaverStore, AFileThatDoesNotHoldIsRefusedWhole) {

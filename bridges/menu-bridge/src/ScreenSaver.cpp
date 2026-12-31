@@ -126,9 +126,20 @@ namespace gf::menubridge::screensaver {
         if (saved.cookie == 0 || m_entries.contains(saved.cookie) || !isUniqueName(saved.sender) || held >= kMaxPerSender ||
             (held == 0 && static_cast<int>(m_perSender.size()) >= kMaxSenders))
             return false;
-        m_entries.insert(saved.cookie, Entry{saved.sender, cleanName(saved.application)});
+        m_entries.insert(saved.cookie, Entry{saved.sender, cleanName(saved.application), true});
         m_perSender[saved.sender] = held + 1;
         return true;
+    }
+
+    int Book::letRestoredGo() {
+        QList<QPair<QString, quint32>> back;
+        for (auto it = m_entries.cbegin(); it != m_entries.cend(); ++it) {
+            if (it->restored)
+                back.append({it->sender, it.key()});
+        }
+        for (const auto& [sender, cookie] : std::as_const(back))
+            uninhibit(sender, cookie);
+        return static_cast<int>(back.size());
     }
 
     QByteArray cookiesFile(const QString& busId, qint64 aliveSec, const QList<Book::Saved>& entries) {
@@ -230,6 +241,10 @@ namespace gf::menubridge::screensaver {
         m_storeBeat.setInterval(kStoreBeatMs);
         m_storeBeat.setTimerType(Qt::VeryCoarseTimer);
         QObject::connect(&m_storeBeat, &QTimer::timeout, this, [this] { save(); });
+        m_restoredFor.setInterval(kRestoredForMs);
+        m_restoredFor.setTimerType(Qt::VeryCoarseTimer);
+        m_restoredFor.setSingleShot(true);
+        QObject::connect(&m_restoredFor, &QTimer::timeout, this, [this] { letRestoredGo(); });
     }
 
     void ScreenSaverObject::setStore(const QString& path, std::function<qint64()> clockSec) {
@@ -371,11 +386,22 @@ namespace gf::menubridge::screensaver {
                 int taken = 0;
                 for (const Book::Saved& one : back)
                     taken += m_book.restore(one) ? 1 : 0;
+                if (taken > 0 && !m_restoredFor.isActive())
+                    m_restoredFor.start();
                 log(QStringLiteral("%1 idle inhibitor(s) of %2 taken back after a restart of the bridge").arg(taken).arg(sender));
                 save();
                 report();
             }
         });
+    }
+
+    void ScreenSaverObject::letRestoredGo() {
+        const int let = m_book.letRestoredGo();
+        if (let == 0)
+            return;
+        log(QStringLiteral("%1 idle inhibitor(s) taken back after a restart are let go: their holders said nothing since").arg(let));
+        save();
+        report();
     }
 
     void ScreenSaverObject::dropSender(const QString& sender) {
