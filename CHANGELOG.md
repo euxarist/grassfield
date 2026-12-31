@@ -29,7 +29,7 @@ several windows quits (Q-188). With them, the corrections of the stability audit
 - **What the apps keep in the Vault is the same at the next login**, also when the Vault has no password, as Omarchy makes it: the passkeys, the passwords of Agenda and the keys of Backups are written in a form that it reads back.
   A passkey made with rc21 could keep such a Vault from opening: sign in once after the update, restart the computer, and it opens with all that it held. Passwords says when such a Vault would change a password (one with `\`, or a
   space first), and leaves it out; so do the passwords of shares and those that come from KWallet, which stay where they were. It does not look yet at one that a browser saves there, nor at one that comes from the file shared
-  with your other devices: with one of these signs, it is wrong here after the next login, and the file keeps the right one. A Vault with a password changes none.
+  with your other devices: with one of these signs, it is wrong here after the next login; the file has the right one until that login is changed here. A Vault with a password changes none.
 - **Passwords** closes in good order while another program works for it. Viewer and Capture Text ask the reader of QR codes for the text alone.
 - **Quitting an app that has several windows asks first**: how many will close, and their names, from Super+Q, the app's menu, the Dock's and the switcher. Return quits, Esc cancels, and a window
   alone closes at once (Q-188, R-7.8, by euxarist).
