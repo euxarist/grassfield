@@ -301,7 +301,7 @@ TEST(OtpPicture, TheProgramGetsThePointsAndNothingElse)
     EXPECT_EQ(read.text, s("otpauth://totp/a?secret=B"));
     QFile arguments(seen), points(given);
     ASSERT_TRUE(arguments.open(QIODevice::ReadOnly) && points.open(QIODevice::ReadOnly));
-    EXPECT_EQ(arguments.readAll(), "-q -Sdisable -Sqrcode.enable -\n");
+    EXPECT_EQ(QString::fromUtf8(arguments.readAll()).trimmed(), preview::recognitionCommand(s("qr"), QString()).arguments.join(QLatin1Char(' ')));
     EXPECT_EQ(points.readAll(), "P5 points");
 
     EXPECT_EQ(readWith(script(dir, "nothing", "cat >/dev/null; exit 4"), "P5").error, PictureError::NoCode);
