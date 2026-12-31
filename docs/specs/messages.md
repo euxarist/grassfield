@@ -45,7 +45,7 @@ Edit. A screen reader hears a conversation as its people, its time and “unread
   `SetPermission`, `SetTexts`; signals `Changed`, `MessagesChanged`), the messages on their way.
 - `qml/Composer.qml`: the field, `Grassfield.Ui`'s `TextArea` (`docs/specs/ui.md`), and its button.
 - `src/rowmodel`: the two lists, updated row by row.
-- `src/messagesinstance.h`: one window per user, `org.grassfield.Messages`.
+- `src/messagesinstance.h`: one window per user, `org.grassfield.Messages`. A running Messages that says nothing for 2 s is not waited for (stability audit ST-A03, `apps/secondstart.h`): when it was started less than 20 s ago it is still starting and the launch leaves, its request queued; otherwise the launch shows a notification, "Messages is not answering" with how to stop it (Stop an App), and ends with status 1. It never opens a second window.
 - The settings a window follows are read by Screenshot's reader (`apps/screenshot/src/appearance.h`).
 
 ## Security

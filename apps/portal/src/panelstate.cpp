@@ -109,8 +109,14 @@ bool PanelState::remember(const QString &appId, Entry entry, qint64 now)
         qWarning("grassfield-portal: cannot create the state directory; the panels' memory is not kept");
         return false;
     }
+    // All of it, or the file as it was (stability audit ST-F10): a part that a full disk took is not an error for Qt (its count
+    // is short, not negative), and commit() would put the cut file in place of the whole one: every application's folder lost.
+    const QByteArray bytes = QJsonDocument(root).toJson(QJsonDocument::Compact);
     QSaveFile out(m_file);
-    if (!out.open(QIODevice::WriteOnly) || out.write(QJsonDocument(root).toJson(QJsonDocument::Compact)) < 0 || !out.commit()) {
+    const bool opened = out.open(QIODevice::WriteOnly);
+    if (opened && out.write(bytes) != bytes.size())
+        out.cancelWriting();
+    if (!opened || !out.commit()) {
         qWarning("grassfield-portal: cannot write the panels' memory");
         return false;
     }

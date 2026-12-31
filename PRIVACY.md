@@ -65,7 +65,7 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **What you say to José**: never on the disk. The conversation stays in memory until you start a new one or your session ends.
 - **The text you selected**: read when you open José with his key, and at no other time, so that you can ask about it. It stays in memory, and José
   shows it before anything is asked. A text that a password manager marks as secret is not read, and nothing is read while a password manager
-  that Grassfield knows is in front.
+  that Grassfield knows is in front. If one was in front since he last read a selection, the next text he finds may come from it: he does not take it by himself, and it goes only to a model of this computer.
 - **Ask José… in Files, Viewer, Terminal and Memos**: gives him the file or the text you selected. With nothing selected, he gets the whole memo in Memos, what the last command said in
   Terminal, and the file that is open in Viewer. His panel says what he got, and nothing leaves before you ask. A file is read on this computer; its name and its place are given to no model.
   A text he gets while Memos or Messages is in front goes only to a model of this computer, and that stays true when he sees the same text again over another app. **What he cannot know**: where
@@ -79,8 +79,8 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
   the conversation, in memory, until you choose New Conversation or your session ends, even once you turned the switch off.
 - **An answer read aloud**: off at first. The voice is one of this computer, and nothing of the answer leaves it for that.
 - **Your voice**: Grassfield does not hear it. While you hold José's key, the dictation tool you chose listens and writes. Where that tool sends
-  what it hears is written in its own rules. When José's panel closes before the words are there, or you press Escape as they are written, that tool is told to drop them. Voxtype and
-  Hex can; another one may still write them where the keyboard is by then.
+  what it hears is written in its own rules. When José's panel closes before the words are there, or you press Escape as they are written, that tool is told to drop them. Voxtype (its
+  recent versions) and Hex can, Hex while you still hold the key; another one may still write them where the keyboard is by then.
 - **Notifications**: the last 200, for seven days at most, with their text. The text of notifications that come from your phone is never
   written: only the app, the phone's name and the time. Settings > Notifications sets a day, or nothing at all.
 - **Clipboard history**: off at first. When you turn it on it stays in memory, unless you choose to keep it on the disk. What you pin is always
@@ -128,6 +128,9 @@ Nothing in this list is sent to Grassfield. These files belong to your user acco
 - **Diagnostic report**: written only when you ask, in Downloads. Names, addresses and secrets are removed from it as far as a program can
   find them: read it before you share it.
 - **What you made for Search**: your own commands, links and text replacements, with the names you gave them, until you delete them.
+- **Small copies of the pictures on the screen**: the session draws app icons, album covers and the previews of your files from small
+  copies it makes itself (256 pixels at most), so that no app can make it read a file of its choosing. They are in your cache folder
+  (`~/.cache/grassfield`), 128 MiB at most, and are deleted each time the session starts.
 
 ## Your choices
 

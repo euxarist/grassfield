@@ -15,6 +15,9 @@
 
 // The loop detector's flag, in $XDG_RUNTIME_DIR/grassfield (packaging/bin/grassfield-shell-failed).
 var MARKER = "shell-safe-mode";
+// Left beside the flag by Try Again (`grassfield-shell-failed --try-again`), for the session: a safe mode that shows after it
+// is one that Try Again and Log Out lead back to (ST-L05). Tested as a file that exists, never read.
+var AGAIN = "shell-safe-mode-again";
 // The loop detector's failure ledger beside it (one line per failure of the last 10 minutes), rewritten at every failure.
 var LEDGER = "shell-failures";
 // When the security process looks at the shell's unit (one look is one short process, SafeMode.qml `probe`). It does not poll
@@ -41,11 +44,13 @@ var ACTION_GUARD_MS = 340000;
 var TOKEN = /^[a-z][a-z-]{0,31}$/;
 
 // One look (SafeMode.qml `probe`): a line "marker=0" or "marker=1", then systemctl's "ActiveState=", "SubState=" and
-// "Result=" lines, in any order. {ok, marker, active, sub, result}; ok is false unless every line was there once, well
+// "Result=" lines, in any order. {ok, marker, again, active, sub, result}; ok is false unless every line was there once, well
 // formed. An answer that cannot be read counts for nothing (`next`): it never shows the notice on a guess, and never hides
 // one already up (a systemctl slowed past its bound by a loaded machine must not make the alert blink).
+// A line "again=0" or "again=1" may come with them (the stability audit of 2026-12-30, ST-L05): whether AGAIN exists, the
+// file Try Again leaves. Without the line: false.
 function parseLook(text) {
-    const out = {ok: false, marker: false, active: "", sub: "", result: ""};
+    const out = {ok: false, marker: false, again: false, active: "", sub: "", result: ""};
     if (typeof text !== "string" || text.length > 4096)
         return out;
     const seen = {};
@@ -66,6 +71,10 @@ function parseLook(text) {
             if (value !== "0" && value !== "1")
                 return out;
             out.marker = value === "1";
+        } else if (key === "again") {
+            if (value !== "0" && value !== "1")
+                return out;
+            out.again = value === "1";
         } else if (key === "ActiveState" || key === "SubState" || key === "Result") {
             if (!TOKEN.test(value))
                 return out;
@@ -130,13 +139,25 @@ function canAct(isShown, busy, armed) {
 
 // What an action that did not finish says (SafeModeCard): Try Again, any failure; Log Out, apps still open (exit 3 of
 // grassfield-session-end: the windows did not all close, or the list could not be read) or the session not ended (anything
-// else: the logout's own failure, its bound, a process that could not start). "" for a success.
+// else: the logout's own failure, its bound, a process that could not start); the other session at the next login, any
+// failure. "" for a success.
 function failureOf(action, code) {
     if (code === 0)
         return "";
     if (action === "logOut")
         return code === 3 ? "logOutOpen" : "logOut";
+    if (action === "other")
+        return "other";
     return "tryAgain";
+}
+
+// Whether the notice also offers the other session at the next login (ST-L05: safe mode was a dead end when the cause
+// stayed, Try Again and Log Out both leading back to it): this look found Try Again's file. A look that cannot be read
+// leaves the offer as it was; anything but exactly true is no offer.
+function offerOther(before, look) {
+    if (!look || look.ok !== true)
+        return before === true;
+    return look.again === true;
 }
 
 // The delay before the next look: LOOK_WATCH_MS while a stop is seen, the notice is up or a change of the loop detector's
@@ -146,7 +167,9 @@ function lookInterval(count, isShown, burst) {
 }
 
 // The look a dev session fakes (SafeMode.qml `safemode devSet`): the security process of a dev session never asks systemd
-// (it would read the owner's own unit) and never reads the owner's flag.
-function devLook(on) {
-    return on === true ? "marker=1\nActiveState=inactive\nSubState=dead\nResult=success\n" : "marker=0\nActiveState=active\nSubState=running\nResult=success\n";
+// (it would read the owner's own unit) and never reads the owner's flag. `again`: a dev Try Again was pressed before (the
+// real one leaves AGAIN).
+function devLook(on, again) {
+    const tried = again === true ? "again=1\n" : "";
+    return tried + (on === true ? "marker=1\nActiveState=inactive\nSubState=dead\nResult=success\n" : "marker=0\nActiveState=active\nSubState=running\nResult=success\n");
 }

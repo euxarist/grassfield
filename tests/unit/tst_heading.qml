@@ -2,10 +2,9 @@ import QtQuick
 import QtTest
 import Grassfield.Ui
 
-// Fraunces headings (cahier des charges R-5.3.2, R-5.3.4, R-5.3.5; docs/design-system.md section 5; ADR-0069): the font ships in
-// Grassfield.Ui and loads in any process, a Heading takes the size of its role from the tokens, follows Text Size and never
-// density, sets the axes of the tokens with the optical size following the size, reads as a heading, and ends a text too long
-// with an ellipsis.
+// Headings (cahier des charges R-5.3.2, R-5.3.5; docs/design-system.md section 5; ADR-0121): a Heading takes the size of its role from
+// the tokens, follows Text Size and never density, is set in Grassfield Sans at the heading weight with the optical size following the
+// size, reads as a heading, and ends a text too long with an ellipsis.
 TestCase {
     id: testCase
     name: "Heading"
@@ -26,12 +25,6 @@ TestCase {
         Appearance.density = "comfort";
     }
 
-    function test_theFontShipsWithTheModuleAndLoads() {
-        tryCompare(HeadingFont, "ready", true, 5000);
-        compare(HeadingFont.family, Tokens.typographyHeadingFamily);
-        compare(HeadingFont.family, "Fraunces");
-    }
-
     function test_rolesTakeTheirSizeAndFollowTextSize() {
         const h = createTemporaryObject(headingComponent, testCase);
         compare(h.role, "page");
@@ -46,19 +39,13 @@ TestCase {
         compare(h.font.pixelSize, Math.round(26 * 1.3), "Text Size scales it");
     }
 
-    function test_theAxesOfTheTokens() {
-        tryCompare(HeadingFont, "ready", true, 5000);
+    function test_theFaceOfTheText() {
         const h = createTemporaryObject(headingComponent, testCase);
-        compare(h.font.family, "Fraunces");
+        compare(h.font.family, Appearance.fontFamily);
         compare(h.font.weight, Tokens.typographyHeadingWeight);
-        const axes = h.font.variableAxes;
-        compare(axes["wght"], Tokens.typographyHeadingWeight);
-        compare(axes["SOFT"], Tokens.typographyHeadingSoft);
-        compare(axes["WONK"], Tokens.typographyHeadingWonk);
-        compare(axes["opsz"], Tokens.typographyHeading, "the optical size follows the size");
-        // Clamped to the font's range.
-        compare(HeadingFont.axes(4, 400)["opsz"], Tokens.typographyHeadingOpticalMin);
-        compare(HeadingFont.axes(400, 400)["opsz"], Tokens.typographyHeadingOpticalMax);
+        compare(h.font.variableAxes["opsz"], Tokens.typographyHeading, "the optical size follows the size");
+        h.role = "small";
+        compare(h.font.variableAxes["opsz"], Tokens.typographyHeadingSmall);
     }
 
     function test_aHeadingReadsAsOneAndEllipsises() {

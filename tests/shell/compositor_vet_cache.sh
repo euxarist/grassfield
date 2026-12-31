@@ -4,8 +4,8 @@
 # probe that answers like the plugin's (lstat identities, regular-file reads) on real files: a second ask with nothing changed
 # does not run the check; a rebuild (a new file renamed in), a chmod of the plugin, a directory made writable by others or
 # another installed Grassfield version runs it again; the cheap refusals (no build, a stamp for another ABI or source) never
-# run it; a check that was cut off is not kept; verify mode keeps nothing; without the plugin's probe the check runs each time,
-# as before. Needs `lua` and coreutils `stat`.
+# run it; a check that was cut off is not kept; verify mode keeps nothing; without the plugin's probe the check runs each time
+# a build of the user's could pass, and never for the same cheap refusals (ST-P10). Needs `lua` and coreutils `stat`.
 set -euo pipefail
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 if ! command -v lua >/dev/null; then echo "SKIP: no Lua interpreter"; exit 0; fi
@@ -59,6 +59,8 @@ for step in steps:gmatch("[^,]+") do
   elseif step == "verify" then c.vetted_once(abi, false, env({ verifying = true }))
   elseif step == "noprobe" then c.vetted_once(abi, false, env({ probe = false }))
   elseif step == "other" then c.vetted_once("zzz9999_aq_1", false, env())
+  elseif step == "noprobe-other" then c.vetted_once("zzz9999_aq_1", false, env({ probe = false }))
+  elseif step == "noprobe-kept" then c.vetted_once(abi, true, env({ probe = false }))
   else os.execute(step) end
   io.write(calls - before)
 end
@@ -91,6 +93,15 @@ reset
 expect "verify mode keeps nothing" "$(run verify,ask)" "11"
 reset
 expect "without the plugin's probe the check runs each time (the first parse of a login)" "$(run noprobe,noprobe)" "11"
+# Stability audit of 2026-12-30, ST-P10: the first parse forked the script (up to 5 s on the compositor's thread) to hear
+# what Lua reads by itself in two small files.
+expect "without the probe, no build for that ABI: refused without the check" "$(run noprobe-other,noprobe-other)" "00"
+expect "without the probe, a build of another Grassfield version: refused without the check; the loaded one is still asked about" \
+  "$(run "echo 1.0.1-1 >$tmp/src/VERSION,noprobe,noprobe-kept,echo 1.0.0-1 >$tmp/src/VERSION,noprobe")" "00101"
+expect "without the probe, a stamp for another ABI: refused without the check" \
+  "$(run "cp $build/grassfield-compositor.abi $tmp/abi.keep,sed -i '1s/.*/zzz/' $build/grassfield-compositor.abi,noprobe,cp $tmp/abi.keep $build/grassfield-compositor.abi,noprobe")" "00001"
+expect "without the probe, the plugin file gone: refused without the check" \
+  "$(run "mv $build/grassfield-compositor.so $tmp/so.keep,noprobe,mv $tmp/so.keep $build/grassfield-compositor.so,noprobe")" "0001"
 expect "the cache lives next to the runtime note of the instance" "$(ls "$tmp/runtime")" ""
 run ask >/dev/null
 expect "... named after it" "$(ls "$tmp/runtime")" "grassfield-compositor-abc1234_1_2.vetted"

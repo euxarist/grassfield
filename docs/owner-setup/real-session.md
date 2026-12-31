@@ -179,7 +179,7 @@ grassfield-compositor-0.4.0-7-x86_64.pkg.tar.zst` from `packaging/arch`, then lo
 
 - [ ] Click to focus: lock (SUPER+CTRL+Q) with the pointer away from every window, unlock, type at once: the keys reach
       the window that was in front, with no click. Click another window: it gets the keyboard.
-- [ ] Font: menus, Settings, Files, a GTK app (Nautilus), Chromium's UI and a web page using the system font show Inter.
+- [ ] Font: menus, Settings, Files, a GTK app (Nautilus), Chromium's UI and a web page using the system font show Grassfield Sans.
       The terminal keeps its own font. Override if needed: `~/.config/grassfield/fonts.conf` (fontconfig syntax).
 - [ ] Icons: app icons come from Breeze or Adwaita (WhiteSur is gone). Note any app showing a generic placeholder.
 - [ ] Windows: a browser's dialogs and Picture-in-Picture keep their own size; a browser's first window still opens large.
@@ -348,7 +348,7 @@ Earlier notes:
 - Tray icons and Now Playing were checked with test items and a test player, not yet with your real apps: tell me if one
   is missing or its menu misbehaves.
 - Fonts: a GTK/Qt app that asks by name for a font that is not installed (Roboto, Ubuntu, Verdana, ...) gets Liberation
-  Sans, not Inter (documented limit; browsers are not affected).
+  Sans, not Grassfield Sans (documented limit; browsers are not affected).
 - Stages are off by default.
 - Not in 0.4.0-8 yet (under review or in progress): Dock hold-to-menu, the minimize funnel effect, the new traffic-light
   and titlebar size, online daily wallpapers (Wikimedia Commons), the contrast fixes, the unified toolbar for

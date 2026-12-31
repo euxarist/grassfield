@@ -10,7 +10,7 @@ import qs.menubar
 
 // The real menu bar (shell/menubar, staged by tests/shell/menubar_desktop.sh with a PanelWindow stand-in and the shown desktop's
 // label given by the harness), offscreen (cahier des charges § 6.4; docs/design-system.md section 12.5):
-//   - on the right, first of the status items, the named desktop: a desktop glyph and the name in Inter 13, named for assistive
+//   - on the right, first of the status items, the named desktop: a desktop glyph and the name at 13, named for assistive
 //     technologies; it follows the desktop the display shows;
 //   - a long name is elided within menubar.desktopMaxWidth (its full name goes to a tooltip, R-8.5);
 //   - no desktop shown: no item; in a crowded bar it is the first to give way (an optional item, leftmost).
@@ -96,7 +96,7 @@ ShellRoot {
                 }
                 const label = root.texts(item);
                 root.check("its name (" + (label.length > 0 ? label[0].text : "none") + ")", label.length === 1 && label[0].text === "Mail");
-                root.check("in Inter 13", label.length === 1 && label[0].font.pixelSize === Tokens.typographyMenuSize);
+                root.check("at 13", label.length === 1 && label[0].font.pixelSize === Tokens.typographyMenuSize);
                 const glyph = root.find(item, c => c.name === "desktop" && c.heavy === true, []);
                 root.check("with the desktop glyph", glyph.length === 1);
                 root.check("named for assistive technologies", item.accessibleName.indexOf("Mail") >= 0);

@@ -1,4 +1,5 @@
 pragma ComponentBehavior: Bound
+import qs.platform
 import qs.lib
 import qs.services
 import QtQuick
@@ -135,8 +136,10 @@ Scope {
             required property ShellScreen modelData
 
             screen: modelData
-            // Hidden at once on input; only the appearance fades.
-            visible: root.shown
+            // The saver goes at once on input (the view below); the surface stays mapped a moment longer than it holds the keyboard
+            // (KeyboardRelease: unmapped in the same turn, it left the compositor with no keyboard focus at all, and the first key
+            // after the waking one went nowhere), empty and letting clicks through.
+            visible: release.mapped
             anchors {
                 top: true
                 bottom: true
@@ -149,11 +152,29 @@ Scope {
             WlrLayershell.namespace: "grassfield-saver"
             // The keyboard while shown: the waking key lands here and goes no further.
             WlrLayershell.keyboardFocus: root.shown ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            // qmllint disable missing-type
+            mask: root.shown ? null : passThrough
+            // qmllint enable missing-type
+
+            Region {
+                id: passThrough
+            }
+
+            KeyboardRelease {
+                id: release
+                shown: root.shown
+                onShownChanged: {
+                    if (release.shown)
+                        keys.forceActiveFocus();
+                }
+            }
 
             SaverView {
                 id: view
 
                 anchors.fill: parent
+                // Gone at once on input, while the surface is still mapped.
+                visible: root.shown
                 screenInfo: win.modelData
                 kind: root.kind
                 folder: root.folder
@@ -164,7 +185,7 @@ Scope {
                 // Named for assistive technology: the one thing on the screen while it shows.
                 Accessible.role: Accessible.Window
                 Accessible.name: qsTr("Screen Saver")
-                // Fades in, an ambient motion (saver.fadeIn); the window itself goes at once on input.
+                // Fades in, an ambient motion (saver.fadeIn); it goes at once on input (`visible`).
                 opacity: root.shown ? 1 : 0
 
                 Behavior on opacity {
@@ -215,9 +236,6 @@ Scope {
                     root.dismiss();
                 }
             }
-
-            onVisibleChanged: if (visible)
-                keys.forceActiveFocus()
         }
     }
 

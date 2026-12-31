@@ -17,8 +17,13 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
 #include <cmath>
+#include <fcntl.h>
+#include <future>
 #include <limits>
+#include <sys/stat.h>
+#include <unistd.h>
 
 using namespace gf::menubridge;
 using namespace gf::menubridge::ongoing;
@@ -584,6 +589,59 @@ TEST(OngoingIdentity, CallerReadsFailClosed) {
     r.cgroup.clear();
     EXPECT_TRUE(judgeCaller(r, 1000, idx).appId.isEmpty());
     EXPECT_TRUE(judgeCaller(goodReads(), 1001, idx).appId.isEmpty());
+}
+
+// Stability audit ST-B01: the caller names /proc/<pid>/root/.flatpak-info, and a FIFO there held the bridge's main thread in open() for
+// good. The read has its own deadline here: a reader that waits is released by a writer and the case fails, it never hangs the suite.
+TEST(OngoingIdentity, AFileThatIsNotARegularFileIsNeverWaitedFor) {
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+    const QByteArray base = QFile::encodeName(dir.path());
+    const QByteArray fifo = base + "/.flatpak-info";
+    ASSERT_EQ(::mkfifo(fifo.constData(), 0600), 0);
+    for (const bool follow : {false, true}) {
+        bool exists = false, unreadable = false;
+        auto read   = std::async(std::launch::async, [&] { return readRegular(fifo, 64 * 1024, &exists, &unreadable, follow); });
+        if (read.wait_for(std::chrono::seconds(3)) != std::future_status::ready) {
+            ADD_FAILURE() << "the read waits for a writer of the FIFO (follow " << follow << ")";
+            const int writer = ::open(fifo.constData(), O_WRONLY | O_NONBLOCK); // lets the reader go
+            if (writer >= 0)
+                ::close(writer);
+        }
+        EXPECT_TRUE(read.get().isEmpty());
+        EXPECT_TRUE(exists);
+        EXPECT_TRUE(unreadable) << "a caller with such a file is refused (readProblem), not taken for a native app";
+    }
+
+    // A regular file is read, at most `max` bytes of it; one that is not there is neither there nor unreadable.
+    const QByteArray file = base + "/info";
+    {
+        QFile f(QString::fromLocal8Bit(file));
+        ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+        f.write("[Application]\nname=org.example.App\n");
+    }
+    bool exists = false, unreadable = true;
+    EXPECT_EQ(readRegular(file, 64 * 1024, &exists, &unreadable, false), "[Application]\nname=org.example.App\n");
+    EXPECT_TRUE(exists);
+    EXPECT_FALSE(unreadable);
+    EXPECT_EQ(readRegular(file, 13, &exists, &unreadable, false), "[Application]");
+    EXPECT_TRUE(readRegular(base + "/none", 64, &exists, &unreadable, false).isEmpty());
+    EXPECT_FALSE(exists);
+    EXPECT_FALSE(unreadable);
+
+    // A link: followed for a desktop entry (many are links), never for the caller's own file. A folder is not a file.
+    const QByteArray link = base + "/link";
+    ASSERT_EQ(::symlink(file.constData(), link.constData()), 0);
+    EXPECT_EQ(readRegular(link, 13), "[Application]");
+    EXPECT_TRUE(readRegular(link, 13, &exists, &unreadable, false).isEmpty());
+    EXPECT_TRUE(unreadable);
+    EXPECT_TRUE(readRegular(base, 13, &exists, &unreadable).isEmpty());
+    EXPECT_TRUE(exists);
+    EXPECT_TRUE(unreadable);
+
+    // The kernel's own files, which the same reader reads, are regular files to fstat.
+    EXPECT_FALSE(readRegular("/proc/self/cgroup", 8192, &exists, &unreadable).isEmpty());
+    EXPECT_FALSE(unreadable);
 }
 
 namespace {

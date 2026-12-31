@@ -185,3 +185,17 @@ TEST(AppmenuRegistry, PidTravelsWithTheRegistrationAndClearsReset) {
     EXPECT_EQ(r.windowGone(WINDOW), cleared(WINDOW));
     EXPECT_EQ(cleared(WINDOW).registration.pid, 0);
 }
+
+// Stability audit of 2026-12-30, ST-P03: one object per window with a menu bar, so a program with many windows in one
+// process keeps its menus; past the number, inert objects (no menu for those windows), never a protocol error.
+TEST(AppmenuLimit, AClientHolds256ServedObjectsAnd16BindingsThenInertOnes) {
+    using gf::events::Admission;
+    using gf::appmenu::kManagerLimit;
+    using gf::appmenu::kObjectLimit;
+    EXPECT_EQ(gf::events::admit(true, 255, 0, kObjectLimit), Admission::Live);
+    EXPECT_EQ(gf::events::admit(true, 256, 0, kObjectLimit), Admission::Inert);
+    EXPECT_EQ(gf::events::admit(true, 256, 256, kObjectLimit), Admission::Refused);
+    EXPECT_EQ(gf::events::admit(true, 15, 0, kManagerLimit), Admission::Live);
+    EXPECT_EQ(gf::events::admit(true, 16, 0, kManagerLimit), Admission::Inert);
+    EXPECT_EQ(gf::events::admit(true, 16, 16, kManagerLimit), Admission::Refused);
+}

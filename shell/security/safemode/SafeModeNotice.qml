@@ -17,9 +17,12 @@ Scope {
     // Bound by SafeMode.qml once this object exists.
     property string running: ""
     property string failure: ""
+    property bool offerOther: false
+    property bool otherChosen: false
 
     signal tryAgain
     signal logOut
+    signal openOther
 
     // Quickshell qmltypes mark PanelWindow uncreatable (metadata quirk); suppress just this warning.
     // qmllint disable uncreatable-type
@@ -63,8 +66,11 @@ Scope {
             focus: true
             running: root.running
             failure: root.failure
+            offerOther: root.offerOther
+            otherChosen: root.otherChosen
             onTryAgain: root.tryAgain()
             onLogOut: root.logOut()
+            onOpenOther: root.openOther()
             Component.onCompleted: card.takeFocus()
         }
     }

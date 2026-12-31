@@ -14,8 +14,9 @@ import Grassfield.Ui
 // shell itself has stopped are the same colour on every output; the black that follows is the greeter's or the
 // firmware's. packaging/bin/grassfield-session-end asks for it (`qs ipc call session cover`, which answers how many
 // milliseconds the fade lasts) and waits for it, at most session.exitWaitMs; when the session then cannot be ended it lifts
-// the cover (`qs ipc call session lift`). A cover the helper could not lift (it was killed) lifts by itself after
-// session.exitCoverHoldMs: an exit that did not happen never leaves an opaque screen over the desktop (P-6). The fade is the
+// the cover (`qs ipc call session lift`). A cover the helper could not lift (it was killed) lifts by itself
+// session.exitCoverHoldMs after it came up, however many times it was asked for meanwhile: an exit that did not happen never
+// leaves an opaque screen over the desktop (P-6). The fade is the
 // shell's own (one owner of motion, ID-4): the compositor adds none (windows.lua, gf-exit-cover-no-anim). Reduce Motion caps
 // it at motion.reducedMax (Appearance.duration).
 Scope {
@@ -30,10 +31,13 @@ Scope {
     function cover(): int {
         if (SessionState.refuses("exit cover"))
             return 0;
-        if (!root.shown)
+        // One hold, from the moment the cover came up: a call that finds it up does not start the time again (asked again and
+        // again, the cover never lifted: an opaque screen over a session that was not ending).
+        if (!root.shown) {
             console.info("grassfield-shell: exit cover shown");
+            hold.restart();
+        }
         root.shown = true;
-        hold.restart();
         return Math.min(root.fadeMs, Tokens.sessionExitWaitMs);
     }
 

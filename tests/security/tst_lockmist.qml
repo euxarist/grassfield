@@ -12,7 +12,7 @@ import Grassfield.Ui
 //     to the screen, gone at Opaque and with Increase Contrast; no blur (IQ-W4 A's sharp backdrop, no effect on it);
 //   - the Mist is decoration: it reaches neither the field nor its input, the field and the error and notice lines keep no
 //     layer or effect, and the content's fade is one (the Mist, the date and clock, the account column, Change User);
-//   - the clock is the heading face's clock role (ClockText), the date and the name stay Inter;
+//   - the clock is the clock role (ClockText), the date and the name the text face;
 //   - "Change User" is shown only with several accounts, and reaches one fixed command, never the lock's own state (ADR-0096);
 //   - the security process's other surfaces (the sheets, their notices, the safe mode alert) are Mist of the panel class with
 //     an alert's elevation, and no glass is left in shell/security.
@@ -183,17 +183,18 @@ TestCase {
         verify(v.indexOf("lockClockSize") < 0 && v.indexOf("lockClockWeight") < 0);
         verify(top.indexOf("lockClockSize") < 0 && top.indexOf("lockClockWeight") < 0);
         verify(!("lockClockWeight" in Tokens), "the former Inter clock's weight is retired (wave 7)");
-        // The date stays Inter (fontFamilyFor), the clock the heading face; the date in the region's order.
+        // The date at its optical size, the clock in its role; the date in the region's order.
         const date = block(top, "Text {");
-        verify(/font\.family: Appearance\.fontFamilyFor\(Tokens\.lockDateSize\)/.test(date));
+        verify(/font\.family: Appearance\.fontFamily\n/.test(date) && /font\.variableAxes: Appearance\.axes\(Tokens\.lockDateSize\)\n/.test(date));
         verify(/text: Qt\.locale\(\)\.toString\(root\.date, Face\.datePattern\(qsTr\("dddd d MMMM"\), Qt\.locale\(\)\.dateFormat\(Locale\.LongFormat\)\)\)\n/.test(date));
         const ct = source("ui/Grassfield/Ui/ClockText.qml");
         // The clock role's size by default (the Feed's widget asks a smaller one and a width to fit; the lock sets neither).
         verify(/property int pixelSize: Tokens\.typographyClockSize\n/.test(ct));
         verify(!/\bpixelSize:|\bfitWidth:/.test(clock), "the lock's clock is the clock role's size");
-        verify(/font\.family: HeadingFont\.family\n/.test(ct) && /font\.weight: Tokens\.typographyClockWeight\n/.test(ct));
-        verify(/readonly property var axes: HeadingFont\.axes\(root\.drawnSize, Tokens\.typographyClockWeight\)\n/.test(ct));
-        verify(/width: digit \? root\.cell : implicitWidth\n/.test(ct), "fixed-width digits (R-5.3.4)");
+        verify(/font\.family: TextFace\.family\n/.test(ct) && /font\.weight: Tokens\.typographyClockWeight\n/.test(ct));
+        verify(/readonly property var axes: TextFace\.axes\(root\.pixelSize\)\n/.test(ct));
+        verify(/"tnum": 1\n/.test(ct), "tabular digits (R-5.3.4)");
+        compare(ct.match(/font\.features: root\.digits\n/g).length, 2, "in the text drawn and in its measure");
         verify(!/\bAppearance\b/.test(ct), "palette-free");
     }
 
@@ -211,13 +212,13 @@ TestCase {
         id: frenchDate
         // The longest French day and month together ("mercredi", "septembre"), the same font as the date.
         text: "mercredi 30 septembre"
-        font.family: Appearance.fontFamilyFor(Tokens.lockDateSize)
+        font.family: Appearance.fontFamily
         font.pixelSize: Tokens.lockDateSize
         font.weight: Tokens.lockDateWeight
-        font.letterSpacing: Appearance.trackingFor(Tokens.lockDateSize)
+        font.variableAxes: Appearance.axes(Tokens.lockDateSize)
     }
 
-    // UI audit of 2026-12-12, T6 (the R12 review): the date is on the type scale, Heading small's 26 in Inter Display, and
+    // UI audit of 2026-12-12, T6 (the R12 review): the date is on the type scale, Heading small's 26, and
     // follows Text Size as the clock does. At the largest Text Size the date and the clock still fit a 1366 x 768 screen: as wide
     // as the screen at most, and in its top half (the account column is anchored to the bottom, under lock.bottomMargin).
     function test_theDateIsOnTheScaleAndFits_data() {
@@ -228,7 +229,6 @@ TestCase {
         compare(Tokens.lockDateSize, Tokens.typographyHeadingSmall, "the scale's display step");
         Appearance.textScale = data.scale;
         compare(Tokens.lockDateSize, Math.round(26 * data.scale));
-        verify(Tokens.lockDateSize >= Tokens.typographyDisplayFrom, "a display size: Inter Display (fontFamilyFor)");
         const face = createTemporaryObject(lockClockComponent, testCase);
         verify(face !== null);
         const date = face.children[0];

@@ -55,7 +55,8 @@ set(CONNECT_LOGIC
     ${BRIDGE}/Safety.cpp ${BRIDGE}/Safety.h)
 
 add_executable(grassfield-connect src/main.cpp src/Wake.h ${BRIDGE}/BusLoss.h ${CONNECT_LOGIC})
-target_include_directories(grassfield-connect PRIVATE ${BRIDGE} ../../ui/i18n)
+# ../../apps: watchdog.h, the "alive" line of the unit's WatchdogSec=.
+target_include_directories(grassfield-connect PRIVATE ${BRIDGE} ../../ui/i18n ../../apps)
 target_link_libraries(grassfield-connect PRIVATE Qt6::Core Qt6::DBus Qt6::Network)
 install(TARGETS grassfield-connect RUNTIME DESTINATION bin)
 

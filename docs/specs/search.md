@@ -8,15 +8,15 @@
   functional scope kept; the field integrated by the UI audit of 2026-12-09, 5.7, owner decision Q-35): **one panel** of
   Highland Mist (the overlay class) with the Apps panel's floating corner, whose first row is the query's field, the shared
   `SearchField` of Apps and Settings (the field is in the panel, as in Apps, not a separate field above it; the former field
-  above the panel, 85 tall with its query at 22, is retired); each group of results opens under its header in Inter 13/600
-  (never Fraunces: Search is a list, R-5.3.2), each result in the type scale (title body 13, line callout 12); the words are the
+  above the panel, 85 tall with its query at 22, is retired); each group of results opens under its header in 13/600
+  (never a heading role: Search is a list, R-5.3.2), each result in the type scale (title body 13, line callout 12); the words are the
   lexicon's (Best Result, Recents, Calm, Updates). The selected result is a neutral fill under the ordinary text colours
   (it stays inside the A2 fill overlay).
 
 ## Purpose and non-goals
 Providers: apps (DesktopEntries), Grassfield settings pages, calculator, unit conversion, commands
 (lock, sleep, restart… as real actions), files (names from the nightly index of `plocate`, names and contents from `localsearch` where it is installed, and a
-short walk of the home folder for what neither knows yet), recent documents (`~/.local/share/recently-used.xbel`, read when it changes, a second after the last write, not on each opening; the newest `Files.MAX_RECENT` (400) kept; audit B-20). Non-goals: own indexer, web results (a search that finds nothing offers to go to the Store or to the browser).
+short walk of the home folder for what neither knows yet), recent documents (`~/.local/share/recently-used.xbel`, read when it changes, a second after the last write, not on each opening; the newest `Files.MAX_RECENT` (400) kept; audit B-20; read and parsed by `shell/search/recent-documents.py` in a process of its own, 5 s at most, never by the GUI thread: only a regular file, and of a file larger than 4 MiB only the last 4 MiB, where applications add; an answer that is not one keeps the list in memory; stability audit ST-C03, `tests/shell/recent_documents.sh`, `tests/shell/recent_documents_shell.sh`). Non-goals: own indexer, web results (a search that finds nothing offers to go to the Store or to the browser).
 The clipboard history (⌘4, the Clipboard view) has its own spec: `docs/specs/clipboard.md` (ADR-0034).
 
 ## Functional requirements
@@ -34,7 +34,7 @@ The clipboard history (⌘4, the Clipboard view) has its own spec: `docs/specs/c
 | S2/S3/S4 | QML TestCase for ranking, calculator parser, unit converter | L0 |
 | S1/S2/S5 | timestamped log scenario in nested (S2, S5: `just gate-search --nested`) | L1 |
 | S5 | `localsearch` provider latency test on the owner's index | L2† |
-| Form (lot 5; the field integrated, UI audit 5.7) | `tests/unit/tst_searchlexicon.qml` (the lexicon's words in titles, no Apple product name, headers in Inter 13/600 and never Fraunces, the field inside the panel (the shared SearchField, its glyph, its keys), the panel's corner and one blur region, every surface the Mist overlay class, the shared ring, no macOS justification in the comments); `tests/unit/tst_searchrows.qml` (the headers as a role of the keyed rows, updated in place; where a row ends with the headers counted); `tests/unit/tst_visualaudit.qml` (the rows in the type scale, at Text Size 1 and 1.3), `tests/unit/tst_shellforms.qml` (`SearchField.glyph`) | L0 |
+| Form (lot 5; the field integrated, UI audit 5.7) | `tests/unit/tst_searchlexicon.qml` (the lexicon's words in titles, no Apple product name, headers in 13/600 and never a heading role, the field inside the panel (the shared SearchField, its glyph, its keys), the panel's corner and one blur region, every surface the Mist overlay class, the shared ring, no macOS justification in the comments); `tests/unit/tst_searchrows.qml` (the headers as a role of the keyed rows, updated in place; where a row ends with the headers counted); `tests/unit/tst_visualaudit.qml` (the rows in the type scale, at Text Size 1 and 1.3), `tests/unit/tst_shellforms.qml` (`SearchField.glyph`) | L0 |
 
 ## Calculator and conversions in the session's language
 `Calc.js` and `Units.js` take the session's `Qt.locale()` (`Numbers.js` holds the shared reading and writing): a decimal comma
@@ -62,6 +62,7 @@ Settings > Search > Commands.
 - IPC target `search`: `toggle()`, `open(text)`, `close()`, `query(text)` (sets the query without opening), `status()` (JSON of visible groups).
 - Groups: Best Result (best app, else command, else document; a command of the application's menus when it is a better name for the words, docs/specs/command-palette.md "M2 and M3 as built"; absent when an inline answer exists; "Top Hit" before lot 5), Calculator, Conversion, Applications, Commands, Settings, In <the application Search opened over>, Documents, Recents ("Recent" before lot 5, R-4.8.5). Each group opens under its header (below, Rows). An empty query shows no results at all (the field alone until the first keystroke; there is no browse row to keep); documents, recent ones included, appear from the first keystroke.
 - Calculator never uses eval/Function: own tokenizer and recursive-descent parser, depth limit 250, input limit 200 chars, function/constant lookup by `switch`.
+- A query is 1,024 characters at most (`SearchPanel.qml`, `queryMaxLength`: the field takes no more, typed, pasted or dictated), and `Calc.answer` reads nothing longer (`MAX_INPUT`): what it does before the grammar's own limit costs the square of the length (60,000 spaces held the shell for 3 s; the stability audit of 2026-12-30, ST-V04). Test: `tests/unit/tst_searchcalc.qml` `test_aLongInputIsRefusedAtOnce`, `tests/unit/tst_searchrows.qml` (the field's limit, read from the source).
 - Files (ADR-0027, amendment 1; R-6.13.4: what exists is found): `shell/search/find-files.py`, one process at a time for a query under `timeout -k 1 8` (ended with the query, and it ends what it runs), asks three sources at once, 1.5 s at most, and prints one line per result (folder or file, time of its last change, path):
   - `plocate -i -b`, one pattern a word (plocate wants them all), each letter with its accents (`r[eéè…]s[uù…]m[eéè…]`), the names read again without accents ("resume", "budget rapport", "facture elec" find their document; audit S1-09);
   - `localsearch search -l 60 -- query` (never `-f`, which answers by the names only since 3.12), whose results may answer by their contents only;
@@ -108,7 +109,7 @@ Settings > Search > Commands.
 - Script commands (command-palette.md, lane X) are listed only once their gate and runner are connected (`Search.scriptRunner`, off): a row that can only say that it cannot run is not offered.
 - The results list is keyed (`Search.rowModel`, `KeyedRows.js`): a result that stays from one keystroke to the next keeps its row delegate, only new results make one (audit B-05). The panel's height glides, its legibility floor judged over its height at rest.
 - Rows (lot 5, cahier § 6.6, `docs/design-system.md` § 12.8): one row per result; **the first row of each group draws the
-  group's header above itself**: the group's title in Inter 13/600 (`typography.headlineSize`, `typography.titleWeight`) in the
+  group's header above itself**: the group's title in 13/600 (`typography.headlineSize`, `typography.titleWeight`) in the
   secondary text colour, level with the icons, in a band `search.groupHeaderHeight` 32 tall (the text on its bottom, `spacing.xs`
   above the row), an accessible Heading; each row also says its group (its accessible description). The headers are a role of
   the keyed rows (`header`, `KeyedRows.headers`), so the row index stays the result index: Page Down and Page Up move between
@@ -130,7 +131,7 @@ Settings > Search > Commands.
   Highland Mist of the overlay class with the floating corner `search.panelRadius` (ref `radius.panel`, 18: the Apps panel's;
   the clipboard preview beside it takes the same) and one blur region. Its first row is the query's field: the shared
   `SearchField` (the field fill, its capsule `toolbar.searchHeight` 26 tall, the glyph at its start, its clear button while
-  there is text, the placeholder in the secondary colour, Inter at the body size), `search.fieldInset` (ref `spacing.lg`) from
+  there is text, the placeholder in the secondary colour, at the body size), `search.fieldInset` (ref `spacing.lg`) from
   the panel's top and sides; the Clipboard view gives it the clipboard glyph and "Clipboard" (`SearchField.glyph`). The field
   keeps the text focus while Search is open, so its own ring stays off (`focusRing: false`): the caret marks it, and the zones
   (chips, More, Not Now, Allow) move the shared ring. At the row's end, outside the field: the Clipboard button while the field

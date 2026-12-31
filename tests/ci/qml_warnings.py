@@ -17,9 +17,10 @@ every entry says why:
 import re
 import sys
 
-# The running shell names its files in Quickshell's own forms too: `@notifications/Feed.qml[47:5]` (scene warnings) and
-# `qs:@/qs/notifications/Feed.qml:57:9` (a binding's location), relative to shell/.
-PRODUCT = re.compile(r"(?:^|[ /(])(?:shell|ui|apps)/[A-Za-z0-9_./-]+\.(?:qml|js)|@/qs/[A-Za-z0-9_./-]+\.(?:qml|js)|\bat @[A-Za-z0-9_./-]+\.(?:qml|js)")
+# The running shell names its files in Quickshell's own forms too: `QML Item at @notifications/Feed.qml[47:5]` and
+# `scene: @notifications/Feed.qml[47:-1]: TypeError` (scene warnings; a file beside a test's own shell.qml has no folder and is the test's),
+# and `qs:@/qs/notifications/Feed.qml:57:9` (a binding's location), relative to shell/.
+PRODUCT = re.compile(r"(?:^|[ /(])(?:shell|ui|apps)/[A-Za-z0-9_./-]+\.(?:qml|js)|@/qs/[A-Za-z0-9_./-]+\.(?:qml|js)|\bat @[A-Za-z0-9_./-]+\.(?:qml|js)|\bscene: @[A-Za-z0-9_-]+/[A-Za-z0-9_./-]+\.(?:qml|js)")
 FAILURE = re.compile(r"TypeError|ReferenceError|Binding loop|Unable to assign|is not a function|is not a constructor")
 ALLOW = [
     re.compile(r"Invalid image provider: image://"),
@@ -59,6 +60,8 @@ def selftest():
         ("WARN scene: file:///w/shell/menubar/MenuBar.qml:12:5: QML Item: Binding loop detected for property \"width\"", True),
         ("WARN scene: QML PanelWindow at @notifications/Feed.qml[47:5]: Binding loop detected for property \"leaving\": qs:@/qs/notifications/Feed.qml:57:9", True),
         ("WARN scene: QML Item at @notifications/Feed.qml[47:5]: Some other warning", False),
+        ("  WARN scene: @jose/JosePanel.qml[518:-1]: TypeError: Property 'tracking' of object Appearance_QMLTYPE_64(0x7f32) is not a function", True),
+        ("  WARN scene: @shell.qml[31:-1]: TypeError: Cannot read property 'x' of null", False),
         ("QWARN  : qmltestrunner::X::test_y() file:///w/ui/Grassfield/Ui/Foo.qml:3: ReferenceError: x is not defined", True),
         ("QWARN  : qmltestrunner::X::test_y() file:///w/apps/preview/qml/Viewer.qml:623:25: QML Image: Invalid image provider: image://preview/thumb/0", False),
         ("QWARN  : qmltestrunner::X::test_y() file:///w/ui/Grassfield/Ui/TintedIcon.qml:80:5: QML Image: Invalid image provider: image://icon/folder", False),

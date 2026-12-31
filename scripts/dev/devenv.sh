@@ -44,6 +44,16 @@ unset _gf_icon_src _gf_icon_dst
 # Grayscale QtQuick text (ADR-0003), as /usr/share/uwsm/env-grassfield gives a real session: the distance-field renderer
 # ignores fontconfig and would draw RGB subpixel text (orange/blue fringes).
 export QSG_DISTANCEFIELD_ANTIALIASING=${QSG_DISTANCEFIELD_ANTIALIASING-gray}  # an explicitly set (even empty) value wins: before/after captures
+# This tree's typefaces (ADR-0121), for every process of a dev or nested session and the tests: the package that installs them may be
+# missing or older.
+_gf_fontconf=$_gf_dev_root/.dev/fonts.conf
+if [[ ${FONTCONFIG_FILE:-} != "$_gf_fontconf" ]]; then
+  { mkdir -p "$_gf_dev_root/.dev" && printf '%s\n' '<?xml version="1.0"?>' '<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">' \
+    "<fontconfig><include ignore_missing=\"yes\">${FONTCONFIG_FILE:-/etc/fonts/fonts.conf}</include><dir>$_gf_dev_root/ui/Grassfield/Ui/fonts</dir></fontconfig>" \
+    >"$_gf_fontconf.$$" && mv -f "$_gf_fontconf.$$" "$_gf_fontconf"; } 2>/dev/null
+  [[ -r $_gf_fontconf ]] && export FONTCONFIG_FILE=$_gf_fontconf
+fi
+unset _gf_fontconf
 # This tree's QML modules (Grassfield.Ui, the built Grassfield.I18n) always win over the packaged ones that an installed
 # grassfield-desktop puts in /usr/lib/qt6/qml/Grassfield (QML_IMPORT_PATH comes before the default import path).
 case ":${QML_IMPORT_PATH:-}:" in

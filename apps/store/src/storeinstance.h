@@ -11,6 +11,7 @@
 #pragma once
 
 #include "runmode.h"
+#include "secondstart.h"
 
 #include <QCryptographicHash>
 #include <QDBusConnection>
@@ -74,12 +75,18 @@ signals:
     void openRequested(const QString &page, const QString &token);
 };
 
-enum class Launch { Run, Leave };
+enum class Launch {
+    Run,    // the name is this process's
+    Leave,  // the running Store has the page
+    Silent, // the running Store did not answer in time (secondstart.h, ST-A03): main() says so and leaves
+};
 
-// A launch takes the bus name (Run), or hands its page over to the Store that holds it and leaves (Leave), whatever the
-// answer; it runs only when the name has no owner left, after taking it (Settings' rule, the re-reviews of c6cf328 and
-// 85c2c10). `answerMs` bounds the wait for the delivery.
-inline Launch claimOrHandOver(QDBusConnection &bus, StoreInstance *instance, const QString &page, const QString &token, int answerMs = 25000)
+// A launch takes the bus name (Run), or hands its page over to the Store that holds it and leaves; it runs only when the name
+// has no owner left, after taking it (Settings' rule, the re-reviews of c6cf328 and 85c2c10). `answerMs` bounds the wait for the
+// delivery; a Store started less than `startingMs` ago that says nothing is still starting, and the launch leaves as if it had
+// answered (the page is queued for it).
+inline Launch claimOrHandOver(QDBusConnection &bus, StoreInstance *instance, const QString &page, const QString &token,
+                              int answerMs = apps::secondstart::kAnswerMs, int startingMs = apps::secondstart::kStartingMs)
 {
     bus.registerObject(StoreInstance::objectPath(), instance, QDBusConnection::ExportScriptableSlots);
     for (int attempt = 0; attempt < 2; ++attempt) {
@@ -88,14 +95,10 @@ inline Launch claimOrHandOver(QDBusConnection &bus, StoreInstance *instance, con
         QDBusMessage call = QDBusMessage::createMethodCall(StoreInstance::serviceName(), StoreInstance::objectPath(),
                                                            StoreInstance::interfaceName(), QStringLiteral("Open"));
         call << page << token;
-        const QDBusMessage reply = bus.call(call, QDBus::Block, answerMs);
-        if (reply.type() == QDBusMessage::ReplyMessage)
-            return Launch::Leave;
-        const QString error = reply.errorName();
-        const bool noOwner = error == QLatin1String("org.freedesktop.DBus.Error.ServiceUnknown")
-            || error == QLatin1String("org.freedesktop.DBus.Error.NameHasNoOwner")
-            || (bus.interface() && !bus.interface()->isServiceRegistered(StoreInstance::serviceName()).value());
-        if (!noOwner)
+        const apps::secondstart::Answer answer = apps::secondstart::handOver(bus, call, answerMs, startingMs);
+        if (answer == apps::secondstart::Answer::Silent)
+            return Launch::Silent;
+        if (answer != apps::secondstart::Answer::NoOwner)
             return Launch::Leave;
     }
     return Launch::Leave;

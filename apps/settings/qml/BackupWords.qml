@@ -163,6 +163,8 @@ QtObject {
             return qsTr("Choose a folder inside your home folder.");
         case "stopped":
             return qsTr("It was stopped.");
+        case "timeout":
+            return qsTr("It took too long and was stopped. The next backup goes on from what is saved.");
         case "program":
             return qsTr("A program that backups need isn’t installed.");
         case "state":

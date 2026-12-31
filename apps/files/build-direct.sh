@@ -63,6 +63,7 @@ if [[ ${1:-} == "--tests" ]]; then
     "$root/tests/unit/files/tst_comparelogic.cpp" "$here/src/comparelogic.cpp" \
     "$root/tests/unit/files/tst_duplicatelogic.cpp" "$here/src/duplicatelogic.cpp" \
     "$root/tests/unit/files/tst_ownership.cpp" "$here/src/ownership.cpp" \
+    "$root/tests/unit/files/tst_workers.cpp" \
     "$root/tests/unit/files/tst_gitwatch.cpp" "$here/src/gitlogic.cpp" "$here/src/gitwatch.cpp" "$out/moc_tests_gitwatch.cpp" "$here/src/fskind.cpp" "$out/moc_tests_fskind.cpp" \
     "$root/tests/unit/files/tst_menushortcuts.cpp" "$root/tests/unit/files/tst_volumelogic.cpp" "$here/src/volumelogic.cpp" \
     "$root/tests/unit/files/tst_connectdevices.cpp" "$here/src/connectdevices.cpp" "$out/moc_tests_connectdevices.cpp" \
@@ -138,7 +139,7 @@ done
 "$moc" "$here/../ongoing.h" -o "$out/moc_files_ongoing.cpp"
 mocs+=("$out/moc_files_ongoing.cpp")
 compile "$out/files-core-obj" "$here/src/filesapp.cpp" "$here/src/foldermodel.cpp" "$here/src/listingmodel.cpp" "$here/src/placesmodel.cpp" "$here/src/diskprobe.cpp" "$here/src/volumelogic.cpp" "$here/src/volumeactions.cpp" \
-  "$here/src/operationerror.cpp" "$here/src/networkplace.cpp" "$here/src/serverdocuments.cpp" "$here/src/desktopnotice.cpp" "$here/src/undobook.cpp" "$here/src/sleepblock.cpp" \
+  "$here/src/operationerror.cpp" "$here/src/networkplace.cpp" "$here/src/serverdocuments.cpp" "$here/src/desktopnotice.cpp" "$here/src/undobook.cpp" "$here/src/sleepblock.cpp" "$here/src/workmarker.cpp" \
   "$here/src/imageproviders.cpp" "$here/src/filelogic.cpp" "$here/src/launchguard.cpp" "$here/src/programlaunch.cpp" "$here/src/taglogic.cpp" "$here/src/tagstore.cpp" \
   "$here/src/tagsearch.cpp" "$here/src/searchlogic.cpp" "$here/src/navlogic.cpp" "$here/src/placesymbols.cpp" "$here/src/renamelogic.cpp" "$here/src/renamebatch.cpp" "$here/src/useractions.cpp" "$here/src/actionjob.cpp" "$here/src/archivefolder.cpp" "$here/src/localcopy.cpp" "$here/src/glancecopies.cpp" "$here/src/phonelogic.cpp" "$here/src/phones.cpp" "$here/src/gitlogic.cpp" "$here/src/gitwatch.cpp" "$here/src/comparelogic.cpp" "$here/src/foldercompare.cpp" "$here/src/foldersync.cpp" "$here/src/folderduplicates.cpp" "$here/src/duplicatelogic.cpp" "$here/src/ownership.cpp" "$here/src/ownershipchange.cpp" "$here/src/archivelogic.cpp" "$here/src/batchops.cpp" "$here/src/archivejob.cpp" "$here/src/permissionlogic.cpp" "$here/src/sharedlogic.cpp" "$here/src/filesearch.cpp" "$here/src/searchcommand.cpp" "$here/src/savedsearches.cpp" "$here/src/applicationslogic.cpp" "$here/src/appicons.cpp" "$here/src/folderstylelogic.cpp" "$here/src/folderstylestore.cpp" "$here/src/folderviews.cpp" "$here/src/windowsstore.cpp" "$here/src/templates.cpp" "$here/src/transferqueue.cpp" "$here/src/trashage.cpp" "$here/src/imagerotate.cpp" "$here/src/imagesize.cpp" "$here/src/usedby.cpp" "$here/src/foldercount.cpp" "$here/src/glancelink.cpp" "$here/src/recents.cpp" \
   "$here/src/kioprompts.cpp" "$here/src/documentindex.cpp" "$here/src/kiopromptlogic.cpp" "$here/src/applicationchooser.cpp" "$here/src/fskind.cpp" "$here/src/connectdevices.cpp" "$here/src/itemversions.cpp" "$here/src/workers.cpp" "$here/src/picturecopy.cpp" "$here/src/picturejob.cpp" "$here/src/filefacts.cpp" "$here/src/factsreader.cpp" "$here/../confine.cpp" "${mocs[@]}"

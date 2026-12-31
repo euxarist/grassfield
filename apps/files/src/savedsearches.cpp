@@ -11,6 +11,7 @@
 #include <QStandardPaths>
 
 #include <algorithm>
+#include <cerrno>
 
 namespace
 {
@@ -46,8 +47,18 @@ QString writeFile(const QString &path, const SearchLogic::Saved &saved)
     if (!f.open(QIODevice::WriteOnly))
         return f.errorString();
     f.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
-    f.write(QJsonDocument(SearchLogic::toJson(saved)).toJson(QJsonDocument::Indented));
-    return f.commit() ? QString() : f.errorString();
+    // All of it, or the file as it was (stability audit 2026-12-30, ST-F10): a disk that takes only a part of a text larger than
+    // Qt's buffer reports no error, and commit() then put the cut search in place of the whole one. Qt names no error then, and
+    // an empty answer here means "saved": the usual reason is said.
+    const QByteArray bytes = QJsonDocument(SearchLogic::toJson(saved)).toJson(QJsonDocument::Indented);
+    if (f.write(bytes) != bytes.size()) {
+        const QString why = f.error() == QFileDevice::NoError ? qt_error_string(ENOSPC) : f.errorString();
+        f.cancelWriting();
+        return why;
+    }
+    if (f.commit())
+        return QString();
+    return f.error() == QFileDevice::NoError ? qt_error_string(ENOSPC) : f.errorString();
 }
 } // namespace
 

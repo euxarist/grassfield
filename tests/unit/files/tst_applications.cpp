@@ -14,6 +14,8 @@
 #include <QElapsedTimer>
 #include <QTemporaryDir>
 
+#include <csignal>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -727,6 +729,72 @@ TEST(DefaultApps, EveryListTheLookupReadsCountsInItsOrder)
         << "PNG and WebP (Omarchy's values only) get Preview; the JPEG, GIF and PDF choices are kept";
 }
 
+// ---- A disk that takes only a part of a list (stability audit 2026-12-30, ST-F10) ---------------------------------------------
+namespace
+{
+// No file of this process grows past `bytes` while this lives: a write stops there, as on a disk that is full.
+struct SmallFiles {
+    explicit SmallFiles(rlim_t bytes)
+    {
+        ::getrlimit(RLIMIT_FSIZE, &was);
+        handler = ::signal(SIGXFSZ, SIG_IGN);
+        const rlimit small{bytes, was.rlim_max};
+        ::setrlimit(RLIMIT_FSIZE, &small);
+    }
+    ~SmallFiles()
+    {
+        ::setrlimit(RLIMIT_FSIZE, &was);
+        ::signal(SIGXFSZ, handler);
+    }
+    rlimit was{};
+    void (*handler)(int) = SIG_DFL;
+};
+
+// A list larger than Qt's write buffer (16 KiB), which is what a write past it goes around.
+QByteArray longList()
+{
+    QByteArray list = "[Default Applications]\n";
+    for (int i = 0; i < 800; ++i)
+        list += "x-test/kind-" + QByteArray::number(i) + "=someone.desktop;\n";
+    return list;
+}
+} // namespace
+
+// Qt reports no error for a part of a large text written, and QSaveFile::commit() then put the cut list in place of the whole one.
+TEST(DefaultApps, AListTheDiskTakesOnlyAPartOfStaysAsItWas)
+{
+    QTemporaryDir dir(QDir(qEnvironmentVariableIsEmpty("GRASSFIELD_TEST_TMP") ? QDir::tempPath() : qEnvironmentVariable("GRASSFIELD_TEST_TMP")).filePath(QStringLiteral("part-XXXXXX")));
+    ASSERT_TRUE(dir.isValid());
+    const QString config = dir.filePath(QStringLiteral("config"));
+    const QString system = dir.filePath(QStringLiteral("usr/applications"));
+    ASSERT_TRUE(QDir().mkpath(config) && QDir().mkpath(system));
+    const auto write = [](const QString &path, const QByteArray &text) {
+        QFile f(path);
+        return f.open(QIODevice::WriteOnly) && f.write(text) == text.size();
+    };
+    const auto read = [](const QString &path) {
+        QFile f(path);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("(missing)");
+    };
+    ASSERT_TRUE(write(system + QStringLiteral("/org.grassfield.Files.desktop"), "[Desktop Entry]\nType=Application\nMimeType=inode/directory;\n"));
+    const QString list = config + QStringLiteral("/grassfield-mimeapps.list");
+    const QByteArray before = longList();
+    ASSERT_GT(before.size(), 16384);
+    ASSERT_TRUE(write(list, before));
+    const QStringList lists = DefaultApps::lookupLists({config}, {}, {QStringLiteral("grassfield"), QStringLiteral("hyprland")});
+    bool seeded = true;
+    {
+        const SmallFiles limit(4096);
+        seeded = DefaultApps::seedSessionDefaults(config, {system}, QString(), lists);
+    }
+    EXPECT_FALSE(seeded) << "a list cut at 4096 bytes was reported as written";
+    EXPECT_EQ(read(list), before) << "the list was replaced by a part of the new one";
+    EXPECT_TRUE(QDir(config).entryList(QDir::Files | QDir::Hidden) == QStringList{QStringLiteral("grassfield-mimeapps.list")}) << "no part of it is left beside";
+    // With room again, the same call writes it whole.
+    EXPECT_TRUE(DefaultApps::seedSessionDefaults(config, {system}, QString(), lists));
+    EXPECT_EQ(read(list), before + "inode/directory=org.grassfield.Files.desktop;\n");
+}
+
 // ---- Bundled apps (ADR-0055 D-6) ---------------------------------------------------------------------------------------------
 namespace
 {
@@ -813,6 +881,24 @@ TEST(BundledApps, AFreshSessionOnStockChromiumSeedsSanagaAndNotes)
     const QByteArray once = t.session();
     EXPECT_FALSE(t.seed()) << "the second start writes nothing";
     EXPECT_EQ(t.session(), once);
+}
+
+// Stability audit 2026-12-30, ST-F10: the same for the bundled apps' seeds, whose list and state go through writeWhole.
+TEST(BundledApps, AListTheDiskTakesOnlyAPartOfStaysAsItWas)
+{
+    BundledTree t;
+    ASSERT_TRUE(t.setUp());
+    ASSERT_TRUE(t.omarchyInstall());
+    const QByteArray before = longList();
+    ASSERT_TRUE(BundledTree::write(t.config + QStringLiteral("/grassfield-mimeapps.list"), before));
+    bool seeded = true;
+    {
+        const SmallFiles limit(4096);
+        seeded = t.seed();
+    }
+    EXPECT_FALSE(seeded) << "a list cut at 4096 bytes was reported as written";
+    EXPECT_EQ(t.session(), before) << "the list was replaced by a part of the new one";
+    EXPECT_EQ(QDir(t.config).entryList({QStringLiteral("grassfield-mimeapps.list*")}, QDir::Files | QDir::Hidden), QStringList{QStringLiteral("grassfield-mimeapps.list")}) << "no part of it is left beside";
 }
 
 // A browser the user chose before keeps the whole web group out, for good; Notes is unaffected. A choice for the pages alone counts too.

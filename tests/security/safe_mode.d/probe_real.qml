@@ -4,7 +4,7 @@ import Quickshell.Io
 import qs.security.safemode
 
 // ADR-0041 S4, the opus review of a0df9c3e, MINOR-3: the controller's real-session paths, NOT a dev session. A copy of
-// SafeMode.qml whose three commands point at stubs (tests/security/safe_mode.sh writes them, and refuses to run a copy that
+// SafeMode.qml whose commands point at stubs (tests/security/safe_mode.sh writes them, and refuses to run a copy that
 // still names a real systemctl or /usr/lib/grassfield): the look (the probe's own shell script, the flag in this run's
 // runtime directory, a stub systemctl answering from a file; what the stubs were asked is read by safe_mode.sh after the run), finish() for every outcome of Try Again and Log Out, and the
 // action guard (shortened in the copy) giving up on a process that does not end, a late end then changing nothing. The
@@ -31,6 +31,11 @@ ShellRoot {
         displaysOff: false
     }
 
+    // The notice as a plain value (its type is the stand-in's, which the controller knows as a QtObject).
+    function noticeOf(): var {
+        return sm.noticeItem;
+    }
+
     // Writes one stub control file (or the flag).
     FileView {
         id: writer
@@ -51,6 +56,8 @@ ShellRoot {
     readonly property var steps: [
         [() => sm.confirmed && sm.armed && sm.noticeItem !== null, 8000, "the flag and an inactive unit, looked at by the real probe: the notice"],
         [() => {
+            // ST-L05: a session's first safe mode offers Try Again and Log Out only.
+            root.check("the first safe mode does not offer the other session, and refuses it", sm.offerOther === false && sm.openOther() === "refused" && sm.running === "");
             root.check("not a dev session", sm.devHooks === false);
             root.put(root.stubs + "/helper", "fail\n");
             root.check("Try Again (the helper will fail) starts", sm.tryAgain() === "ok" && sm.running === "tryAgain");
@@ -62,6 +69,8 @@ ShellRoot {
             root.put(root.stubs + "/helper", "slow\n");
             return true;
         }, 1000, ""],
+        // ST-L05: Try Again left its file: the notice that stays now offers the other session.
+        [() => sm.offerOther && sm.noticeItem !== null && root.noticeOf().offerOther === true, 4000, "after a Try Again the look finds its file: the notice offers the other session"],
         [() => sm.armed, 2000, "armed again"],
         [() => {
             root.check("Try Again (the helper hangs past the action guard) starts", sm.tryAgain() === "ok" && sm.running === "tryAgain" && sm.failure === "");
@@ -106,6 +115,28 @@ ShellRoot {
         [() => sm.running === "", 6000, "a Log Out that cannot end the session ends"],
         [() => {
             root.check("any other exit: the session not ended", sm.failure === "logOut");
+            // ST-L05: the second safe mode of the session offers the other session at the next login.
+            root.check("the second safe mode offers the other session", sm.offerOther === true && sm.otherChosen === false);
+            root.put(root.stubs + "/login-rc", "1\n");
+            return true;
+        }, 1000, ""],
+        [() => {
+            root.check("Switch to Omarchy (the choice cannot be saved) starts", sm.openOther() === "ok" && sm.running === "other" && sm.failure === "");
+            return true;
+        }, 1000, ""],
+        [() => sm.running === "", 6000, "a choice that cannot be saved ends"],
+        [() => {
+            root.check("a choice that was not saved says so and is not taken as made", sm.failure === "other" && sm.otherChosen === false && sm.shown);
+            root.put(root.stubs + "/login-rc", "0\n");
+            return true;
+        }, 1000, ""],
+        [() => {
+            root.check("Switch to Omarchy starts", sm.openOther() === "ok" && sm.running === "other");
+            return true;
+        }, 1000, ""],
+        [() => sm.running === "", 6000, "the choice of the other session ends"],
+        [() => {
+            root.check("the choice is made: no failure, the notice stays (nothing is ended), and it is told", sm.failure === "" && sm.otherChosen === true && sm.shown && sm.noticeItem !== null && root.noticeOf().otherChosen === true);
             return true;
         }, 1000, ""]
     ]

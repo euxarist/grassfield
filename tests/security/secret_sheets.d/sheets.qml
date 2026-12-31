@@ -139,6 +139,8 @@ Item {
             compare(rig.secret.sheet.takesKeys, true);
             compare(named("secretTitle").text, "Vault asks for a password");
             compare(named("secretCallerIntro").text, "Another program sent this message through Vault. It is not verified:");
+            // Upright: an italic draws several Cyrillic letters as Latin ones, in a line that names the program (security review of 2026-12-31).
+            verify(!named("secretCallerIntro").font.italic);
             compare(named("secretCaller_title").text, "Authentication required", "the caller's title, in the caller's block");
             compare(named("secretCaller_message").text, "Unlock the login keyring");
             compare(named("secretGlyph").name, "key");
@@ -1018,6 +1020,51 @@ Item {
                 verify(!item.tipWanted, key + ": the tooltip is not wanted");
                 verify(!item.tipShown, key + ": no tooltip over the sheet");
             }
+        }
+
+        // GF-RQ-003: the title says what is asked, whatever the name in it and at every text size: its words are never cut, a name
+        // drawn wider than two of the sheet's lines is.
+        function test_15e_titlesAreWhole() {
+            const app = n => ({role: "app", name: n, desktopId: "x", icon: "", path: "/usr/bin/x", identified: true, onBehalf: false});
+            const ssid = "Caf\u00e9 de la Gare, invit\u00e9s, 5 GHz.";
+            const long = "Cabinet du docteur Martin, gestion des dossiers des patients, Yaound\u00e9, Bastos";
+            const wide = "\ufdfd".repeat(64);
+            // How it is asked, the name, the words before it, those after it, whether the name is whole.
+            const cases = [
+                [(id, n) => client.prompt(id, {requester: app(n), passwordNew: true, strength: true}), "Nextcloud Desktop Client", "", " asks for a new password", true],
+                [(id, n) => client.prompt(id, {requester: app(n), passwordNew: true, strength: true}), long, "", " asks for a new password", false],
+                [(id, n) => client.prompt(id, {requester: app(n), kind: "confirm"}), "W".repeat(128), "", " asks you to confirm", false],
+                [(id, n) => client.promptNetwork(id, {ssid: n, security: "enterprise", identity: "ana"}), ssid, "The Wi-Fi network \u201c", "\u201d requires WPA2 enterprise credentials.", true],
+                [(id, n) => client.promptPairing(id, {}, {name: n}), "Casque de Marie-Christine", "The Bluetooth device \u201c", "\u201d asks to connect", true],
+                [(id, n) => client.promptPairing(id, {}, {name: n}), wide, "The Bluetooth device \u201c", "\u201d asks to connect", false],
+                [(id, n) => client.promptServer(id), "", "Enter your name and password", " for this server.", true]
+            ];
+            compare(ssid.length, 32);
+            let k = 0;
+            for (const scale of [1, 1.3]) {
+                Appearance.textScale = scale;
+                for (const c of cases) {
+                    k++;
+                    c[0]("p" + k, c[1]);
+                    shown("p" + k);
+                    const title = named("secretTitle"), tag = scale + ": " + title.text;
+                    compare(rig.secret.model.titleNameWidth, 2 * title.width, "two of the title's own lines");
+                    verify(title.text.startsWith(c[2]) && title.text.endsWith(c[3]), tag);
+                    const name = title.text.slice(c[2].length, title.text.length - c[3].length);
+                    if (c[4])
+                        compare(name, c[1]);
+                    else
+                        verify(name.length > 1 && name.endsWith("\u2026") && c[1].startsWith(name.slice(0, -1).trim()), tag);
+                    tryVerify(() => title.lineCount > 1, 1000);
+                    verify(!title.truncated, tag);
+                    verify(title.height >= title.contentHeight, "the sheet leaves the title its height");
+                    // Two lines' worth of name wraps on three here (a sign that does not fit goes to the next one), the words on three.
+                    verify(title.lineCount <= 6, tag + ": " + title.lineCount + " lines");
+                    rig.secret.model.cancel();
+                    tryVerify(() => !rig.secret.model.active, 4000);
+                }
+            }
+            Appearance.textScale = 1;
         }
 
         // R12 reviews of rc14: no text that comes from outside the sheet shows a window-level tooltip, wherever it is drawn

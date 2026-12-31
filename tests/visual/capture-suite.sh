@@ -358,7 +358,7 @@ if want toolbar; then
   edit '.capture.thumbnailSeconds = 15 | .capture.timer = "none" | .capture.hideDesktopIcons = false | .capture.rememberSelection = true | .capture.mode = "selection"'
   # The bar's buttons, on GF-REF at scale 1.25 (logical points). The bar recomposed on 2026-12-10 (UI audit 5.8, owner decision Q-35:
   # Close | Picture, Video | Whole Screen, One Window, An Area, Text in an Area | Options | Capture): these centres are worked out
-  # from the tokens and Inter's advance widths, not yet measured on a screenshot; each click is checked by the state the shell
+  # from the tokens and the former face's advance widths (Inter, until rc20), not yet measured on a screenshot; each click is checked by the state the shell
   # reports, so a layout change fails here instead of passing by luck: measure them again on the first nested run.
   B_PICTURE="606 741"; B_VIDEO="661 741"; B_SCREEN="714 741"; B_WINDOW="746 741"; B_SELECTION="778 741"; B_TEXT="810 741"; B_OPTIONS="875 741"; B_CAPTURE="964 741"
   tb_status() { fl_json capture status; }

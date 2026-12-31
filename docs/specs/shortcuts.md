@@ -33,7 +33,10 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and
     keys run Omarchy's commands. **The trackpad off** (audit of 2026-12-25, A11-41): its key, Settings › Trackpad and
     Search do the same thing, by Omarchy's `omarchy-device-touchpad`; the shell follows the file that command keeps and says the change on the
     screen (`osd.md`, O13). Nobody is left without a pointer (`shell/services/Touchpad.qml`): when the last mouse goes, and when a session
-    starts without one, the trackpad comes back; Settings turns it off only while something else moves the pointer; off by its key or
+    starts without one, the trackpad comes back (the watcher of the kernel's device notices is a kept helper, `shell/lib/KeptProcess.qml`:
+    started again, after a pause that doubles from 1 s to 5 minutes, if it ends while the trackpad is off; stability audit of 2026-12-30,
+    ST-C06; the same holds for the rfkill watcher, the applications watcher, the zoom's focus reader, the orientation reader and the
+    readers of the System Stats popover; `tests/shell/kept_process/`); Settings turns it off only while something else moves the pointer; off by its key or
     by Search with no mouse, the same key or Search brings it back. **The power button** asks: Sleep (the default), Restart, Shut Down or Cancel. Nothing counts down and nothing
     happens without a choice; a second press takes the question away; under the lock the button puts the computer to sleep. (Omarchy
     has logind leave the button to the session: without this it did nothing but the long press, which cuts the power.)
@@ -44,6 +47,9 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and
     keys of the keyboard in use: every action once with its keys, the numbered ones as one row (Super+Ctrl+1…9), nothing that is not
     bound (dictation without a dictation tool, the input sources with one layout). The application in front has its own list beside it when it shares its
     menus (`menubar.md`, "Keyboard Shortcuts"); else the sheet says that it does not.
+    The shell makes its list once the compositor answered and the signs of the keyboard (`keysigns.lua`) are read, beside the interface: a
+    sheet or a menu that asks for it never waits for the disk, and no key is first named as on another keyboard (stability audit ST-C08;
+    `shell/platform/SessionKeys.qml`, `tests/shell/session_keys.sh`).
     The Help sheet takes the keys of its pages from the same answer (`shell/platform/SessionKeys.qml`), and so do Back and Forward in an
     application's menu in the menu bar: its own Ctrl+[ needs AltGr on many keyboards, and Alt+Left is the word before in this session.
     Super with the two keys right of P (^ and $ on a French one) goes back and forward.
@@ -85,6 +91,12 @@ applications, Super with Ctrl is the shell's) and the owner's decisions Q-83 and
     (`SessionConfig.renameCommands`). The shell and Settings each read the file again just before they write, and write nothing when it cannot be read. The
     box says which command its keys will run, by its id (for a kept command, that it is one), and starts with no key ticked: any program can open it, with a name of its choice. What the key does:
     `command-palette.md`, section 3.10.
+20. **KS20 Log out needs no shell** (stability audit of 2026-12-30, ST-L02). Super+Shift+Q, a key no application's command uses here (`forwarding.lua`
+    forwards no Shift+Q), is the compositor's own bind: while the shell answers it opens the Grassfield menu, where Log Out… asks as always; when the
+    shell does not answer within 5 s (not running, stopped in safe mode, hung) it runs `grassfield-session-end logout`, the menu's own path: every app
+    is asked to close and may keep its window to save, then the session ends. Never under the lock, and in a real session only. It is in the list of
+    KS12 and can be changed as any other (it is not one of the three of KS16, which the cahier des charges names); the notices of the liveness probe
+    and of the loop detector name Super+Shift+Q (`security.md`, "Lock coverage"). `tests/shell/shell_watchdog.sh` holds the notice to the bind.
 
 ## Interfaces
 - `config/hypr/grassfield/keys.lua`: the choice (KS1 to KS7), used by `bindings.lua` and `forwarding.lua`. `keysigns.lua` is generated from

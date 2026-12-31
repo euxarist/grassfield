@@ -92,6 +92,15 @@ esac
 exec /usr/bin/pacman.real "$@"
 PACMAN
 chmod 755 /usr/bin/pacman
+# systemd-inhibit (ST-A06): no logind here. What the script asks is written down, and the command it is given runs as under the
+# real one (the script's own PATH finds this one: Omarchy's folder, then /usr/bin).
+cat >/usr/bin/systemd-inhibit <<'INHIBIT'
+#!/bin/bash
+printf '%s\n' "$*" >>/home/carol/marks/inhibit
+while [[ ${1-} == --* ]]; do shift; done
+exec "$@"
+INHIBIT
+chmod 755 /usr/bin/systemd-inhibit
 qu() { printf '%s\n' "$1" >"$T/qu"; }
 recipe() { # name body
   printf '#!/bin/bash\n%s\n' "$2" >"$O/bin/$1"
@@ -159,6 +168,8 @@ expect "the same operation id again -> exit 2, nothing ran again" bash -c "test 
 op=$(newop); pins "$op"
 run "$op" "$(soon)" setup omarchy-remove-game; rc=$?
 expect "a removal recipe -> exit 0" bash -c "test $rc == 0 && tail -1 $M/game | grep -qx removed"
+expect "  its inhibitor says a removal, the install's an install" \
+  bash -c "tail -1 $M/inhibit | grep -q -- '--why=Removing apps' && head -1 $M/inhibit | grep -q -- '--why=Installing apps'"
 op=$(newop); pins "$op"
 run "$op" "$(soon)" setup omarchy-install-broken; rc=$?
 expect "the recipe fails (exit 7) -> exit 1, the exit file says 1" test "$rc:$(exitfile "$op")" == "1:1"
@@ -172,6 +183,14 @@ spid=$(cut -d' ' -f1 "$D/$op.started" 2>/dev/null)
 held=yes
 as_carol flock -n "$RT/omarchy-update.lock" true && held=no
 expect "while the recipe runs, Omarchy's update lock is held, by the script only ($(holders))" test "$held:$(holders)" == "yes:$spid "
+# ST-A06: sleep, idle and shutdown wait for the recipe, as for the helper's operations; the inhibitor follows the script's life and
+# is not in the terminal's foreground group (Ctrl+C does not end it before the recipe has).
+expect "  sleep, idle and shutdown are inhibited for it ($(tail -1 "$M/inhibit" 2>/dev/null))" \
+  grep -qx -- "--what=sleep:idle:shutdown --who=Grassfield Store --why=Installing apps --mode=block tail --pid=$spid -f /dev/null" "$M/inhibit"
+ipid=$(pgrep -u carol -f "tail --pid=$spid " | head -n 1)
+igroup=$(ps -o pgid= "${ipid:-0}" 2>/dev/null | tr -d ' ') sgroup=$(ps -o pgid= "$spid" | tr -d ' ')
+expect "  the inhibitor runs while the recipe does (pid ${ipid:-none}), outside the script's process group ($igroup, $sgroup)" \
+  test -n "$ipid" -a -n "$igroup" -a "$igroup" != "$sgroup"
 op2=$(newop); pins "$op2"
 run "$op2" "$(soon)" setup omarchy-install-game; rc=$?
 expect "  another run meanwhile -> exit 3 (busy), its recipe not run" test "$rc:$(exitfile "$op2")" == "3:3"
@@ -179,6 +198,8 @@ expect "  another run meanwhile -> exit 3 (busy), its recipe not run" test "$rc:
 kill -INT -- "-$(ps -o pgid= "$spid" | tr -d ' ')"
 wait
 expect "Ctrl+C -> exit file 130, the recipe stopped" bash -c "test '$(exitfile "$op")' == 130 && ! grep -q finished $M/slow"
+for _ in $(seq 12); do pgrep -u carol -f "tail --pid=$spid " >/dev/null || break; sleep 0.25; done
+expect "  the inhibitor ended with the script" bash -c "! pgrep -u carol -f 'tail --pid=$spid ' >/dev/null"
 expect "  the lock is free once it ended" as_carol flock -n "$RT/omarchy-update.lock" true
 op=$(newop); pins "$op"
 run "$op" "$(soon)" setup omarchy-install-daemon; rc=$?

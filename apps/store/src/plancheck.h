@@ -175,6 +175,15 @@ QStringList requiredPins(const QString &recipe);
 // A missing file is free.
 bool lockHeld(const QString &path);
 
+// pacman's db.lck names nobody (pacman 7.1, libalpm 16: an empty file of mode 0000 that its holder keeps open and removes), and
+// which process has it open cannot be read without privileges. So the Store calls a lock left behind only when no program that
+// takes it, or that runs pacman, is running (stability audit ST-A12): `comm` is a process's name (/proc/<pid>/comm), and pacman's
+// alone was not enough (another front end of libalpm at work was taken for a lock left behind, and what waited was dropped).
+// The lock itself is only ever removed by the privileged helper, which reads every process's descriptors first.
+bool mayHoldPacmanLock(const QByteArray &comm);
+// One of them runs: a walk of `procRoot` (/proc).
+bool packageManagerRuns(const QString &procRoot = QStringLiteral("/proc"));
+
 // `ownOperation`: the Store's queue runs one now (it holds Omarchy's lock itself; the queue checks the locks again before
 // this one starts), so the locks are not read.
 InstallPlan checkInstall(const QStringList &packages, const PlanTools &tools, bool online, bool ownOperation);

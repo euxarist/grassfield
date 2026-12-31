@@ -640,6 +640,7 @@ Window {
                         }
 
                         TapHandler {
+                            longPressThreshold: 0
                             onTapped: {
                                 list.forceActiveFocus(Qt.MouseFocusReason);
                                 root.pick(row.index);

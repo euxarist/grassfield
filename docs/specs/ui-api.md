@@ -110,6 +110,8 @@ add AlertDetails
 add SelectionRing
 add SectionHeader
 add Popover
+add TextFace singleton
+remove HeadingFont -> TextFace
 add ElidedText
 add PixelGrid
 add SidebarRow
@@ -184,8 +186,8 @@ Properties added to a public type (not machine-checked: the block above tracks t
   Mist's grain alone (the ShaderEffect `Material` drew inline, moved out unchanged: `grainColor` and `strength` required, `origin`,
   `radius`, `itemSize`, `tile`, `grain`), palette-free so that the lock screen, which draws the dark palette whatever the appearance,
   lays the dark Mist's grain over its own Mist; `Material`'s grain is a `MistGrain` named `mistGrain`, its uniforms unchanged.
-  `ClockText`: the clock role of the heading face (Fraunces 96/400, Text Size applied) with digits in cells of one width (R-5.3.4),
-  `text`, `color` (required), `pixelSize`, `axes`, `cell`. No existing user changes. `Material.glassClass`, `Appearance.glassAlpha()`
+  `ClockText`: the clock role (Grassfield Sans 96/400, Text Size applied) with the face's tabular digits (R-5.3.4),
+  `text`, `color` (required), `pixelSize`, `fitWidth`, `drawnSize`, `axes`. No existing user changes. `Material.glassClass`, `Appearance.glassAlpha()`
   and `frosted()`, `GlassTint.targetAlpha()` and `alpha()` have no user left (shell/security moved to Mist in lot 6); they go with
   the glass tokens. Tests: `tests/unit/tst_clocktext.qml`, `tst_mist.qml`, `tst_glassclasses.qml`, `tests/security/tst_lockmist.qml`,
   `tests/security/lock_palette.py`.

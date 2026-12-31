@@ -129,11 +129,17 @@ int main(int argc, char *argv[])
     // leaves (Files' "Search the Store", a second click on its entry).
     QDBusConnection bus = QDBusConnection::sessionBus();
     grassfield::store::StoreInstance instance;
-    if (bus.isConnected()
-        && grassfield::store::claimOrHandOver(bus, &instance, grassfield::store::StoreInstance::cleanPage(parser.value(pageOption)),
-                                              grassfield::store::StoreInstance::cleanToken(qEnvironmentVariable("XDG_ACTIVATION_TOKEN")))
-            == grassfield::store::Launch::Leave)
-        return 0;
+    if (bus.isConnected()) {
+        const grassfield::store::Launch launch
+            = grassfield::store::claimOrHandOver(bus, &instance, grassfield::store::StoreInstance::cleanPage(parser.value(pageOption)),
+                                                 grassfield::store::StoreInstance::cleanToken(qEnvironmentVariable("XDG_ACTIVATION_TOKEN")));
+        // The running Store says nothing (ST-A03): the person is told, within two seconds.
+        if (launch == grassfield::store::Launch::Silent)
+            return grassfield::apps::secondstart::sayNotAnswering(bus, QCoreApplication::translate("SecondStart", "Grassfield Store"),
+                                                                  QStringLiteral("org.grassfield.Store"));
+        if (launch == grassfield::store::Launch::Leave)
+            return 0;
+    }
 
     // The backend outlives the engine (declared first, destroyed last): bindings that run while the engine tears the
     // window down still see it.

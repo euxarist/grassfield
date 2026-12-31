@@ -15,6 +15,11 @@
 #     leave a flag; no runtime directory or a linked one does nothing; an unknown argument does nothing; the counter's own
 #     path (no argument, the unit's) still never starts or resets anything; systemctl and timeout by absolute path; mutants:
 #     the flag removed before the start, no active check, no identity check.
+#   - the stability audit of 2026-12-30. ST-L05: a slow loop, six failures within an hour, none of them three within ten
+#     minutes, ends the same way (a second ledger; five do not; unusable, it counts nothing; mutant: without it the
+#     restarts go on); Try Again leaves shell-safe-mode-again, the file that makes the next safe-mode notice offer the other
+#     session, and clears both ledgers. ST-L02: once the restarts are stopped the compositor is asked to say it (`hyprctl
+#     notify`, with the key that logs out), in the session's language; not without an instance, not when the stop failed.
 # The scratch copies run a stub systemctl: the script's absolute /usr/bin/systemctl is rewritten to it, and every copy is
 # checked to name no real systemctl before it runs (the owner's own user manager is never asked).
 set -euo pipefail
@@ -68,7 +73,14 @@ cat >"$tmp/bin/stat" <<'SH'
 [ "${FAKE_STAT_FAILS:-0}" = 1 ] && exit 1
 exec /usr/bin/stat "$@"
 SH
-chmod +x "$tmp/lib/grassfield-shell-failed" "$tmp/lib/session-gone" "$tmp/bin/systemctl" "$tmp/bin/stat"
+# The compositor's notice (ST-L02): logged with the instance it was sent to.
+cat >"$tmp/bin/hyprctl" <<'SH'
+#!/bin/sh
+echo "hyprctl[${HYPRLAND_INSTANCE_SIGNATURE:-}] $*" >>"$FAKE_LOG"
+[ "${FAKE_HYPRCTL_FAILS:-0}" = 1 ] && exit 1
+exit 0
+SH
+chmod +x "$tmp/lib/grassfield-shell-failed" "$tmp/lib/session-gone" "$tmp/bin/systemctl" "$tmp/bin/stat" "$tmp/bin/hyprctl"
 run() { # <now> [VAR=value...] -> exit code in $rc, stderr in $err; the ledger lives in $tmp/run/grassfield
   local now=$1
   rc=0
@@ -85,6 +97,8 @@ run_real() { # no clock given: the script reads /proc/uptime itself
 ledger() { cat "$tmp/run/grassfield/shell-failures" 2>/dev/null | tr '\n' ' '; }
 stops() { grep -c -x "systemctl --user stop grassfield-shell.service" "$tmp/log" 2>/dev/null || true; }
 others() { grep -v -c -x "systemctl --user stop grassfield-shell.service" "$tmp/log" 2>/dev/null || true; }
+long_ledger() { cat "$tmp/run/grassfield/shell-failures-long" 2>/dev/null | tr '\n' ' '; }
+notices() { grep -c "^hyprctl" "$tmp/log" 2>/dev/null || true; }
 fresh() { rm -rf "$tmp/run/grassfield" "$tmp/log"; : >"$tmp/log"; }
 
 # 1. Three failures within the window: the third stops the shell, once, and writes the state.
@@ -258,6 +272,76 @@ err=$(env -i PATH="$tmp/bin:/usr/bin:/bin" XDG_RUNTIME_DIR="$tmp/run" FAKE_LOG="
 desc="an unknown argument does nothing (exit 2, no ledger, no systemctl)"
 check bash -c '[ "$1" = 2 ] && [ ! -s "$2" ] && [ ! -e "$3" ]' _ "$rc" "$tmp/log" "$tmp/run/grassfield/shell-failures"
 
+# 5c. ST-L05: a slow loop. One failure every 11 minutes: never three within 600 s, six within 3600 s.
+fresh
+for t in 0 660 1320 1980 2640; do run "$t"; done
+desc="ST-L05: five failures 11 minutes apart stop nothing (one in the short ledger, five in the long one)"
+check test "$(stops)" = 0 -a "$(ledger)" = "2640 " -a "$(long_ledger)" = "0 660 1320 1980 2640 " -a ! -e "$flag"
+run 3300
+desc="ST-L05: the sixth within an hour ends the slow loop: the stop, once, and the safe-mode state says which loop"
+check test "$(stops)" = 1 -a "$(cat "$flag")" = "slow 3300 6"
+desc="ST-L05: the journal says it was a slow loop"
+check bash -c '[[ $1 == *"failed 6 times within 3600 s (a slow loop): its restarts stopped"* ]]' _ "$err"
+desc="ST-L05: the long ledger is the user's own file (0600)"
+check test "$(stat -c %a "$tmp/run/grassfield/shell-failures-long")" = 600
+fresh
+for t in 0 800 1600 2400 3200 4000; do run "$t"; done
+desc="ST-L05: six failures 13 minutes 20 s apart are never six within an hour: no stop (the first is forgotten)"
+check test "$(stops)" = 0 -a "$(long_ledger)" = "800 1600 2400 3200 4000 "
+fresh
+mkdir -p "$tmp/run/grassfield"; ln -s /etc/passwd "$tmp/run/grassfield/shell-failures-long"
+for t in 0 660 1320 1980 2640 3300; do run "$t"; done
+desc="ST-L05: a long ledger that is a symlink is not read (replaced by a plain file) and nothing is written through it"
+check test ! -L "$tmp/run/grassfield/shell-failures-long" -a "$(long_ledger)" = "0 660 1320 1980 2640 3300 " -a "$(stops)" = 1
+fresh
+mkdir -p "$tmp/run/grassfield/shell-failures-long.new"
+run 1; run 2
+desc="ST-L05: a long ledger that cannot be written counts nothing and stops nothing: the short one decides alone"
+check test "$(stops)" = 0 -a "$(ledger)" = "1 2 "
+run 3
+check test "$(stops)" = 1 -a "$(cat "$flag")" = "loop 3 3"
+rmdir "$tmp/run/grassfield/shell-failures-long.new"
+loop
+tryagain
+desc="ST-L05: Try Again clears the long ledger too and leaves shell-safe-mode-again (empty, the user's) for the next safe-mode notice"
+check bash -c '[[ ! -e $1/shell-failures-long && -f $1/shell-safe-mode-again && ! -L $1/shell-safe-mode-again && ! -s $1/shell-safe-mode-again && $(stat -c %a "$1/shell-safe-mode-again") == 600 ]]' _ "$tmp/run/grassfield"
+loop
+desc="ST-L05: the counter itself never writes shell-safe-mode-again (a first safe mode offers Try Again and Log Out only)"
+check test ! -e "$tmp/run/grassfield/shell-safe-mode-again"
+loop
+ln -s "$tmp/elsewhere-again" "$tmp/run/grassfield/shell-safe-mode-again"
+tryagain
+desc="ST-L05: a link where shell-safe-mode-again would be is never written through"
+check test ! -e "$tmp/elsewhere-again"
+# 5d. ST-L02: the compositor says it, at once.
+fresh
+run 1 HYPRLAND_INSTANCE_SIGNATURE=sig; run 2 HYPRLAND_INSTANCE_SIGNATURE=sig
+desc="ST-L02: no notice before the loop ends"
+check test "$(notices)" = 0
+run 3 HYPRLAND_INSTANCE_SIGNATURE=sig
+desc="ST-L02: once the restarts are stopped the compositor is asked to say it (hyprctl notify <icon> <time_ms> <color> <message>), with the key that logs out"
+check bash -c '[[ $(grep -c "^hyprctl" "$1") == 1 ]] && grep -qx "hyprctl\[sig\] notify 0 30000 0 Grassfield stopped its menu bar and Dock after repeated problems\. Your open apps keep running\. To log out, press Super+Shift+Q\." "$1"' _ "$tmp/log"
+desc="ST-L02: the notice comes after the stop"
+check bash -c '[[ $(grep -n "^hyprctl" "$1" | cut -d: -f1) -gt $(grep -n -x "systemctl --user stop grassfield-shell.service" "$1" | cut -d: -f1) ]]' _ "$tmp/log"
+fresh
+run 1; run 2; run 3 HYPRLAND_INSTANCE_SIGNATURE=sig GRASSFIELD_LANG=fr
+desc="ST-L02: in French under GRASSFIELD_LANG=fr"
+check grep -qx "hyprctl\[sig\] notify 0 30000 0 Grassfield a arrêté sa barre des menus et son Dock après des problèmes répétés\. Vos apps ouvertes continuent de fonctionner\. Pour fermer la session, appuyez sur Super+Maj+Q\." "$tmp/log"
+fresh
+run 1; run 2; run 3
+desc="ST-L02: without a compositor instance nothing is asked"
+check test "$(notices)" = 0 -a "$(stops)" = 1
+fresh
+run 1; run 2; run 3 HYPRLAND_INSTANCE_SIGNATURE=sig FAKE_STOP_FAILS=1
+desc="ST-L02: a stop that failed says nothing on the screen (the restarts go on)"
+check test "$(notices)" = 0
+fresh
+run 1; run 2; run 3 HYPRLAND_INSTANCE_SIGNATURE=sig FAKE_HYPRCTL_FAILS=1
+desc="ST-L02: a notice the compositor cannot show changes nothing (exit 0, the state written) and is said in the journal"
+check bash -c '[ "$1" = 0 ] && [ -e "$2" ] && [[ $3 == *"the compositor could not show the notice either"* ]]' _ "$rc" "$flag" "$err"
+desc="ST-L02: the key the notice names is the one the session binds to Log out"
+check grep -q '^bind("SUPER + SHIFT + Q", "Log out",' "$root/config/hypr/grassfield/bindings.lua"
+
 # 6. Static: the unit starts this script through OnFailure= of the shell, hardened, installed by the PKGBUILD.
 u=$root/packaging/systemd/grassfield-shell-failed.service
 desc="grassfield-shell.service names the counter as its only OnFailure= (ADR-0041 S2: Omarchy's sleep lock is armed by grassfield-security.service, which holds the inhibitor), with the SQ-2 A backstop (10 starts in 5 minutes)"
@@ -268,6 +352,17 @@ desc="the unit clears the script's three test variables, so the session never ho
 check grep -qx "UnsetEnvironment=GRASSFIELD_SHELL_FAIL_WINDOW GRASSFIELD_SHELL_FAIL_COUNT GRASSFIELD_SHELL_FAIL_NOW" "$u"
 desc="the shell unit keeps systemd's RestartMode=normal (a RestartMode=direct would skip 'failed' and OnFailure= would never run)"
 check bash -c '! grep -q "^RestartMode=" "$1" || grep -qx "RestartMode=normal" "$1"' _ "$root/packaging/systemd/grassfield-shell.service"
+# Stability audit of 2026-12-30, ST-L14: "Lock coverage" said the shell restarts after 1 s; the unit says 100 ms.
+desc="ST-L14: the spec (security.md, Lock coverage) gives each unit the restart delay its unit file has"
+check python3 -I - "$root/packaging/systemd" "$root/docs/specs/security.md" <<'PY'
+import re, sys
+units, spec = sys.argv[1], " ".join(open(sys.argv[2]).read().split())
+def delay(unit):
+    return re.search(r"^RestartSec=(\S+)$", open(f"{units}/{unit}").read(), re.M).group(1)
+shell = re.search(r"- `grassfield-shell\.service`: `Restart=always` \([^)]*\), `RestartSec=([^`]+)`", spec)
+security = re.search(r"`grassfield-security\.service` \(`Restart=always`, `RestartSec=([^`]+)`", spec)
+sys.exit(0 if shell and security and shell.group(1) == delay("grassfield-shell.service") and security.group(1) == delay("grassfield-security.service") else 1)
+PY
 desc="the counter is reachable only through OnFailure= of the shell: no [Install] section, not in the autostart, named by no other unit or drop-in"
 check bash -c '! grep -q "^\[Install\]" "$1" && ! grep -q "WantedBy=\|RequiredBy=" "$1" && ! grep -q "shell-failed" "$2" && [ "$(grep -l "grassfield-shell-failed" "$3"/systemd/*.service "$3"/systemd/*.d/* 2>/dev/null | grep -v "grassfield-shell-failed.service$" | tr "\n" " ")" = "$3/systemd/grassfield-shell.service " ]' _ "$u" "$root/config/hypr/grassfield/autostart.lua" "$root/packaging"
 desc="the sandbox keeps what the stop needs (AF_UNIX for the manager's private socket) and pins ProtectHome=read-only (opus review U6)"
@@ -312,6 +407,10 @@ mutant no-prune 's|now - \$1 <= w|1|'
 fresh; runm no-prune 0; runm no-prune 300; runm no-prune 700
 desc="mutant: without the window the failure of 700 s ago still counts and the third stops (the real script forgets it)"
 check test "$(stops)" = 1
+mutant no-slow 's|\[ "$count_long" -ge "$LONG_COUNT" \] \|\| exit 0|exit 0|'
+fresh; for t in 0 660 1320 1980 2640 3300; do runm no-slow "$t"; done
+desc="mutant: without the slow loop's threshold six failures within an hour stop nothing (the real script stops)"
+check test "$(stops)" = 0
 tryagainm() { # <name> [VAR=value...]
   local name=$1
   shift

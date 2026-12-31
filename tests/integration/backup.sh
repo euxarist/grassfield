@@ -122,8 +122,18 @@ part_one() {
   is "stopped: said so" "$(json '.destinations[0].lastResult')" stopped
   is "stopped: no lock is left" "$(ls "$t/usb/Grassfield Backups/locks" | wc -l)" 0
   ok "and the backups before it are whole" env RESTIC_PASSWORD="$key" "$restic" -q -r "$t/usb/Grassfield Backups" check
+  # A run that does not end (stability audit 2026-12-30, ST-B09): the program stops it at its time limit, here 1.5 s into a backup of 15 s.
+  before=$(snaps "$t/usb" | jq length)
+  said=$(restic=$t/slow-restic limit=1500 gb run --scheduled 2>&1; echo "code $?")
+  is "past its time limit: the run ends as a failure" "$(tail -n1 <<<"$said")" "code 1"
+  ok "past its time limit: the journal says so" grep -qx "grassfield-backup: the backup is stopped at its time limit" <<<"$said"
+  is "past its time limit: the place says why, and since when" "$(json '.destinations[0] | "\(.lastResult) \(.trouble > 0)"')" "timeout true"
+  is "past its time limit: no lock is left" "$(ls "$t/usb/Grassfield Backups/locks" | wc -l)" 0
+  is "past its time limit: no backup was made" "$(snaps "$t/usb" | jq length)" "$before"
+  ok "and the backups before it are whole" env RESTIC_PASSWORD="$key" "$restic" -q -r "$t/usb/Grassfield Backups" check
   gb run --scheduled
   ok "the next run makes the backup" test "$(snaps "$t/usb" | jq length)" -gt "$before"
+  is "and the place is good again" "$(json '.destinations[0] | "\(.lastResult) \(.trouble // 0)"')" "ok 0"
   rm "$home/Documents/large"
 }
 

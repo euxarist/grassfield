@@ -116,7 +116,7 @@ Singleton {
         // Nothing can be limited and nothing is held: the helper has nothing to do.
         if (!root.engaged && !Logic.anyLimitable(result.pids))
             return;
-        roundProc.command = Logic.roundArgs(root.base, result.pids, root.onBattery, root.streamNodeIds);
+        roundProc.command = Logic.bounded(Logic.roundArgs(root.base, result.pids, root.onBattery, root.streamNodeIds));
         roundProc.running = true;
     }
 
@@ -147,7 +147,7 @@ Singleton {
     function startWake(): void {
         if (wakeProc.running || (!root.wakeAllQueued && root.wakeQueue.length === 0))
             return;
-        wakeProc.command = Logic.wakeArgs(root.base, root.wakeAllQueued ? null : root.wakeQueue);
+        wakeProc.command = Logic.bounded(Logic.wakeArgs(root.base, root.wakeAllQueued ? null : root.wakeQueue));
         root.wakeAllQueued = false;
         root.wakeQueue = [];
         wakeProc.running = true;
@@ -171,7 +171,8 @@ Singleton {
     Process {
         id: resetProc
 
-        command: Logic.resetArgs(root.base)
+        // Bounded, as the round and the wake are (Logic.bounded): everything here waits for resetDone.
+        command: Logic.bounded(Logic.resetArgs(root.base))
         onRunningChanged: {
             if (running)
                 return;

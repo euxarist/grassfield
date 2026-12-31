@@ -6,7 +6,9 @@
 // GRASSFIELD_STATE_HOME) adds ".Dev" in a dev session and a digest of that directory.
 #pragma once
 
+#include "pty.h"
 #include "runmode.h"
+#include "secondstart.h"
 
 #include <QCryptographicHash>
 #include <QDBusConnection>
@@ -52,7 +54,8 @@ public:
     }
 
     // Where a window may be asked to open: nowhere in particular, or a folder that is there.
-    static bool usableDirectory(const QString &directory) { return directory.isEmpty() || (QDir::isAbsolutePath(directory) && QFileInfo(directory).isDir()); }
+    // The disk is asked with a limit on the wait (pty.h, ST-A04): this runs in the Terminal that has every window.
+    static bool usableDirectory(const QString &directory) { return directory.isEmpty() || (QDir::isAbsolutePath(directory) && folderAnswers(directory)); }
 
 public slots:
     Q_SCRIPTABLE void NewWindow(const QString &directory, const QString &token)
@@ -69,12 +72,19 @@ signals:
     void dropDownRequested(const QString &token);
 };
 
-enum class Claim { Run, Leave };
+enum class Claim {
+    Run,    // the name is this process's
+    Leave,  // the running Terminal has the request
+    Silent, // the running Terminal did not answer in time (secondstart.h, ST-A03): main() says so and leaves
+};
 
-// A launch takes the bus name (Run), or hands its request over to the Terminal that holds it and leaves (Leave), whatever the
-// answer; it runs only when the name has no owner left, after taking it (Memos' rule). `answerMs` bounds the wait.
-inline Claim claimOrHandOver(QDBusConnection &bus, TerminalInstance *instance, bool dropDown, const QString &directory, const QString &token, int answerMs = 25000)
+// A launch takes the bus name (Run), or hands its request over to the Terminal that holds it and leaves; it runs only when the
+// name has no owner left, after taking it (Memos' rule). `answerMs` bounds the wait; a Terminal started less than `startingMs` ago
+// that says nothing is still starting, and the launch leaves as if it had answered (the request is queued for it).
+inline Claim claimOrHandOver(QDBusConnection &bus, TerminalInstance *instance, bool dropDown, const QString &directory, const QString &token,
+                             int answerMs = grassfield::apps::secondstart::kAnswerMs, int startingMs = grassfield::apps::secondstart::kStartingMs)
 {
+    namespace secondstart = grassfield::apps::secondstart;
     bus.registerObject(TerminalInstance::objectPath(), instance, QDBusConnection::ExportScriptableSlots);
     for (int attempt = 0; attempt < 2; ++attempt) {
         if (bus.registerService(TerminalInstance::serviceName()))
@@ -84,13 +94,10 @@ inline Claim claimOrHandOver(QDBusConnection &bus, TerminalInstance *instance, b
         if (!dropDown)
             call << directory;
         call << token;
-        const QDBusMessage reply = bus.call(call, QDBus::Block, answerMs);
-        if (reply.type() == QDBusMessage::ReplyMessage)
-            return Claim::Leave;
-        const QString error = reply.errorName();
-        const bool noOwner = error == QLatin1String("org.freedesktop.DBus.Error.ServiceUnknown") || error == QLatin1String("org.freedesktop.DBus.Error.NameHasNoOwner")
-            || (bus.interface() && !bus.interface()->isServiceRegistered(TerminalInstance::serviceName()).value());
-        if (!noOwner)
+        const secondstart::Answer answer = secondstart::handOver(bus, call, answerMs, startingMs);
+        if (answer == secondstart::Answer::Silent)
+            return Claim::Silent;
+        if (answer != secondstart::Answer::NoOwner)
             return Claim::Leave;
     }
     return Claim::Leave;

@@ -483,7 +483,11 @@ A pen, an arrow, a rectangle and a highlighter over the live screen, or over the
 - **Nothing is saved** unless the person captures the screen: with the keys, or with the toolbar, which opens over the drawing and
   leaves it open, as does a screenshot's own frozen screen (ExclusiveSurfaces, `over` and `under`). Every other full-attention surface
   closes it. The bar is not in the picture: the shell acknowledges the `shooting` phase only once it is off the screen
-  (`CaptureState.drawingReady`). A recording shows the bar as it shows everything else.
+  (`CaptureState.drawingReady`). A recording shows the bar as it shows everything else. A `shooting` phase that lasts longer than
+  `capture.freezeWaitMs` is a helper that ended and left its state behind: the bar and the drawing come back by themselves
+  (`shotOverdue`; they stayed hidden for as long as that state was there, on a surface that holds the pointer and the keyboard of
+  every display; the stability audit of 2026-12-30, ST-V06; `tests/unit/tst_capturedraw.qml`
+  `test_aShotThatNeverEndsBringsTheBarBack`).
 - **Closing.** Esc (or Close) erases the drawing and leaves; the lock and a security sheet that may hold the keyboard do the same. The
   next one starts empty. Nothing opens it under the lock or such a sheet (`CaptureDraw.begin`).
 - Not built: a line, an ellipse, text, widths, an eraser. The decision asks for none.

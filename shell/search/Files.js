@@ -176,3 +176,46 @@ function parseXbel(text, home, max) {
     const limit = max === undefined ? MAX_RECENT : max;
     return out.length > limit ? out.slice(0, limit) : out;
 }
+
+// The longest answer of recent-documents.py that is read (its own MAX_ANSWER, in characters).
+const MAX_RECENT_ANSWER = 1024 * 1024;
+
+// The shell itself never reads recently-used.xbel: recent-documents.py does, in a process of its own (the file has no size
+// limit, and parseXbel on the GUI thread took 0.4 s for 4 MB; stability audit ST-C03). Its answer, {"v": 1, "documents":
+// [{path, mime, modified, apps}]}, read as untrusted text -> what parseXbel(text, home) gives, or null when it is not such
+// an answer (the caller keeps the list it has). The paths are checked again here.
+function parseRecentAnswer(text, home, max) {
+    if (typeof text !== "string" || text.length > MAX_RECENT_ANSWER)
+        return null;
+    let doc;
+    try {
+        doc = JSON.parse(text);
+    } catch (e) {
+        return null;
+    }
+    if (!doc || typeof doc !== "object" || doc.v !== 1 || !Array.isArray(doc.documents))
+        return null;
+    const limit = max === undefined ? MAX_RECENT : max;
+    const out = [];
+    for (const d of doc.documents) {
+        if (out.length >= limit)
+            break;
+        if (!d || typeof d !== "object" || typeof d.path !== "string")
+            continue;
+        const path = homePath(d.path, home);
+        if (path === "")
+            continue;
+        const apps = [];
+        for (const a of Array.isArray(d.apps) ? d.apps : []) {
+            if (a && typeof a === "object")
+                apps.push({name: typeof a.name === "string" ? a.name : "", cmd: typeof a.cmd === "string" ? a.cmd : ""});
+        }
+        out.push({path: path, mime: typeof d.mime === "string" ? d.mime : "", modified: typeof d.modified === "number" && isFinite(d.modified) ? d.modified : 0, apps: apps});
+    }
+    return out;
+}
+
+// How Search and the Recents menu run recent-documents.py (`script`: its path) on `file`: bounded in time, never by the GUI thread.
+function recentCommand(script, file, home) {
+    return ["timeout", "-k", "1", "5", "python3", "-I", script, file, home, String(MAX_RECENT)];
+}

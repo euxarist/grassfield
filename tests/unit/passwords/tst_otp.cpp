@@ -1,4 +1,4 @@
-// The one-time codes (docs/specs/passwords.md section "One-time codes"; ADR-0121): the vectors of RFC 6238, what a site or a person may write, and what is refused.
+// The one-time codes (docs/specs/passwords.md section "One-time codes"; ADR-0125): the vectors of RFC 6238, what a site or a person may write, and what is refused.
 #include "otp.h"
 
 #include "fakevault.h"

@@ -3,6 +3,7 @@
 #include "filelogic.h"
 #include "navlogic.h"
 #include "volumelogic.h"
+#include "workers.h"
 
 #include <QCoreApplication>
 #include <QDir>
@@ -10,12 +11,14 @@
 #include <QFileInfo>
 #include <QLocale>
 #include <QStorageInfo>
+#include <QThread>
 
 #include <KIO/Global>
 #include <KIO/Job>
 #include <KJob>
 
 #include <algorithm>
+#include <optional>
 
 namespace OperationError
 {
@@ -63,18 +66,49 @@ QString wentAway(const Place &place, const Facts &f, bool destination)
 }
 } // namespace
 
+namespace
+{
+// What asks a mount about itself (statfs, realpath) is read off the GUI thread and waited for Workers::kQuickMs (stability
+// audit ST-F02): the volume of an error is asked about at the very moment it may have stopped answering, and the answer was
+// waited for on the GUI thread, in every window. Nothing when the mount has not answered; read where it is asked from a worker.
+template <typename T, typename Read>
+std::optional<T> withDeadline(const QString &key, Read &&read)
+{
+    const QCoreApplication *app = QCoreApplication::instance();
+    if (!app || QThread::currentThread() != app->thread())
+        return read();
+    return Workers::readNow<T>(key, std::forward<Read>(read));
+}
+
+Place readPlace(const QUrl &url);
+} // namespace
+
 bool Place::gone() const
 {
     if (root.isEmpty())
         return false;
-    // Pulled out: its device goes at once, its mount a moment later (udisks2 takes it away).
-    if (device.startsWith(QLatin1String("/dev/")) && !QFileInfo::exists(device))
-        return true;
-    const QStorageInfo now(root);
-    return !now.isValid() || now.rootPath() != root || QString::fromLocal8Bit(now.device()) != device;
+    // A mount that does not answer is not known to be gone.
+    return withDeadline<bool>(root, [root = root, device = device] {
+               // Pulled out: its device goes at once, its mount a moment later (udisks2 takes it away).
+               if (device.startsWith(QLatin1String("/dev/")) && !QFileInfo::exists(device))
+                   return true;
+               const QStorageInfo now(root);
+               return !now.isValid() || now.rootPath() != root || QString::fromLocal8Bit(now.device()) != device;
+           })
+        .value_or(false);
 }
 
 Place placeOf(const QUrl &url)
+{
+    if (!url.isLocalFile())
+        return readPlace(url); // nothing is read
+    // A mount that does not answer names no volume, as a folder of the system's.
+    return withDeadline<Place>(QDir::cleanPath(url.toLocalFile()), [url] { return readPlace(url); }).value_or(Place());
+}
+
+namespace
+{
+Place readPlace(const QUrl &url)
 {
     Place place;
     if (!url.isLocalFile()) {
@@ -94,6 +128,7 @@ Place placeOf(const QUrl &url)
     place.name = VolumeLogic::volumeName(volume.name(), sectors > 0 ? sectors * 512 : quint64(std::max<qint64>(0, volume.bytesTotal())));
     return place;
 }
+} // namespace
 
 QString volumeTitle(const QUrl &url)
 {
@@ -251,11 +286,16 @@ Facts factsOf(const KJob *job, const Place &to, const Place &from, const Amounts
     if (job->error() == KIO::ERR_DISK_FULL) {
         // KIO names one of the sources, any of them: the first one is seldom the one that does not fit.
         f.item.clear();
-        if (!to.server && f.total > 0) {
-            const QStorageInfo volume(to.root.isEmpty() ? QStringLiteral("/") : to.root);
+        if (!to.server && f.total > 0 && !to.root.isEmpty()) {
+            // How much room is left, asked with a deadline (withDeadline): unknown when the volume does not answer.
+            const qint64 room = withDeadline<qint64>(to.root, [root = to.root] {
+                                    const QStorageInfo volume(root);
+                                    return volume.isValid() ? volume.bytesAvailable() : qint64(-1);
+                                })
+                                    .value_or(-1);
             const qint64 left = f.total - a.bytesDone;
-            if (volume.isValid() && !to.root.isEmpty() && left > volume.bytesAvailable())
-                f.missing = left - volume.bytesAvailable();
+            if (room >= 0 && left > room)
+                f.missing = left - room;
         }
     }
     return f;

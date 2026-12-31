@@ -7,6 +7,8 @@
 // include: unit-tested (compositor/tests/ToplevelDragTest.cpp); the glue (ToplevelDrag.*) feeds it the requests, the drag
 // events it observes on the wire and Hyprland's window events.
 
+#include "EventThrottle.hpp"
+
 #include <cstdint>
 #include <optional>
 #include <unordered_map>
@@ -80,6 +82,17 @@ namespace gf::toplevelDrag {
         std::optional<Id> toplevel; // the toplevel that followed the pointer until then (attached and mapped), if any
     };
 
+    // How long a released drag keeps its window out of the target's selection, and so Hyprland's own pointer-focus pass held
+    // back, while its target does not finish (ST-P02). A target that takes a drop answers within a frame or two; one that
+    // has not after two seconds hangs or never will.
+    inline constexpr uint64_t kReleasedWaitMs = 2000;
+
+    // The xdg_toplevel_drag_v1 objects, and the bindings of the manager, one client may hold (core/EventThrottle.hpp admit(),
+    // ST-P03): a client makes one object per drag and destroys it at the drag's end, and binds the manager once. Every pointer
+    // motion walks the live objects, so 16 of them; past that the client gets inert ones (a browser that leaked its objects
+    // would lose the following window of its next torn-off tab, never its connection), up to 256 in all.
+    inline constexpr gf::events::ObjectLimit kObjectLimit{.live = 16, .inert = 240};
+
     class CDrag {
       public:
         Phase phase() const {
@@ -111,12 +124,20 @@ namespace gf::toplevelDrag {
         // wl_data_offer.finish), which may be late or never. So the window's drag ends here, as a drop: it follows no more and
         // takes no part in the target any more, whatever comes later. Dragging and not released yet: the release is kept until
         // the drag ends, and the End names the toplevel that followed (the window to place); otherwise nullopt.
-        std::optional<End> release();
+        // `nowMs`: a monotonic clock in milliseconds, kept for releaseWaitOver().
+        std::optional<End> release(uint64_t nowMs = 0);
 
         // A release came during this drag (sticky until it ends).
         bool released() const {
             return m_released;
         }
+
+        // The released drag's target has not finished kReleasedWaitMs after the release (`nowMs`, the clock release() was given):
+        // the window takes part in the target's selection again, so excludes() is false from here on and the glue holds back no
+        // pointer motion for this drag any more (stability audit of 2026-12-30, ST-P02: a tab dropped on a client that hangs never
+        // finishes, Hyprland keeps its drag, and every pointer motion was held back without a limit). True once, at the change.
+        // The drag itself goes on as before: its end, whenever Hyprland sends it, is still a drop (dropBeforeEnd, end).
+        bool releaseWaitOver(uint64_t nowMs);
 
         // Hyprland 0.56.2 sends wl_data_source.cancelled without dnd_drop_performed first for a drop nobody accepted, and for
         // one whose target finished without receiving (Chromium's tab drag); Chromium reads a cancel without a drop as Escape
@@ -151,7 +172,8 @@ namespace gf::toplevelDrag {
         // The attached toplevel takes no part in the selection of the drag target (the spec, until the drag ends): Dragging, a
         // toplevel attached and mapped, released or not. After the release Hyprland 0.56.2 keeps its drag until the target
         // finishes, and its own pointer-focus pass would send the window an enter for its own drag (counter-review of
-        // 2dcae1f2): the glue keeps picking the target without it, without moving it.
+        // 2dcae1f2): the glue keeps picking the target without it, without moving it, for kReleasedWaitMs at most
+        // (releaseWaitOver).
         bool excludes() const;
 
         // Where the window goes with the pointer at `pointer`, the window's top-left being `topLeft` now; nullopt unless
@@ -172,6 +194,8 @@ namespace gf::toplevelDrag {
         bool                 m_mapped  = false;
         bool                 m_stepped  = false; // a step happened since the toplevel follows
         bool                 m_released = false; // a pointer button was released during the drag
+        uint64_t             m_releasedAtMs = 0; // when (release()'s clock)
+        bool                 m_waitOver = false; // the released drag's target took too long: the window is no longer excluded
         bool                 m_dropSent = false; // the source got dnd_drop_performed (Hyprland's or the plugin's)
         std::optional<Point> m_grab;            // the pointer minus the window's top-left (nullopt: measured at the first step)
     };

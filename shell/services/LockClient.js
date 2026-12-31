@@ -22,6 +22,9 @@ var IPC = {
 var REQUEST_RETRY_MS = 250;
 var REQUEST_BUDGET_MS = 10000;
 
+// A state that does not parse is read once more after this long (LockClient.lookAgain): longer than a write over the file takes.
+var LOOK_AGAIN_MS = 250;
+
 // The security root next to the UI's root.
 function securityRoot(shellDir) {
     var dir = String(shellDir || "");
@@ -62,4 +65,40 @@ var INHIBIT_RENEW_MS = 60000;
 
 function inhibitSeconds(inhibited) {
     return inhibited === true ? INHIBIT_SECONDS : 0;
+}
+
+// ---- a security process that publishes nothing (stability audit of 2026-12-30, ST-L07 and ST-C05) ----
+// While it publishes no fresh state the UI reads locked (fail closed) and refuses Apps, the Dock's keyboard and the menus.
+// That stays as it is. What is added: the menu bar says it once it has lasted NOTICE_AFTER_MS (a security process that starts
+// with the session, or comes back after a crash, publishes within a few seconds, which is not worth a line), the UI's own try is repeated, RESTART_FIRST_MS after the state went
+// missing and then twice as long each time up to RESTART_MAX_MS (the probe's own longest delay), and the person has Try Now.
+var NOTICE_AFTER_MS = 8000;
+var RESTART_FIRST_MS = 15000;
+var RESTART_MAX_MS = 600000;
+// After Try Now the button is away for this long: the unit needs a few seconds to publish its first state.
+var TRY_NOW_HOLD_MS = 10000;
+var SECURITY_UNIT = "grassfield-security.service";
+
+// The wait before the try after one that waited `ms`.
+function nextRestartWait(ms) {
+    var last = typeof ms === "number" && isFinite(ms) && ms >= RESTART_FIRST_MS ? ms : RESTART_FIRST_MS;
+    return Math.min(last * 2, RESTART_MAX_MS);
+}
+
+// The UI's own try, by itself. A security process that has published nothing since this UI started is restarted ONCE (it is
+// hung before its first state, or it is the process of an older build, which hosts no lock): exactly what the UI did before.
+// Every other try is a start: `everKnown` (a state was read since this UI started) or `restarted` (this UI restarted the unit
+// already, by itself or by Try Now). A start brings a stopped unit back and leaves one that still runs, slow or hung, to the
+// probe, which waits longer before it kills (grassfield-shell-watchdog). A restart at every try killed, on a slow machine (a
+// first start under load, software rendering), a healthy process that was about to publish, and with the probe's own
+// restarts used up the unit's five starts in 300 s. Neither resets the unit's start limit: a unit that failed five times
+// stays the probe's, and the person's (tryNowCommand).
+function restartCommand(everKnown, restarted) {
+    return ["systemctl", "--user", "--no-block", everKnown === true || restarted === true ? "start" : "restart", SECURITY_UNIT];
+}
+
+// Try Now, asked by the person: the unit's failed state and start limit are reset and it is restarted, as the probe's recovery
+// does after its delay. The compositor keeps a lock that is held; the new process takes it back from its marker.
+function tryNowCommand() {
+    return ["sh", "-c", "systemctl --user reset-failed \"$1\"; exec systemctl --user --no-block restart \"$1\"", "sh", SECURITY_UNIT];
 }

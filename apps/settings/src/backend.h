@@ -165,6 +165,14 @@ public:
     Q_INVOKABLE QVariantMap readText(const QString &path) const;
     // Atomic replace (QSaveFile); creates the directory. Returns "" on success, else an error message.
     Q_INVOKABLE QString writeText(const QString &path, const QString &text) const;
+    // writeText for a file another program writes too (grassfield.json: the shell, shell/store/SettingsStore.qml writeScript), whose
+    // change between this program's read and its write was lost (stability audit 2026-12-30, ST-F08). The text replaces the file
+    // only while the file still is what was read (`existed`, `expected`: readText's exists and text); the check and the replace
+    // are one step under the lock both writers take on the file's folder (flock; no lock file). Returns staleText when the file
+    // changed, and writes nothing: the caller reads again and puts its change into the new file (ConfigStore.qml change).
+    Q_INVOKABLE QString replaceText(const QString &path, bool existed, const QString &expected, const QString &text) const;
+    Q_PROPERTY(QString staleText READ staleText CONSTANT)
+    QString staleText() const { return QStringLiteral("\x1f" "stale"); } // i18n-ignore: no message is this: never shown
     // Keyboard > Keyboard Shortcuts… (ShortcutChangeSheet.qml): while its field records, the session's own shortcuts wait and their keys reach the
     // window that has the keyboard (shortcutinhibitor.h, handed over by main.cpp). Whether they wait: false where the compositor does
     // not offer it, and in tests.
@@ -481,8 +489,9 @@ private:
     // `reduce`: what finished carries instead of the whole output (installedSize).
     void start(const QStringList &argv, const QString &tag, int timeoutMs, Track track, const QProcessEnvironment &env,
                const std::function<QString(const QByteArray &)> &reduce = {});
+    // `finish`: a change, which ends before the application quits by itself (busjobs.h Finish::BeforeQuit); never a reading.
     void runBus(const QString &tag, std::function<QString(grassfield::settings::BusCaller &, QString *)> job, int timeoutMs, bool session = false,
-                bool action = false);
+                bool action = false, bool finish = false);
     bool beginAction(const QString &tag, const QString &what);
     void endAction(const QString &tag);
     grassfield::settings::InFlight m_actions;

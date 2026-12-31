@@ -41,12 +41,15 @@ Grassfield's own.
 - Traffic lights (three coloured dots), a Genie minimize, Dock magnification (not even as an option), a launch bounce, an
   attention hop, a "poof", fanned stacks, a running dot.
 - Refraction, lensing or specular rims. The only translucent material is Highland Mist.
-- Fraunces in running text, menus, controls or the menu bar.
+- The heading roles (page titles, the clock) in running text, menus, controls or the menu bar; another typeface than Grassfield Sans (Inter
+  only for a character it does not have).
+- A font file or a symbol's SVG edited by hand: they are written by `branding/type/build.sh` and `branding/glyphs/build.py`.
 - A literal colour, size, radius, duration, opacity or font in QML or C++ (`just check-literals`). A token without a
   followable `source`, or a source that cites a macOS measurement.
 - Information carried by colour alone.
-- A change to `shell/security/`, the prompter, the update helper, polkit rules, the install script or signing without
-  flagging it for the dedicated security review (R12).
+- A change to `shell/security/`, the prompter, the update helper, polkit rules, the install script, signing, or the typeface
+  and the symbols (`ui/Grassfield/Ui/fonts/`, `branding/type/`, `branding/glyphs/`, `branding/icons/symbolic/`: the lock and the
+  password prompts draw them) without flagging it for the dedicated security review (R12).
 - Running the shell or the plugin against your real session while developing. Use the nested session (`just nested-up`).
 
 ## 4. Always
@@ -103,7 +106,8 @@ Grassfield's own.
 
 The public 1.0 ships only with lots 0 to 14 merged and D1a, D1b, D1c and every existing gate passing. A slice of lot 13 or 14
 that misses its threshold or its security review is left out instead of holding the release (Q-82, ADR-0094). Three parts of José are on
-below their threshold by owner decision (Q-187); their security review is still due.
+below their threshold by owner decision (Q-187); their security review was made by agents other
+than the author, not by a person (2026-12-31).
 
 ## 7. Definition of done
 

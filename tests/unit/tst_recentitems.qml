@@ -103,4 +103,36 @@ TestCase {
         compare(Logic.documentsForApp(list, {name: "Text Editor", cmd: "gedit"}, cleared, 5).map(d => d.path).join(), "/home/u/b.png", "Clear Menu hides older documents");
         compare(Logic.documentsForApp(null, {name: "x", cmd: "x"}, state, 5).length, 0);
     }
+
+    // Stability audit ST-C03: the file is read by search/recent-documents.py, in a process of its own; its answer is untrusted
+    // text (the helper itself: tests/shell/recent_documents.sh; the two together: tests/shell/recent_documents_shell.sh).
+    function test_helperAnswer() {
+        const answer = JSON.stringify({v: 1, documents: [
+            {path: "/home/u/c.md", mime: "", modified: 3, apps: []},
+            {path: "/home/u/a/../b.png", mime: "image/png", modified: 2, apps: [{name: "Image Viewer", cmd: "eog"}, null, "x", {name: 7}]},
+            {path: "/etc/passwd", mime: "", modified: 9, apps: []},
+            {path: "/home/u/.ssh/id", mime: "", modified: 9, apps: []},
+            {path: 7}, null, "junk",
+            {path: "/home/u/loose.txt", mime: 5, modified: "soon", apps: "none"}
+        ]});
+        const r = Files.parseRecentAnswer(answer, "/home/u");
+        compare(r.map(d => d.path).join(), "/home/u/c.md,/home/u/b.png,/home/u/loose.txt", "the paths are checked again: the home folder, nothing hidden");
+        compare(JSON.stringify(r[1].apps), JSON.stringify([{name: "Image Viewer", cmd: "eog"}, {name: "", cmd: ""}]));
+        compare(JSON.stringify(r[2]), JSON.stringify({path: "/home/u/loose.txt", mime: "", modified: 0, apps: []}), "a field of the wrong type is its empty value");
+        compare(Files.parseRecentAnswer(answer, "/home/u", 1).length, 1, "capped");
+        compare(Files.parseRecentAnswer(answer, "").length, 0, "no home folder: nothing");
+        // What is not an answer is null: the caller keeps the list it has.
+        for (const bad of ["", "not json", "[]", "null", "{}", "{\"v\":2,\"documents\":[]}", "{\"v\":1,\"documents\":{}}", "{\"v\":1,\"documents\":[]", undefined, null, 4])
+            compare(Files.parseRecentAnswer(bad, "/home/u"), null, String(bad));
+        compare(Files.parseRecentAnswer("{\"v\":1,\"documents\":[]}", "/home/u").length, 0, "an empty list is an answer");
+        compare(Files.parseRecentAnswer("{\"v\":1,\"documents\":[]}" + " ".repeat(Files.MAX_RECENT_ANSWER), "/home/u"), null, "an answer longer than the helper may give is not read");
+        const many = JSON.stringify({v: 1, documents: Array.from({length: Files.MAX_RECENT + 50}, (x, i) => ({path: "/home/u/f" + i, mime: "", modified: 0, apps: []}))});
+        compare(Files.parseRecentAnswer(many, "/home/u").length, Files.MAX_RECENT);
+    }
+
+    function test_helperCommandIsBounded() {
+        const argv = Files.recentCommand("/s/recent-documents.py", "/d/recently-used.xbel", "/home/u");
+        compare(argv.slice(0, 4).join(" "), "timeout -k 1 5", "bounded in time");
+        compare(argv.slice(4).join(" "), "python3 -I /s/recent-documents.py /d/recently-used.xbel /home/u " + Files.MAX_RECENT);
+    }
 }

@@ -7,7 +7,10 @@ import Quickshell
 Scope {
     property string running: ""
     property string failure: ""
+    property bool offerOther: false
+    property bool otherChosen: false
 
     signal tryAgain
     signal logOut
+    signal openOther
 }

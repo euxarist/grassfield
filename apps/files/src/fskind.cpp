@@ -10,12 +10,15 @@
 #include <climits>
 #include <cstdlib>
 #include <memory>
+#include <sys/stat.h>
 #include <sys/vfs.h>
 
 namespace
 {
 QMutex g_probeMutex;
 std::function<FsKind::Probe(const QString &)> g_probe; // under g_probeMutex
+QMutex g_lookMutex; // its own: a test's probe that waits holds the other
+std::function<void(const QString &)> g_look; // under g_lookMutex
 } // namespace
 
 namespace FsKind
@@ -69,6 +72,30 @@ Probe probe(const QString &dir)
     if (::realpath(path.constData(), resolved))
         p.canonical = QFile::decodeName(resolved);
     return p;
+}
+
+void look(const QString &dir)
+{
+    std::function<void(const QString &)> test;
+    {
+        QMutexLocker lock(&g_lookMutex);
+        test = g_look;
+    }
+    if (test) {
+        test(dir);
+        return;
+    }
+    const QByteArray path = QFile::encodeName(dir);
+    char resolved[PATH_MAX];
+    struct stat st{};
+    if (::realpath(path.constData(), resolved))
+        (void)::stat(resolved, &st);
+}
+
+void setLookForTest(std::function<void(const QString &)> look)
+{
+    QMutexLocker lock(&g_lookMutex);
+    g_look = std::move(look);
 }
 } // namespace FsKind
 

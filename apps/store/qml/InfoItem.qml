@@ -24,7 +24,7 @@ Column {
         color: Appearance.windowSecondary
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeInfoLabelSize
-        font.letterSpacing: Appearance.tracking(Tokens.storeInfoLabelSize)
+        font.variableAxes: Appearance.axes(Tokens.storeInfoLabelSize)
     }
 
     ElidedText {
@@ -39,7 +39,7 @@ Column {
         color: Appearance.colors.text
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeInfoValueSize
-        font.letterSpacing: Appearance.tracking(Tokens.storeInfoValueSize)
+        font.variableAxes: Appearance.axes(Tokens.storeInfoValueSize)
     }
 
     LinkText {

@@ -88,7 +88,7 @@ FocusScope {
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.storeLockupNameSize
         font.weight: Tokens.storeLockupNameWeight
-        font.letterSpacing: Appearance.tracking(Tokens.storeLockupNameSize)
+        font.variableAxes: Appearance.axes(Tokens.storeLockupNameSize)
         Accessible.ignored: true
     }
 
@@ -129,12 +129,14 @@ FocusScope {
     }
 
     TapHandler {
+        longPressThreshold: 0
         onTapped: root.open()
     }
 
     // The context menu of an installed app (spec SR22), from the window, as AppLockup's.
     readonly property var host: root.Window.window
     TapHandler {
+        longPressThreshold: 0
         acceptedButtons: Qt.RightButton
         onTapped: eventPoint => {
             if (root.host && root.host.showAppMenu !== undefined)

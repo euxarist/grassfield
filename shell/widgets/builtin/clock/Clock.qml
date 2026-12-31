@@ -135,7 +135,7 @@ WidgetBase {
             font.weight: Tokens.typographyTitleWeight
         }
 
-        // The time in the heading face's clock role (cahier des charges R-5.3.2: Fraunces for the clock; R-5.3.4: digits in
+        // The time in the clock role (cahier des charges R-5.3.2; R-5.3.4: digits in
         // cells of one width), at the widget's figure size, shrunk to the tile's width when it does not fit.
         Item {
             width: parent.width

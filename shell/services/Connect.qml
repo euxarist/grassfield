@@ -127,6 +127,23 @@ Singleton {
     property int seq: 0
     // {seq: function(error)}: what waits for its answer (`people` gets the people).
     property var waiting: ({})
+    // How long each has waited, in seconds, and how long it may (ConnectLogic.answerSeconds; tests shorten it): after that it is
+    // answered "failed" here, as when the service goes away. A late answer then finds nothing waiting.
+    property var ages: ({})
+    property int answerSeconds: Logic.answerSeconds
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: Object.keys(root.waiting).length > 0
+        onTriggered: {
+            const now = Logic.tick(root.ages, Object.keys(root.waiting), root.answerSeconds);
+            root.ages = now.ages;
+            if (now.late.length > 0)
+                console.info("grassfield: connect: no answer in " + root.answerSeconds + " s to " + now.late.length + " request(s)");
+            now.late.forEach(seq => root.answered(seq, "failed"));
+        }
+    }
     function answered(seq: int, error: var): void {
         const done = root.waiting[seq];
         if (!done)
@@ -166,6 +183,9 @@ Singleton {
         }
         switch (msg.type) {
         case "state":
+            // The service speaks: a link lost after this is tried again soon. (Not on the connection itself: a service that
+            // takes the socket and closes it at once, as it does to a second shell, would be asked every two seconds for good.)
+            reconnect.interval = Logic.reconnectFirstMs;
             root.devices = msg.devices;
             // The same ones again are no change: Search makes its rows from them.
             if (JSON.stringify(msg.callers) !== JSON.stringify(root.callers))
@@ -231,7 +251,31 @@ Singleton {
         printErrors: false
         watchChanges: true
         onFileChanged: reload()
-        onLoaded: socket.connected = true
+        onLoaded: {
+            root.serviceThere = true;
+            reconnect.interval = Logic.reconnectFirstMs;
+            socket.connected = true;
+        }
+        onLoadFailed: root.serviceThere = false
+    }
+
+    // The service says it is there (its file) and the link is not: tried again, less and less often (ConnectLogic.reconnectAfter).
+    // Nothing is tried for a Connect that is off: its file is not there.
+    property bool serviceThere: false
+    Timer {
+        id: reconnect
+        interval: Logic.reconnectFirstMs
+        repeat: true
+        running: root.serviceThere && root.socketPath !== "" && !socket.connected
+        // After the try, as MenuBridge's: an interval set inside the handler would count from the try itself.
+        function slower(): void {
+            if (!socket.connected)
+                reconnect.interval = Logic.reconnectAfter(reconnect.interval);
+        }
+        onTriggered: {
+            socket.connected = true;
+            Qt.callLater(reconnect.slower);
+        }
     }
 
     Socket {

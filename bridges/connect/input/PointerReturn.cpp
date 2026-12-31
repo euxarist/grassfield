@@ -1,5 +1,7 @@
 #include "PointerReturn.h"
 
+#include "DBusCast.h"
+
 #include <QDBusArgument>
 #include <QDBusConnectionInterface>
 #include <QPointF>
@@ -41,7 +43,7 @@ namespace gf::connect {
 
     void PointerReturn::onActivated(const QDBusMessage& message) {
         const QString     session = message.arguments().value(0).value<QDBusObjectPath>().path();
-        const QVariantMap options = qdbus_cast<QVariantMap>(message.arguments().value(1));
+        const QVariantMap options = wire::mapOf(message.arguments().value(1));
         if (m_captures.size() >= kMaxCaptures)
             m_captures.clear();
         if (options.contains(kNumber))
@@ -50,15 +52,21 @@ namespace gf::connect {
 
     void PointerReturn::onOver(const QDBusMessage& message) { m_captures.remove(message.arguments().value(0).value<QDBusObjectPath>().path()); }
 
+    // What the ear hears is every program's call of Release in this session: who sent it is asked before one byte of it is read as
+    // anything (stability audit ST-B06), and what is then read is read by its signature (DBusCast.h).
     void PointerReturn::onRelease(const QDBusMessage& message) {
-        const auto        session = message.arguments().value(0).value<QDBusObjectPath>();
-        const QVariantMap options = qdbus_cast<QVariantMap>(message.arguments().value(1));
-        QDBusConnection   bus     = QDBusConnection::sessionBus();
-        if (options.contains(kNumber) || !m_captures.contains(session.path()) || message.service() != bus.interface()->serviceOwner(m_engine).value())
+        const auto session = message.arguments().value(0).value<QDBusObjectPath>();
+        if (!m_captures.contains(session.path()))
+            return;
+        QDBusConnection bus = QDBusConnection::sessionBus();
+        if (message.service().isEmpty() || message.service() != bus.interface()->serviceOwner(m_engine).value())
+            return;
+        const QVariantMap options = wire::mapOf(message.arguments().value(1));
+        if (options.contains(kNumber))
             return;
         QVariantMap again{{kNumber, m_captures.value(session.path())}};
-        if (const QVariant position = options.value(kPosition); position.canConvert<QDBusArgument>())
-            again.insert(kPosition, qdbus_cast<QPointF>(position));
+        if (const auto position = wire::castOf<QPointF>(options.value(kPosition), "(dd)"))
+            again.insert(kPosition, *position);
         QDBusMessage call = QDBusMessage::createMethodCall(m_backend, kPath, kBackend, QStringLiteral("Release"));
         call.setArguments({QVariant::fromValue(session), QString(), again});
         call.setAutoStartService(false);

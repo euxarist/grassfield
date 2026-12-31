@@ -153,6 +153,18 @@ TestCase {
         verify(Logic.summaryPhrases(s).length > 0);
     }
 
+    // Stability audit ST-C07, ST-C13: the updater is stopped after a time and only the end of its error output is taken (run
+    // on stand-ins by tests/shell/tool_bounds).
+    function test_theUpdaterIsBounded() {
+        const argv = Logic.updateCommand("/o/bin/omarchy-agent-usage-update", "limits", ["agy"], ["claude"]);
+        compare(argv.slice(0, 6), ["timeout", "-k", "2", String(Logic.updateLimitSec), "sh", "-c"]);
+        verify(argv[6].indexOf("tail -c " + Logic.updateLogBytes) > 0, "its error output goes through tail");
+        compare(argv.slice(7), ["sh", "/o/bin/omarchy-agent-usage-update", "--limits-only", "--except", "claude", "agy"], "the updater and its arguments are words of their own, never text of the script");
+        verify(Logic.updateLimitSec >= 60 && Logic.updateLimitSec <= 300 && Logic.updateLogBytes <= 65536);
+        compare(Logic.updateCommand("p", "normal", [], [], 1)[3], "1");
+        verify(Logic.updateCut(124) && Logic.updateCut(137) && !Logic.updateCut(0) && !Logic.updateCut(1));
+    }
+
     function test_refreshArguments() {
         compare(Logic.updateArgs("normal", []), []);
         compare(Logic.updateArgs("force", []), ["--force"]);

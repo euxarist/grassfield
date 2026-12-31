@@ -335,6 +335,13 @@ TestCase {
         compare(model.plainLine(null, 10), "");
         compare(model.plainLine("abcdefghijkl", 5), "abcd\u2026");
         compare(model.plainLine("\u00e9 \u00fc \u65e5\u672c", 100), "\u00e9 \u00fc \u65e5\u672c");
+        // The secret sheets' rule (shell/lib/PlainLine.js): nothing invisible is left, and what draws an empty place is a space.
+        compare(model.plainLine("ro\u200bo\u200dt\ufeff\u00ad\u2060\udb40\udc41", 100), "root");
+        compare(model.plainLine("\u3164\u2800", 100), "");
+        compare(model.plainLine("a\u3164\u3164b", 100), "a b");
+        compare(model.plainLine("\uf89d", 100), "\ufffd");
+        compare(model.plainLine("\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645", 100), "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645", "Persian whole");
+        compare(model.plainLine("abc\ud83d\ude00def", 5), "abc\u2026", "the cut splits no pair");
 
         flow.message = "Run /usr/bin/true\n\nAction: org.example.fake\n" + "y".repeat(5000);
         verify(model.message.indexOf("\n") === -1);

@@ -5,6 +5,8 @@ Supersedes, in the parts listed in D-2: ADR-0003, ADR-0024 (all but its radii), 
 and the ID decisions taken under it), ADR-0013 (UI name and staging), ADR-0015 (the look of the controls), ADR-0067 (the
 "macOS 27 first" design rule). Retires gate F1. Adds gate D1.
 
+**Superseded in part** (2026-12-30): its choice of typefaces (Fraunces for the titles, Inter for the text) by ADR-0121, and the drawings of its symbols by ADR-0122.
+
 ## Context
 
 ### Where the tree stands (main 0cffbcb, 1.0.0-rc9 of 2026-11-21)

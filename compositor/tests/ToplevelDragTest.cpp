@@ -581,6 +581,75 @@ TEST(ToplevelDragMisuse, InvalidSourceGoesOnlyToTheObjectsOwnLiveManager) {
     EXPECT_FALSE(misuseRaisable(kClientA, kClientA, kClientB));
 }
 
+// Stability audit of 2026-12-30, ST-P02: a tab dropped on a client that hangs never finishes, Hyprland keeps its drag, and the
+// window stayed out of the target's selection (every pointer motion held back) for as long as that client hung.
+TEST(ToplevelDragRelease, AReleasedDragWhoseTargetDoesNotFinishStopsExcludingItsWindowAfterTwoSeconds) {
+    using gf::toplevelDrag::kReleasedWaitMs;
+    EXPECT_EQ(kReleasedWaitMs, 2000U);
+    auto d = tornOff(40, 12);
+    ASSERT_TRUE(d.excludes());
+    EXPECT_FALSE(d.releaseWaitOver(1'000'000)) << "not released: a drag held for a minute is a drag";
+    ASSERT_TRUE(d.release(50'000));
+    EXPECT_TRUE(d.excludes()) << "Hyprland keeps its drag until the target finishes: the window is still not its own target";
+    EXPECT_FALSE(d.releaseWaitOver(50'000));
+    EXPECT_FALSE(d.releaseWaitOver(50'000 + kReleasedWaitMs - 1));
+    EXPECT_TRUE(d.excludes());
+    EXPECT_TRUE(d.releaseWaitOver(50'000 + kReleasedWaitMs)) << "said once, at the change";
+    EXPECT_FALSE(d.excludes()) << "Hyprland's own pointer-focus pass runs again";
+    EXPECT_FALSE(d.releaseWaitOver(50'000 + kReleasedWaitMs + 1));
+    EXPECT_FALSE(d.releaseWaitOver(90'000));
+    EXPECT_FALSE(d.excludes());
+}
+
+// The wait's end is not the drag's: the target's late answer is still a drop, with its drop said first.
+TEST(ToplevelDragRelease, TheDragItselfGoesOnAfterTheWaitAndStillEndsAsADrop) {
+    auto d = tornOff(40, 12);
+    ASSERT_TRUE(d.release(1'000));
+    ASSERT_TRUE(d.releaseWaitOver(1'000 + gf::toplevelDrag::kReleasedWaitMs));
+    EXPECT_EQ(d.phase(), Phase::Dragging);
+    EXPECT_TRUE(d.released());
+    const auto before = d.dropBeforeEnd();
+    const auto end    = d.end(EndKind::Finished);
+    ASSERT_TRUE(end);
+    EXPECT_EQ(endOf(end).outcome, Outcome::Drop);
+    EXPECT_EQ(d.phase(), Phase::Ended);
+    // What a drag that ended within the wait says, to compare.
+    auto quick = tornOff(40, 12);
+    ASSERT_TRUE(quick.release(1'000));
+    EXPECT_EQ(before, quick.dropBeforeEnd());
+    EXPECT_EQ(endOf(end).outcome, endOf(quick.end(EndKind::Finished)).outcome);
+}
+
+TEST(ToplevelDragRelease, TheWaitCountsFromTheReleaseAndAClockThatWentBackIsNoTimePassed) {
+    auto d = tornOff(0, 0);
+    EXPECT_FALSE(d.releaseWaitOver(5'000));
+    ASSERT_TRUE(d.release(10'000));
+    EXPECT_FALSE(d.release(10'500)) << "a second release changes nothing, the wait's start included";
+    EXPECT_FALSE(d.releaseWaitOver(9'000));
+    EXPECT_FALSE(d.releaseWaitOver(0));
+    EXPECT_TRUE(d.excludes());
+    EXPECT_TRUE(d.releaseWaitOver(12'000));
+    // A drag that ended, or one not begun, has no wait.
+    CDrag waiting;
+    EXPECT_FALSE(waiting.releaseWaitOver(1'000'000));
+    auto ended = tornOff(0, 0);
+    ASSERT_TRUE(ended.release(0));
+    ASSERT_TRUE(ended.end(EndKind::Finished));
+    EXPECT_FALSE(ended.releaseWaitOver(1'000'000));
+}
+
+// ST-P03: sixteen live objects and sixteen bindings per client, then inert ones, then none.
+TEST(ToplevelDragLimit, AClientHoldsSixteenLiveObjectsThenInertOnes) {
+    using gf::events::Admission;
+    using gf::toplevelDrag::kObjectLimit;
+    EXPECT_EQ(kObjectLimit.live, 16U);
+    EXPECT_EQ(gf::events::admit(true, 0, 0, kObjectLimit), Admission::Live);
+    EXPECT_EQ(gf::events::admit(true, 15, 0, kObjectLimit), Admission::Live);
+    EXPECT_EQ(gf::events::admit(true, 16, 0, kObjectLimit), Admission::Inert);
+    EXPECT_EQ(gf::events::admit(true, 16, kObjectLimit.inert - 1, kObjectLimit), Admission::Inert);
+    EXPECT_EQ(gf::events::admit(true, 16, kObjectLimit.inert, kObjectLimit), Admission::Refused);
+}
+
 TEST(ToplevelDragSources, ASourceTakesOneLiveObject) {
     CSources s;
     EXPECT_TRUE(s.empty());

@@ -6,7 +6,61 @@ import "../../shell/dock/DockModel.js" as DockModel
 
 // Minimized-window state model and the Dock section built from it.
 TestCase {
+    id: testCase
     name: "Minimized"
+
+    // The window objects by handle (stability audit of 2026-12-30, ST-C10): Compositor.hyprlandToplevel looks a window up in this
+    // index before it walks Hyprland's list. A hit is the object that names the handle now; anything else is null (the caller walks).
+    property list<QtObject> handles: [
+        QtObject {},
+        QtObject {},
+        QtObject {}
+    ]
+    property var tops: []
+    readonly property var topsByHandle: Minimized.handleIndex(testCase.tops)
+    component Top: QtObject {
+        property var wayland: null
+        property string address: ""
+    }
+    Component {
+        id: topComponent
+
+        Top {}
+    }
+
+    function test_handleIndex() {
+        const a = topComponent.createObject(testCase, {wayland: handles[0], address: "a"}) as Top;
+        const late = topComponent.createObject(testCase, {wayland: null, address: "late"}) as Top;
+        const twin = topComponent.createObject(testCase, {wayland: handles[0], address: "twin"}) as Top;
+        testCase.tops = [a, late, twin];
+        compare(Minimized.byHandle(testCase.topsByHandle, handles[0]), a, "the first of the list, as the walk");
+        compare(Minimized.byHandle(testCase.topsByHandle, handles[1]), null);
+        compare(Minimized.byHandle(testCase.topsByHandle, null), null, "no handle is never a window without one");
+        compare(Minimized.byHandle(null, handles[0]), null);
+        // A window gets its handle after it was listed: the binding makes the index again.
+        late.wayland = handles[1];
+        compare(Minimized.byHandle(testCase.topsByHandle, handles[1]), late);
+        // An index older than the change: the object no longer names the handle, so it is not believed.
+        const old = Minimized.handleIndex([a, late]);
+        late.wayland = handles[2];
+        compare(Minimized.byHandle(old, handles[1]), null);
+        compare(Minimized.byHandle(testCase.topsByHandle, handles[2]), late);
+        // A window destroyed while an index still holds it: null, and nothing is thrown.
+        const kept = Minimized.handleIndex([a, late]);
+        late.destroy();
+        wait(50);
+        compare(Minimized.byHandle(kept, handles[2]), null);
+        compare(Minimized.byHandle(kept, handles[0]), a);
+        compare(Minimized.handleIndex(null).size, 0);
+        // Compositor asks the index first and still walks the list after it.
+        const xhr = new XMLHttpRequest();
+        xhr.open("GET", Qt.resolvedUrl("../../shell/platform/Compositor.qml"), false);
+        xhr.send();
+        const body = xhr.responseText.slice(xhr.responseText.indexOf("function hyprlandToplevel(toplevel: var): var {"));
+        const ask = body.indexOf("Minimized.byHandle(root.byHandle, toplevel)");
+        const walk = body.indexOf("if (all[i].wayland === toplevel)");
+        verify(ask > 0 && walk > ask && walk < 900);
+    }
 
     function rec(top, appId, address) {
         return {toplevel: top, address: address ? address : "1a", appId: appId, title: "T " + top};

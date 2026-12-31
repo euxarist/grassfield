@@ -805,7 +805,7 @@ Variants {
                                 color: optionsButton.foreground
                                 font.family: Appearance.fontFamily
                                 font.pixelSize: Tokens.typographyBodySize
-                                font.letterSpacing: Appearance.tracking(Tokens.typographyBodySize)
+                                font.variableAxes: Appearance.axes(Tokens.typographyBodySize)
                             }
 
                             Icon {

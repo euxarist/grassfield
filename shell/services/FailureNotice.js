@@ -76,6 +76,9 @@ function notice(kind, subject) {
             body: qsTr("Try again, or turn the device off."),
             section: "bluetooth"
         };
+    // The session's temporary folder (memory) is full: said by ShellHealth, once while it lasts (stability audit of 2026-12-30, ST-C02).
+    case "noRoom":
+        return {title: qsTr("No room left for the session’s temporary files"), body: qsTr("Some apps may stop working. Quit the apps you do not need, or restart the computer."), section: ""};
     // Urgent: it shows during Calm. The click runs the repair ("lock": Omarchy's own set-up of the lock's authentication).
     case "lock":
         return {

@@ -44,6 +44,8 @@ if(GTest_FOUND)
     enable_testing()
     add_executable(messages-unit-tests
         ../../tests/unit/messages/tst_messagelogic.cpp
+        ../../tests/unit/messages/tst_messagesinstance.cpp
+        src/messagesinstance.h
         ../../tests/unit/messages/tst_messagesapp.cpp)
     target_link_libraries(messages-unit-tests PRIVATE grassfield-messages-core GTest::gtest)
     add_test(NAME messages-unit-tests COMMAND messages-unit-tests)

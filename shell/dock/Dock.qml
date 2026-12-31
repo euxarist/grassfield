@@ -142,6 +142,22 @@ Scope {
     property bool keyboardMode: false
     // Output whose Dock has the keyboard (the Dock's output when the mode was entered).
     property string keyboardScreen: ""
+    // Keyboard mode also ends by itself: after this long without a key, at a press anywhere but on the Dock (the window's
+    // KeyboardGrab) and when another surface takes the keyboard (FocusReturn.surfaceOpened). It held the keyboard of the whole
+    // session with Esc as the only way out for someone who was not looking at the Dock (the stability audit of 2026-12-30, ST-V05).
+    readonly property int keyboardIdleMs: 60000
+
+    // A key was used in keyboard mode (the focus moved to a tile, or a key that no tile takes): the time without a key starts again.
+    function keyboardUsed(): void {
+        if (keyboardMode)
+            keyboardIdle.restart();
+    }
+
+    Timer {
+        id: keyboardIdle
+        interval: root.keyboardIdleMs
+        onTriggered: root.keyboardMode = false
+    }
 
     // The output a keyboard action (keyboard mode, the auto-hide shortcut) is for: with a Dock on every display the focused one
     // (Compositor.activeScreenName: the display holding the active window, the pointer's when none), else the Dock's output.
@@ -587,7 +603,13 @@ Scope {
             console.info("dock-launch: click-cancel", Date.now());
     }
 
-    onKeyboardModeChanged: interruptDrag()
+    onKeyboardModeChanged: {
+        interruptDrag();
+        if (keyboardMode)
+            keyboardIdle.restart();
+        else
+            keyboardIdle.stop();
+    }
 
     // A shell full-attention surface opened (Search, Apps, switcher, popup host, Notification Center, widget menu, Overview).
     Connections {
@@ -596,6 +618,8 @@ Scope {
         function onSurfaceOpened(name: string): void {
             root.interruptDrag();
             root.cancelClicks();
+            // The keyboard is that surface's now.
+            root.keyboardMode = false;
         }
 
         function onSurfaceClosed(name: string): void {
@@ -1674,7 +1698,9 @@ Scope {
             color: "transparent"
             focusable: true
             WlrLayershell.layer: DockModel.overlayLayer(win.fullscreen) ? WlrLayer.Overlay : WlrLayer.Top
-            WlrLayershell.keyboardFocus: root.keyboardMode && win.screen && win.screen.name === root.keyboardScreen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+            // OnDemand with the focus grab below, not Exclusive: Hyprland drops every grab as a layer turns Exclusive, so the two
+            // together ended keyboard mode as it began (seen on the bench of 2026-12-30).
+            WlrLayershell.keyboardFocus: root.keyboardMode && win.screen && win.screen.name === root.keyboardScreen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
             WlrLayershell.namespace: "grassfield-dock"
             // Only the dock itself (or the reveal strip while hidden) takes input.
             // qmllint disable missing-type
@@ -1694,6 +1720,14 @@ Scope {
             // Nothing takes input before the reveal (an empty region).
             Region {
                 id: emptyMask
+            }
+
+            // While this Dock has the keyboard, a press anywhere else ends keyboard mode and goes where it was aimed (the
+            // compositor's focus grab; the Dock's own surface is all it lists, so the pointer on the Dock is the Dock's as before).
+            KeyboardGrab {
+                windows: [win]
+                active: root.keyboardMode && win.screenName !== "" && win.screenName === root.keyboardScreen
+                onCleared: root.keyboardMode = false
             }
 
             Region {
@@ -1847,6 +1881,8 @@ Scope {
                 anchors.fill: parent
                 focus: true
                 Keys.onEscapePressed: root.keyboardMode = false
+                // A key no tile takes still says that someone is at the keyboard.
+                Keys.onPressed: root.keyboardUsed()
                 // Nothing is drawn before the reveal; at it the Dock appears whole, in the entrance's one fade (session.revealMs,
                 // ADR-0040 ID-20; Reduce Motion caps it), with the menu bar and the desktop icons.
                 opacity: win.reveal ? 1 : 0
@@ -1866,11 +1902,16 @@ Scope {
                         if (hovered && Settings.dockAllDisplays)
                             root.moveDockTo(win.screenName);
                     }
-                    // Using the pointer leaves keyboard mode (focus returns to the app).
+                    // Using the pointer on the Dock leaves keyboard mode (focus returns to the app). Under the focus grab the compositor
+                    // sends the Dock the pointer wherever it is, and once as the grab starts: only a pointer that moved, on the Dock's
+                    // own area, counts (`hovered` alone ended the mode as it began).
+                    property var restedAt: null
                     onPointChanged: {
                         if (hovered)
                             PointerTracker.report(win.screen.name, win.origin.x + point.position.x, win.origin.y + point.position.y);
-                        if (hovered && root.keyboardMode)
+                        const from = restedAt;
+                        restedAt = hovered && root.keyboardMode ? point.position : null;
+                        if (from !== null && restedAt !== null && from !== restedAt && hitItem.contains(Qt.point(restedAt.x - hitItem.x, restedAt.y - hitItem.y)))
                             root.keyboardMode = false;
                     }
                 }
@@ -2202,6 +2243,10 @@ Scope {
                                 // Left out: the row is too long even at the smallest size (win.leftOut).
                                 visible: win.leftOut[index] !== true
                                 activeFocusOnTab: !isSeparator && visible
+                                onActiveFocusChanged: {
+                                    if (activeFocus)
+                                        root.keyboardUsed();
+                                }
                                 Accessible.role: isSeparator ? Accessible.Separator : Accessible.Button  // button-ok: a Dock tile
                                 // Whole sentences (R-0.6, UI audit 2026-12-09 § 10.2): the name with its state, then each detail (the
                                 // counter, the attention), joined by a translated "%1, %2" (Indicators.spoken); counts are %n plurals.
@@ -3064,7 +3109,8 @@ Scope {
                                     // shorter press is a click; a press that turns into a drag is a drag (the drag cancels this handler).
                                     // Only a tile with a Dock menu (apps and Files, the same as a right click) takes the hold; the others
                                     // (Apps, Trash, minimized windows) keep the click on release however long the button is held, as before.
-                                    longPressThreshold: tile.isApp ? Tokens.dockMenuHold / 1000 : Tokens.dockClickHoldLimit
+                                    // HoldPress decides it, not Qt's longPressed: a busy shell made the menu of a plain click.
+                                    longPressThreshold: Tokens.dockClickHoldLimit
                                     // The label goes away on the press and stays away until the pointer leaves the tile.
                                     onPressedChanged: {
                                         if (VisualFixtures.active)
@@ -3096,15 +3142,24 @@ Scope {
                                         if (transition === PointerDevice.CancelGrabExclusive || transition === PointerDevice.CancelGrabPassive)
                                             tile.pressCancelled = true;
                                     }
-                                    onLongPressed: if (tile.isApp && tile.ownsPress) {
-                                        tile.menuByHold = true;
-                                        if (VisualFixtures.active)
-                                            console.info("dock-launch: menu-by-hold", Date.now());
-                                        Popups.withPointer(true, () => win.openMenu(tile.index));
-                                    }
-                                    onTapped: {
-                                        if (tile.menuByHold || !tile.ownsPress)
+                                    onTapped: eventPoint => {
+                                        if (!tile.ownsPress)
                                             return;
+                                        if (tileHold.tookBack(eventPoint.timeHeld)) {
+                                            // The release was late, not the finger: the menu it left goes, and the click counts.
+                                            if (VisualFixtures.active)
+                                                console.info("dock-launch: hold-taken-back", Date.now());
+                                            tile.menuByHold = false;
+                                            Popups.close();
+                                            Popups.withPointer(true, () => root.activateItem(tile.modelData, true));
+                                            return;
+                                        }
+                                        if (tile.menuByHold)
+                                            return;
+                                        if (tileHold.wasHeld(eventPoint.timeHeld) && tile.isApp && root.clickCancels === tile.pressMark && !tile.pressCancelled) {
+                                            tileHold.held(); // both ends of a real hold came at once, after a stall
+                                            return;
+                                        }
                                         if (VisualFixtures.active)
                                             console.info("dock-launch: tapped", tile.modelData.key !== undefined ? tile.modelData.key : tile.modelData.kind, Date.now());
                                         // Press taken away from the Dock (a shell surface or popup opened, the lock, or Qt cancelled it; see root.clickCancels): nothing happens.
@@ -3123,6 +3178,18 @@ Scope {
                                             console.info("dock-launch: tap", Date.now(), "tile", tile.tileId);
                                         // A click: a stack or menu it opens shows its ring only after a key (ADR-0039 steps 8 and 25).
                                         Popups.withPointer(true, () => root.activateItem(tile.modelData, true));
+                                    }
+                                }
+
+                                HoldPress {
+                                    id: tileHold
+                                    down: tile.isApp && leftTap.pressed
+                                    duration: Tokens.dockMenuHold
+                                    onHeld: if (tile.ownsPress) {
+                                        tile.menuByHold = true;
+                                        if (VisualFixtures.active)
+                                            console.info("dock-launch: menu-by-hold", Date.now());
+                                        Popups.withPointer(true, () => win.openMenu(tile.index));
                                     }
                                 }
 

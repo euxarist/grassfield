@@ -15,7 +15,7 @@ Sheet {
     readonly property string text: root.shown ? root.backend.readText(root.folder + root.file).text : ""
 
     title: qsTr("Licences")
-    message: qsTr("Grassfield’s code is free: anyone may use it, study it, change it and share it (MIT licence). Grassfield also uses the work of others: the Inter and Fraunces typefaces (Open Font License), app icons by Vince Liuice and others (GPL 3), photographs whose authors are named in Wallpaper, and parts of Omarchy (MIT). Much of the code and of the drawings was made with an AI assistant, Claude, under its author’s direction.")
+    message: qsTr("Grassfield’s code is free: anyone may use it, study it, change it and share it (MIT licence). Its own typefaces are free too (Open Font License). Grassfield also uses the work of others: the Inter typeface (Open Font License), app icons by Vince Liuice and others (GPL 3), photographs whose authors are named in Wallpaper, and parts of Omarchy (MIT). Much of the code and of the drawings was made with an AI assistant, Claude, under its author’s direction.")
     confirmText: qsTr("Done")
     showCancel: false
 

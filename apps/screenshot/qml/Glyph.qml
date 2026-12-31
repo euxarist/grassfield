@@ -1,8 +1,8 @@
 import QtQuick
 import Grassfield.Ui
 
-// Line glyphs of the Screenshot toolbar: the app's own monochrome SVGs (24 x 24 grid, the regular weight 1.75 of R-4.9.2,
-// round caps and joins; tests/ci/icon_strokes.py), recoloured by the shared Icon. `kind` is the file name in icons/.
+// The symbols of the Screenshot toolbar: files of Grassfield Glyphs at the regular weight (branding/glyphs/names.txt;
+// tests/ci/icon_glyphs.py), recoloured by the shared Icon. `kind` is the file name in icons/.
 Icon {
     followsText: false
     property string kind: "fit"

@@ -1,4 +1,4 @@
-// The codes that a site asks for after the password (docs/specs/passwords.md section "One-time codes"; ADR-0121): TOTP, RFC 6238. What is kept is one text, an
+// The codes that a site asks for after the password (docs/specs/passwords.md section "One-time codes"; ADR-0125): TOTP, RFC 6238. What is kept is one text, an
 // otpauth:// address in one form; what comes in is typed, pasted, or read in a QR code or a file, and is untrusted.
 #pragma once
 

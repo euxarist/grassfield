@@ -4432,6 +4432,10 @@
         <translation>Ce fichier n’est pas une fiche de récupération.</translation>
     </message>
     <message>
+        <source>It took too long and was stopped. The next backup goes on from what is saved.</source>
+        <translation>Elle a duré trop longtemps et a été arrêtée. La prochaine sauvegarde reprend avec ce qui est déjà enregistré.</translation>
+    </message>
+    <message>
         <source>%1: %2 of %3</source>
         <comment>a percentage, two sizes</comment>
         <translation>%1&#xa0;: %2 sur %3</translation>
@@ -5733,6 +5737,10 @@
     <message>
         <source>Stop the screen recording</source>
         <translation>Arrêter l’enregistrement de l’écran</translation>
+    </message>
+    <message>
+        <source>Log out</source>
+        <translation>Fermer la session</translation>
     </message>
     <message>
         <source>Turn the screen reader on or off</source>
@@ -13012,6 +13020,14 @@
         <translation>Réessayez, ou éteignez l’appareil.</translation>
     </message>
     <message>
+        <source>No room left for the session’s temporary files</source>
+        <translation>Plus de place pour les fichiers temporaires de la session</translation>
+    </message>
+    <message>
+        <source>Some apps may stop working. Quit the apps you do not need, or restart the computer.</source>
+        <translation>Certaines apps peuvent cesser de fonctionner. Quittez les apps dont vous n’avez pas besoin, ou redémarrez l’ordinateur.</translation>
+    </message>
+    <message>
         <source>The screen is not locked</source>
         <translation>L’écran n’est pas verrouillé</translation>
     </message>
@@ -14833,6 +14849,10 @@
         <translation>Dossiers partagés</translation>
     </message>
     <message>
+        <source>This folder is not answering.</source>
+        <translation>Ce dossier ne répond pas.</translation>
+    </message>
+    <message>
         <source>1 item deleted from the Trash after 30 days</source>
         <translation>1 élément supprimé de la corbeille après 30 jours</translation>
     </message>
@@ -16201,6 +16221,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>it is not a TrueType or OpenType font</source>
         <translation>ce n’est pas une police TrueType ou OpenType</translation>
+    </message>
+    <message>
+        <source>the font file is damaged</source>
+        <translation>le fichier de la police est endommagé</translation>
     </message>
     <message>
         <source>your fonts folder cannot be written</source>
@@ -22375,6 +22399,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Un mémo ou un message ne va qu’à un modèle de cet ordinateur, et il n’y en a pas pour l’instant. Retirez-le pour demander autre chose.</translation>
     </message>
     <message>
+        <source>A password manager was in front just before: this text goes only to a model of this computer.</source>
+        <translation>Un gestionnaire de mots de passe était devant juste avant&#xa0;: ce texte ne va qu’à un modèle de cet ordinateur.</translation>
+    </message>
+    <message>
+        <source>A password manager was in front just before: this text goes only to a model of this computer, and there is none now. Take it away to ask something else.</source>
+        <translation>Un gestionnaire de mots de passe était devant juste avant&#xa0;: ce texte ne va qu’à un modèle de cet ordinateur, et il n’y en a pas pour l’instant. Retirez-le pour demander autre chose.</translation>
+    </message>
+    <message>
         <source>Use the Selected Text (%1)</source>
         <comment>%1: how long, for example 52 words</comment>
         <translation>Utiliser le texte sélectionné (%1)</translation>
@@ -23842,8 +23874,8 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Licences</translation>
     </message>
     <message>
-        <source>Grassfield’s code is free: anyone may use it, study it, change it and share it (MIT licence). Grassfield also uses the work of others: the Inter and Fraunces typefaces (Open Font License), app icons by Vince Liuice and others (GPL 3), photographs whose authors are named in Wallpaper, and parts of Omarchy (MIT). Much of the code and of the drawings was made with an AI assistant, Claude, under its author’s direction.</source>
-        <translation>Le code de Grassfield est libre&#xa0;: chacun peut l’utiliser, l’étudier, le modifier et le partager (licence MIT). Grassfield utilise aussi le travail d’autres personnes&#xa0;: les polices Inter et Fraunces (Open Font License), des icônes d’apps de Vince Liuice et d’autres (GPL 3), des photographies dont les auteurs sont nommés dans Fond d’écran, et des parties d’Omarchy (MIT). Une grande partie du code et des dessins a été faite avec un assistant d’IA, Claude, sous la direction de l’auteur du projet.</translation>
+        <source>Grassfield’s code is free: anyone may use it, study it, change it and share it (MIT licence). Its own typefaces are free too (Open Font License). Grassfield also uses the work of others: the Inter typeface (Open Font License), app icons by Vince Liuice and others (GPL 3), photographs whose authors are named in Wallpaper, and parts of Omarchy (MIT). Much of the code and of the drawings was made with an AI assistant, Claude, under its author’s direction.</source>
+        <translation>Le code de Grassfield est libre&#xa0;: chacun peut l’utiliser, l’étudier, le modifier et le partager (licence MIT). Ses propres polices sont libres aussi (Open Font License). Grassfield utilise aussi le travail d’autres personnes&#xa0;: la police Inter (Open Font License), des icônes d’apps de Vince Liuice et d’autres (GPL 3), des photographies dont les auteurs sont nommés dans Fond d’écran, et des parties d’Omarchy (MIT). Une grande partie du code et des dessins a été faite avec un assistant d’IA, Claude, sous la direction de l’auteur du projet.</translation>
     </message>
     <message>
         <source>Done</source>
@@ -26220,6 +26252,22 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>More status items</source>
         <translation>Autres icônes d’état</translation>
+    </message>
+    <message>
+        <source>Security is restarting. Try Now</source>
+        <translation>La sécurité redémarre. Réessayer</translation>
+    </message>
+    <message>
+        <source>Security is restarting</source>
+        <translation>La sécurité redémarre</translation>
+    </message>
+    <message>
+        <source>Security is restarting…</source>
+        <translation>La sécurité redémarre…</translation>
+    </message>
+    <message>
+        <source>Try Now</source>
+        <translation>Réessayer</translation>
     </message>
     <message>
         <source>Calm is on</source>
@@ -29814,6 +29862,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Seuls les fichiers de cet ordinateur peuvent être affichés ici.</translation>
     </message>
     <message>
+        <source>The folder this file is in is not answering. Try again later.</source>
+        <translation>Le dossier de ce fichier ne répond pas. Réessayez plus tard.</translation>
+    </message>
+    <message>
         <source>This is not a file that can be shown.</source>
         <translation>Ce n’est pas un fichier que l’on peut afficher.</translation>
     </message>
@@ -32445,12 +32497,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>Le bureau a cessé de fonctionner plusieurs fois de suite et a été désactivé. Vos apps ouvertes continuent de fonctionner.</translation>
     </message>
     <message>
+        <source>The desktop stopped again after you tried. Omarchy can open at the next login instead. To write a report, open the Terminal (Super+Return) and type grassfield-report.</source>
+        <translation>Le bureau s’est de nouveau arrêté après votre essai. Omarchy peut s’ouvrir à la prochaine connexion à la place. Pour écrire un rapport, ouvrez le Terminal (Super+Entrée) et tapez grassfield-report.</translation>
+    </message>
+    <message>
         <source>Restarting the desktop…</source>
         <translation>Redémarrage du bureau…</translation>
     </message>
     <message>
         <source>Logging out…</source>
         <translation>Fermeture de la session…</translation>
+    </message>
+    <message>
+        <source>Saving your choice…</source>
+        <translation>Enregistrement de votre choix…</translation>
     </message>
     <message>
         <source>The desktop couldn’t be restarted. Try again, or log out.</source>
@@ -32463,6 +32523,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>The session couldn’t be ended. Log out again in a moment.</source>
         <translation>La session n’a pas pu être fermée. Réessayez de la fermer dans un instant.</translation>
+    </message>
+    <message>
+        <source>Your choice couldn’t be saved. Try again in a moment.</source>
+        <translation>Votre choix n’a pas pu être enregistré. Réessayez dans un instant.</translation>
+    </message>
+    <message>
+        <source>Omarchy opens at the next login. Log out when you are ready.</source>
+        <translation>Omarchy s’ouvrira à la prochaine connexion. Fermez la session quand vous êtes prêt.</translation>
+    </message>
+    <message>
+        <source>Switch to Omarchy</source>
+        <translation>Passer à Omarchy</translation>
     </message>
     <message>
         <source>Log Out</source>
@@ -34109,6 +34181,41 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Return keeps the command under this name, Escape does not</source>
         <translation>Entrée garde la commande sous ce nom, Échap l’abandonne</translation>
+    </message>
+</context>
+<context>
+    <name>SecondStart</name>
+    <message>
+        <source>Activity</source>
+        <translation>Activité</translation>
+    </message>
+    <message>
+        <source>Memos</source>
+        <translation>Mémos</translation>
+    </message>
+    <message>
+        <source>Messages</source>
+        <translation>Messages</translation>
+    </message>
+    <message>
+        <source>%1 is not answering</source>
+        <translation>%1 ne répond pas</translation>
+    </message>
+    <message>
+        <source>It will show what you asked for when it answers again. To stop it, choose Stop an App in the menu at the left end of the bar.</source>
+        <translation>L’app affichera ce que vous avez demandé dès qu’elle répondra. Pour l’arrêter, choisissez «&#xa0;Arrêter une app&#xa0;» dans le menu à gauche de la barre.</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Réglages</translation>
+    </message>
+    <message>
+        <source>Grassfield Store</source>
+        <translation>Grassfield Store</translation>
+    </message>
+    <message>
+        <source>Terminal</source>
+        <translation>Terminal</translation>
     </message>
 </context>
 <context>
@@ -40677,6 +40784,20 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>TrayMenuNode</name>
+    <message>
+        <source>1 more item is not shown</source>
+        <translation>1 autre élément n’est pas affiché</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n more items are not shown</source>
+        <translation>
+            <numerusform>%n autre élément n’est pas affiché</numerusform>
+            <numerusform>%n autres éléments ne sont pas affichés</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>TypePage</name>
     <message>
         <source>Apps for “%1” Documents</source>
@@ -44864,6 +44985,28 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     </message>
 </context>
 <context>
+    <name>gf::menubridge::Bridge</name>
+    <message>
+        <source>Grassfield stopped reading them after several failures in a row. It tries again by itself in 1 minute.</source>
+        <translation>Grassfield a cessé de les lire après plusieurs échecs de suite. Il réessaie de lui-même dans 1 minute.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Grassfield stopped reading them after several failures in a row. It tries again by itself in %n minutes.</source>
+        <translation>
+            <numerusform>Grassfield a cessé de les lire après plusieurs échecs de suite. Il réessaie de lui-même dans %n minute.</numerusform>
+            <numerusform>Grassfield a cessé de les lire après plusieurs échecs de suite. Il réessaie de lui-même dans %n minutes.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>App menus are not shown in the menu bar</source>
+        <translation>Les menus des apps ne s’affichent pas dans la barre des menus</translation>
+    </message>
+    <message>
+        <source>Try Again</source>
+        <translation>Réessayer</translation>
+    </message>
+</context>
+<context>
     <name>grassfield::backup::Engine</name>
     <message>
         <source>Grassfield — Recovery sheet for the backups of “%1”</source>
@@ -45693,6 +45836,14 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
         <translation>%1 vient d’être installé, et l’extension de Grassfield n’est pas encore construite pour lui. Cliquez pour la construire maintenant&#xa0;: quelques minutes, en arrière-plan. Sinon, les fenêtres n’auront plus de barre de titre une fois la session fermée.</translation>
     </message>
     <message>
+        <source>Window extension turned off</source>
+        <translation>Extension des fenêtres désactivée</translation>
+    </message>
+    <message>
+        <source>Grassfield stopped unexpectedly while its window extension was at work, so the extension is off for now and windows have no title bar. Click to turn it on again. Otherwise it comes back at your next login. Meanwhile, Super+W closes a window.</source>
+        <translation>Grassfield s’est arrêté de façon inattendue pendant que son extension des fenêtres travaillait&#xa0;: elle est désactivée pour l’instant et les fenêtres n’ont pas de barre de titre. Cliquez pour la réactiver. Sinon, elle revient à la prochaine connexion. En attendant, Super+W ferme une fenêtre.</translation>
+    </message>
+    <message>
         <source>It is not built for %1 yet. Windows have no title bar while it is built in the background. Meanwhile, Super+W closes a window and Super+M minimizes it.</source>
         <translation>Elle n’est pas encore construite pour&#xa0;%1. Les fenêtres n’ont pas de barre de titre pendant qu’elle se construit en arrière-plan. En attendant, Super+W ferme une fenêtre et Super+M la réduit.</translation>
     </message>
@@ -45711,6 +45862,18 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Window extension not loaded</source>
         <translation>Extension des fenêtres non chargée</translation>
+    </message>
+    <message>
+        <source>Window extension turned on</source>
+        <translation>Extension des fenêtres réactivée</translation>
+    </message>
+    <message>
+        <source>Window title bars are back.</source>
+        <translation>Les barres de titre des fenêtres sont de retour.</translation>
+    </message>
+    <message>
+        <source>Log out and back in to use it.</source>
+        <translation>Fermez la session et rouvrez-la pour l’utiliser.</translation>
     </message>
     <message>
         <source>Window extension updated</source>
@@ -45978,6 +46141,10 @@ Les premières lignes d’un script peuvent dire son nom, les types d’élémen
     <message>
         <source>Text from an earlier session</source>
         <translation>Texte d’une session précédente</translation>
+    </message>
+    <message>
+        <source>Only the last %L1 lines are printed.</source>
+        <translation>Seules les %L1 dernières lignes sont imprimées.</translation>
     </message>
     <message>
         <source>The text couldn’t be printed.</source>

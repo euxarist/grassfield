@@ -2,12 +2,16 @@
 // follows it whatever the order, the changes on disk show there, and what is selected, deleted or renamed goes by address as for any
 // row. Over the real FolderModel and KIO, in a scratch folder.
 // Part of files-kio-tests.
+#include "filesapp.h"
 #include "foldermodel.h"
+#include "fskind.h"
 #include "listingmodel.h"
+#include "workers.h"
 
 #include <QCoreApplication>
 #include <QDeadlineTimer>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QTemporaryDir>
 #include <QThread>
@@ -16,6 +20,7 @@
 
 #include <gtest/gtest.h>
 
+#include <atomic>
 #include <functional>
 #include <memory>
 #include <sys/stat.h>
@@ -258,6 +263,30 @@ TEST_F(ExpandInPlace, AFolderThatCannotBeReadSaysWhy)
 }
 
 // Two folders the order finds equal, both expanded: what they hold never mixes, and the order holds for every pair of rows.
+// ST-F09 (stability audit of 2026-12-30): several changes told at once, one of them a rename over another item. The rows
+// said to have changed are the ones that did, as they stand once that item's row is gone.
+TEST(ListingModel, AReplaceThatTakesARowAwayNamesTheRowsAsTheyAreAfterwards)
+{
+    ListingModel rows;
+    const auto item = [](const char *path) { return KFileItem(QUrl::fromLocalFile(QString::fromLatin1(path)), QStringLiteral("text/plain"), S_IFREG); };
+    const auto at = [&](const char *path) { return rows.rowOf(QUrl::fromLocalFile(QString::fromLatin1(path))); };
+    rows.append({item("/r/a"), item("/r/b"), item("/r/c"), item("/r/d"), item("/r/e")});
+    QList<std::pair<int, int>> told;
+    bool valid = true;
+    QObject::connect(&rows, &QAbstractItemModel::dataChanged, &rows, [&](const QModelIndex &first, const QModelIndex &last) {
+        valid = valid && first.isValid() && last.isValid() && last.row() < rows.rowCount();
+        told.append({first.row(), last.row()});
+    });
+    // The last row changes, then the second one is renamed over the first: one row goes, the others move up.
+    rows.replace({{QUrl::fromLocalFile(QStringLiteral("/r/e")), item("/r/e2")}, {QUrl::fromLocalFile(QStringLiteral("/r/b")), item("/r/a")}});
+    ASSERT_EQ(rows.rowCount(), 4);
+    EXPECT_TRUE(valid) << "a row past the end was said to have changed";
+    EXPECT_EQ(at("/r/a"), 0);
+    EXPECT_EQ(at("/r/e2"), 3);
+    const QList<std::pair<int, int>> expected{{0, 0}, {3, 3}};
+    EXPECT_EQ(told, expected) << "the rows as they are now, not as they were when each change was read";
+}
+
 TEST(ListingModel, KinshipIsAnOrder)
 {
     ListingModel rows;
@@ -296,4 +325,98 @@ TEST(ListingModel, KinshipIsAnOrder)
     EXPECT_EQ(rows.rowCount(), 2);
     EXPECT_FALSE(rows.branched());
     EXPECT_EQ(rows.rowOf(QUrl::fromLocalFile(QStringLiteral("/r/b"))), 1);
+}
+
+// A share that stops answering (stability audit ST-F02): KIO resolves a folder's path on the thread that draws the windows, so a folder
+// that is not on a local disk is asked first, on a worker. Here that look stands for the share: it waits while `dead`.
+class ShareThatStops : public ExpandInPlace
+{
+protected:
+    void SetUp() override
+    {
+        FsKindCache::instance()->forgetForTest();
+        FsKindCache::setProbeForTest([](const QString &) { return FsKind::Probe{FsKind::Kind::Other, QString()}; });
+        FsKind::setLookForTest([state = state](const QString &) {
+            while (state->load())
+                QThread::msleep(5);
+        });
+        ExpandInPlace::SetUp();
+        Workers::setQuickMsForTests(0); // the app's own wait
+    }
+    void TearDown() override
+    {
+        state->store(false);
+        Workers::setQuickMsForTests(5000); // as the test program sets it
+        model.reset();
+        EXPECT_TRUE(waitFor([] { return FsKindCache::instance()->pending() == 0 && Workers::running() == 0; }));
+        FsKind::setLookForTest({});
+        FsKindCache::setProbeForTest({});
+        FsKindCache::instance()->forgetForTest();
+    }
+    void stops(bool dead) { state->store(dead); }
+
+    std::shared_ptr<std::atomic_bool> state = std::make_shared<std::atomic_bool>(false);
+};
+
+TEST_F(ShareThatStops, OpeningOneOfItsFoldersHoldsNothingAndIsSaid)
+{
+    stops(true);
+    QElapsedTimer took;
+    took.start();
+    model->setUrl(at(QStringLiteral("Zoo")));
+    EXPECT_LT(took.elapsed(), 3000) << "the window waits a moment, never for the share";
+    EXPECT_EQ(model->count(), 0) << "no row of the folder before: " << rows();
+    EXPECT_TRUE(model->rootItem().isNull()) << "nor the folder itself";
+    EXPECT_FALSE(model->writable());
+    EXPECT_TRUE(model->loading());
+    ASSERT_TRUE(waitFor([&] { return !model->error().isEmpty(); }));
+    EXPECT_EQ(model->error(), FilesApp::notAnswering());
+    EXPECT_FALSE(model->loading());
+    EXPECT_TRUE(model->errorRetries());
+    // Try Again while it still does not answer is said again, at once.
+    took.restart();
+    model->reload();
+    EXPECT_LT(took.elapsed(), 3000);
+    EXPECT_EQ(model->error(), FilesApp::notAnswering());
+    EXPECT_FALSE(model->loading());
+    // It is back.
+    stops(false);
+    ASSERT_TRUE(waitFor([&] {
+        model->reload();
+        return waitFor([&] { return list() == QStringList{"lion.txt"}; }, 500);
+    })) << rows();
+    EXPECT_TRUE(model->error().isEmpty());
+}
+
+TEST_F(ShareThatStops, TheAnswerForAFolderLeftMeanwhileChangesNothing)
+{
+    stops(true);
+    model->setUrl(at(QStringLiteral("Zoo")));
+    EXPECT_TRUE(model->loading());
+    model->setUrl(at(QStringLiteral("Album")));
+    stops(false);
+    EXPECT_TRUE(shows({"2024", "cover.txt"})) << rows();
+    waitFor([] { return false; }, 300);
+    EXPECT_EQ(list(), (QStringList{"2024", "cover.txt"}));
+    EXPECT_TRUE(model->error().isEmpty());
+}
+
+TEST_F(ShareThatStops, ExpandingOneOfItsFoldersIsSaidToo)
+{
+    QStringList said;
+    QObject::connect(model.get(), &FolderModel::expandFailed, model.get(), [&said](const QString &name, const QString &why) { said << name << why; });
+    // Known from before, as a folder expanded once already.
+    FsKindCache::instance()->kindOf(dir.filePath(QStringLiteral("Zoo")));
+    ASSERT_TRUE(waitFor([] { return FsKindCache::instance()->pending() == 0; }));
+    stops(true);
+    model->setExpanded(row(QStringLiteral("Zoo")), true);
+    ASSERT_TRUE(waitFor([&] { return !said.isEmpty(); }));
+    EXPECT_EQ(said, (QStringList{QStringLiteral("Zoo"), FilesApp::notAnswering()}));
+    EXPECT_EQ(list(), (QStringList{"Album", "Zoo", "note.txt"})) << "the rows stay";
+    EXPECT_TRUE(model->error().isEmpty());
+}
+
+TEST_F(ShareThatStops, WhatFilesStartsKeepsItsOwnWayToWatch)
+{
+    EXPECT_FALSE(qEnvironmentVariableIsSet("KDIRWATCH_NFSMETHOD"));
 }

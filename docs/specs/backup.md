@@ -42,7 +42,7 @@ Reasons, which Settings and Files turn into sentences: `absent` (the disk is not
 `other` (another repository there), `none` (no backups there), `needsKey`, `key`, `vault` (locked, or without the key), `sheet` (not a recovery sheet), `nosheet` (not saved yet), `othersheet` (the file holds other keys),
 `offline`, `login`, `hostkey`, `metered`, `full` (the place), `homefull` (this computer's disk), `readonly`, `busy`, `occupied`, `already`, `outside`, `trash`,
 `kept` (the Vault, the settings of the backups or a place would be replaced), `onplace` (a sheet with the backups), `plain` (no encryption, not accepted),
-`stopped`, `interrupted` (killed, or the computer stopped), `program` (restic is not installed), `unit`, `state` (`backup.json` damaged or of a later version), `address`, `bucket`, `user`, `port`, `folder`, `share` (no such
+`stopped`, `timeout` (the run reached its time limit, BK30), `interrupted` (killed, or the computer stopped), `program` (restic is not installed), `unit`, `state` (`backup.json` damaged or of a later version), `address`, `bucket`, `user`, `port`, `folder`, `share` (no such
 shared folder), `cloud` (rclone has no such cloud), `certificate` (nobody vouches for the server), `rclone` (not installed), `locked` (rclone's
 settings ask for a password), `request`, `failed`.
 
@@ -132,6 +132,12 @@ Backing up
   does an empty one on a server: restic passes it, and could only remove it with all the others.
 - BK13. After 10 seconds the backup shows in In Progress with Stop. A stop leaves what is saved valid and no lock.
 - BK14. No backup in a place for 7 days: one notification that names it, not another before a backup works there again.
+- BK30. A run has a time limit of twelve hours (stability audit 2026-12-30, ST-B09: one that hung kept its unit active, and the timer starts
+  nothing while it is, so every later backup was lost without a word). At the limit the program stops restic as a stop does (BK13: what is
+  saved stays valid, no lock), writes `timeout` as the result of the place it was writing to (a failure: the place shows "The last backup did
+  not work" with "It took too long and was stopped. The next backup goes on from what is saved.", and BK14 counts from then), leaves the
+  places after it for the next run, and ends as a failure. A first backup larger than twelve hours carry is made over several runs. The unit
+  has its own limit half an hour later (`TimeoutStartSec=12h 30min`), for a program that cannot end by itself; a restore has none.
 
 Getting back
 - BK15. A file's versions are the ones that differ by date or size. A folder has one per backup.

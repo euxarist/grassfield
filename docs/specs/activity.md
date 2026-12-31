@@ -629,7 +629,7 @@ utilisé »; « (ne répond pas) » as the panel « Arrêter une app ». Sizes a
 - `activity.json` v1 (AM74): ADR-0020.
 - Session bus, served (AD34, step 2a): `org.grassfield.Activity` (`org.grassfield.Activity.Dev` in a dev session), object
   `/org/grassfield/Activity`, interface `org.grassfield.Activity`, one method `Activate(s token)`: the window comes
-  forward with the caller's xdg-activation token (one instance, AM1).
+  forward with the caller's xdg-activation token (one instance, AM1). A running app that says nothing for 2 s is not waited for (stability audit ST-A03, `apps/secondstart.h`): when it was started less than 20 s ago it is still starting and the launch leaves, its request queued; otherwise the launch shows a notification, "Activity is not answering" with how to stop it (Stop an App), and ends with status 1. It never opens a second window.
 - Read-only D-Bus: logind `ListInhibitors`, UPower (DisplayDevice, `GetHistory`), NetworkManager (active connection name);
   read-write: the systemd user manager `SetUnitProperties` (runtime only, AM68).
 - Kernel interfaces: `/proc/<pid>/{stat,statm,status,io,cmdline,cgroup,fd,fdinfo,task,smaps_rollup,exe,cwd}`, `/proc/{stat,

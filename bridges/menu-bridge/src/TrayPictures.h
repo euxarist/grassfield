@@ -9,6 +9,7 @@
 
 #include <QByteArray>
 #include <QDBusConnection>
+#include <QDBusMessage>
 #include <QHash>
 #include <QObject>
 #include <QString>
@@ -39,6 +40,12 @@ namespace gf::menubridge::tray {
         QString                         directory;      // the icon's own theme directory
     };
     Shown shown(const QVariantMap& properties);
+
+    // The properties of an answer to Properties.GetAll; nullopt for an error and for an answer of any other type than a{sv}. The
+    // signature is looked at BEFORE the cast: QtDBus reads the argument as the type the reader names, whatever the item sent, and an
+    // a{ss} or an a(si) read as a{sv} is a segmentation fault inside libdbus (stability audit ST-B02). An item that answers so is asked
+    // again later, as one that does not answer.
+    std::optional<QVariantMap> propertiesOf(const QDBusMessage& reply);
 
     // The "tray" line: {"type":"tray","items":[{"id":"...","picture":"/...png"|"","name":"...","path":"..."}]}, the drawn items only.
     struct Line {

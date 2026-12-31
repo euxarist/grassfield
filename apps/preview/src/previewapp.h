@@ -98,8 +98,18 @@ public:
     Q_INVOKABLE void fetch(int index);
     // Glance shows file `index` now: said to Files when its own arrows went there (looked()).
     Q_INVOKABLE void look(int index);
-    // Stop a running listing (window closing).
+    // Stop a running listing (window closing). It is waited for kBrowseWaitMs at most: one that does not end (a folder on a
+    // disk that does not answer) stays for drain() and the destructor.
     void cancelBrowse();
+    // The end of the app is bounded (stability audit ST-A09). Every worker is told to stop and waited for: `ms` at most in
+    // all for those that only read, `editMs` at most for a turn or a copy the person asked for, which is written however
+    // soon the window closed (whole, by rename: one given up leaves nothing half-written). False when one is still at
+    // work, on a disk that does not answer: the caller then leaves the process without destroying this object, whose
+    // destructor waits for them all (they use it).
+    static constexpr int kQuitWaitMs = 5000;
+    static constexpr int kEditWaitMs = 30000;
+    static constexpr int kBrowseWaitMs = 1000;
+    bool drain(int ms = kQuitWaitMs, int editMs = kEditWaitMs);
 
     bool glance() const { return m_glance; }
     bool browsing() const { return m_browsing; }
@@ -237,7 +247,7 @@ public:
     Q_INVOKABLE void showInFiles(int index);
     // Edit > Ask José… (apps/shellcall.h): about `selected`, else about the file, when he can read it.
     Q_INVOKABLE bool joseReads(int index) const;
-    Q_INVOKABLE void askJose(int index, const QString &selected) const;
+    Q_INVOKABLE void askJose(int index, const QString &selected);
     // File > Send with LocalSend…: as Files' Share, there while LocalSend is installed.
     Q_INVOKABLE bool localSendAvailable() const;
     Q_INVOKABLE void sendWithLocalSend(int index);
@@ -305,8 +315,9 @@ private:
     void startTool(int request, const QString &tool, const preview::Recognition &command, const QByteArray &image);
     void decoded(const QString &path, const QByteArray &image);
     void readPower();
-    // The path of file `index` when it may be acted on, else "".
-    QString actionPath(int index) const;
+    // The path of file `index` when it may be acted on, else "". A folder that does not answer is not waited for (ST-A09): `action` has
+    // then failed, and is said to have (actionFailed).
+    QString actionPath(int index, const QString &action);
     // `paths` becomes the list, `files` its entries.
     void setList(const QStringList &paths, const QVariantList &files);
     // The displays are asked to stay on, or let go, as m_awakeWanted and m_awakeShown say.

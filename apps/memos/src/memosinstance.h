@@ -9,6 +9,7 @@
 #pragma once
 
 #include "runmode.h"
+#include "secondstart.h"
 
 #include <QCryptographicHash>
 #include <QDBusConnection>
@@ -82,12 +83,19 @@ signals:
     void activateRequested(const QString &token);
 };
 
-enum class Launch { Run, Leave };
+enum class Launch {
+    Run,    // the name is this process's
+    Leave,  // the running Memos has the token
+    Silent, // the running Memos did not answer in time (secondstart.h, ST-A03): main() says so and leaves
+};
 
-// A launch takes the bus name (Run), or hands its token over to the Memos that holds it and leaves (Leave), whatever the
-// answer; it runs only when the name has no owner left, after taking it (Store's rule). `answerMs` bounds the wait.
-inline Launch claimOrHandOver(QDBusConnection &bus, MemosInstance *instance, const QString &token, int answerMs = 25000)
+// A launch takes the bus name (Run), or hands its token over to the Memos that holds it and leaves; it runs only when the name
+// has no owner left, after taking it (Store's rule). `answerMs` bounds the wait; a Memos started less than `startingMs` ago that
+// says nothing is still starting, and the launch leaves as if it had answered.
+inline Launch claimOrHandOver(QDBusConnection &bus, MemosInstance *instance, const QString &token,
+                              int answerMs = grassfield::apps::secondstart::kAnswerMs, int startingMs = grassfield::apps::secondstart::kStartingMs)
 {
+    namespace secondstart = grassfield::apps::secondstart;
     bus.registerObject(MemosInstance::objectPath(), instance, QDBusConnection::ExportScriptableSlots);
     for (int attempt = 0; attempt < 2; ++attempt) {
         if (bus.registerService(MemosInstance::serviceName()))
@@ -95,14 +103,10 @@ inline Launch claimOrHandOver(QDBusConnection &bus, MemosInstance *instance, con
         QDBusMessage call = QDBusMessage::createMethodCall(MemosInstance::serviceName(), MemosInstance::objectPath(),
                                                            MemosInstance::interfaceName(), QStringLiteral("Activate"));
         call << token;
-        const QDBusMessage reply = bus.call(call, QDBus::Block, answerMs);
-        if (reply.type() == QDBusMessage::ReplyMessage)
-            return Launch::Leave;
-        const QString error = reply.errorName();
-        const bool noOwner = error == QLatin1String("org.freedesktop.DBus.Error.ServiceUnknown")
-            || error == QLatin1String("org.freedesktop.DBus.Error.NameHasNoOwner")
-            || (bus.interface() && !bus.interface()->isServiceRegistered(MemosInstance::serviceName()).value());
-        if (!noOwner)
+        const secondstart::Answer answer = secondstart::handOver(bus, call, answerMs, startingMs);
+        if (answer == secondstart::Answer::Silent)
+            return Launch::Silent;
+        if (answer != secondstart::Answer::NoOwner)
             return Launch::Leave;
     }
     return Launch::Leave;

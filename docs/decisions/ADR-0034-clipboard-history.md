@@ -237,7 +237,9 @@ l'utilisateur » (the owner's work rule of 2026-10-27); each choice follows that
    Windows loses them at a restart). Thumbnails and previews are 0600 files in `$XDG_RUNTIME_DIR/grassfield/clipboard/`
    (0700, tmpfs: RAM), removed with their item and when the helper starts or exits. Only the helper reads the stores, with
    bounds: regular files of the user, opened with `O_NOFOLLOW`, mode 0600, `index.json` at most 1 MiB, each item at most
-   its kind's caps; a store that breaks a rule is deleted, not read. The files of a store that its index does not name (an
+   its kind's caps; a store that breaks a rule is deleted, not read (the history store; the pinned one is repaired when it is the
+   user's own, else set aside unread as `pinned.unreadable-<date>`, and goes with the next clear of the pinned items: amended by
+   ADR-0124, decision 7). The files of a store that its index does not name (an
    item removed or expired whose file a crash left, the index being written first; the temporary of an interrupted write) are
    deleted when it is loaded. Known limit: a deleted file's blocks can stay on the disk
    until reused (btrfs copy-on-write, SSD); Omarchy's full-disk encryption covers them at rest. In a dev session the stores

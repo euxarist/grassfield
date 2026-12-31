@@ -1,5 +1,6 @@
 #include "Folders.h"
 
+#include "DBusCast.h"
 #include "Log.h"
 
 #include <QDBusArgument>
@@ -110,7 +111,7 @@ namespace gf::connect {
                 m_engine.ask(id, kPlugin, kInterface, QStringLiteral("getDirectories"), {}, [this, id](const QDBusMessage& reply) {
                     if (state(id) != State::Opening)
                         return;
-                    m_phones[id].folders = foldersOf(qdbus_cast<QVariantMap>(reply.arguments().value(0)), mountOf(id));
+                    m_phones[id].folders = foldersOf(wire::mapOf(reply.arguments().value(0)), mountOf(id));
                     settle(id, State::Open, {});
                 });
             } else if (now() - phone.since > kPatienceMs) {

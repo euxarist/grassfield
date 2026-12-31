@@ -82,7 +82,7 @@ T.CheckBox {
             readonly property int markPixels: Math.round((parent.width - 2 * Tokens.controlCheckMarkInset) * root.pixelRatio)
             x: (boxPixels - devicePixels) / 2 / root.pixelRatio
             y: x
-            name: root.checkState === Qt.PartiallyChecked ? "minimize-glyph" : "checkmark"
+            name: root.checkState === Qt.PartiallyChecked ? "minus" : "checkmark"
             size: (markPixels - (boxPixels - markPixels) % 2) / root.pixelRatio
             color: root.accentFill ? Appearance.colors.selectionText : Appearance.colors.text
             visible: root.checkState !== Qt.Unchecked

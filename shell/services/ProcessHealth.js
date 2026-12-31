@@ -84,6 +84,16 @@ function recordPath(runtimeDir) {
 // one): rewritten this often, as "<pid> <sequence>" in $XDG_RUNTIME_DIR/grassfield-shell-beat.
 var BEAT_MS = 3000;
 
+// While the beat is written in place (ShellHealth.qml `noRoom`: a new file could not be made in the runtime folder), a new
+// file is tried again every this many beats (a minute).
+var BEAT_NEW_FILE_EVERY = 20;
+
+// How a beat is written: "new" (a new file renamed over the old one: a reader never sees half a line) or "inPlace" (over
+// the file that is there, which needs neither a new file nor room for one).
+function beatWrite(noRoom, sequence) {
+    return noRoom === true && sequence % BEAT_NEW_FILE_EVERY !== 0 ? "inPlace" : "new";
+}
+
 function beatPath(runtimeDir) {
     var dir = String(runtimeDir || "");
     return dir !== "" && dir.charAt(0) === "/" ? dir + "/grassfield-shell-beat" : "";

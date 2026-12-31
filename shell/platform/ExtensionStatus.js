@@ -39,6 +39,13 @@ function notice(status) {
     return status.reason === "stale-build" ? "stale" : "mismatch";
 }
 
+// ADR-0041 step 6b (stability audit of 2026-12-30, ST-L01): a build matches, and the session loaded none because the last
+// session's compositor crashed in the extension (`reason=crashed`). Its own notice: what happened, and a click that turns
+// the extension on again (`--session` loads the matching build into the running Hyprland; nothing is built).
+function crashed(status) {
+    return !!status && status.state === "match" && status.reason === "crashed";
+}
+
 // The shell starts `--session` once per shell run: on a mismatch or a stale build, with the opt-in setting on.
 function rebuilds(status, settingOn, tried) {
     const kind = notice(status);
@@ -47,8 +54,11 @@ function rebuilds(status, settingOn, tried) {
 
 // Which degraded notice the shell posts (shell.qml maps each key to its text): "absent" (the plain notice),
 // "stale-rebuilding" | "stale-manual" (an update to finish: never names the Hyprland version), "mismatch-rebuilding" |
-// "mismatch-manual" (not built for the installed Hyprland, named). `-rebuilding`: the opt-in rebuild starts now.
+// "mismatch-manual" (not built for the installed Hyprland, named), "crashed" (turned off after a crash: a click turns it
+// on again, whatever the setting). `-rebuilding`: the opt-in rebuild starts now.
 function degradedNotice(status, settingOn, tried) {
+    if (crashed(status))
+        return "crashed";
     const kind = notice(status);
     if (kind === "absent")
         return "absent";
@@ -68,16 +78,16 @@ function early(status, settingOn, asked) {
 // Whether an answer replaces the notice shown: the tool took longer than the shell waits (a login under load), the plain notice was
 // shown meanwhile (`provisional`), and the answer says more.
 function replaces(provisional, status) {
-    return provisional === true && notice(status) !== "absent";
+    return provisional === true && (notice(status) !== "absent" || crashed(status));
 }
 
 // Which notice reports the outcome of `--session` (`stale`: the rebuild finishes an update): "updated-loaded" |
 // "updated-built" (an update finished: no Hyprland version), "rebuilt-loaded" | "rebuilt-built" (named), "cannot-build",
-// "failed".
-function resultNotice(status, stale) {
+// "failed". `again` (the click on the "crashed" notice: nothing was built): "on-loaded" | "on-built".
+function resultNotice(status, stale, again) {
     const out = outcome(status);
     if (out === "loaded" || out === "built")
-        return (stale === true ? "updated-" : "rebuilt-") + out;
+        return (again === true ? "on-" : stale === true ? "updated-" : "rebuilt-") + out;
     return out;
 }
 
@@ -85,7 +95,7 @@ function resultNotice(status, stale) {
 // to type; its click runs what the setting runs (`--session`, as the user, in the background), then the result notice
 // says what is next. The `-rebuilding` notices need no click (the rebuild runs already); the plain notice has nothing to run.
 function manualAction(key) {
-    return key === "stale-manual" || key === "mismatch-manual";
+    return key === "stale-manual" || key === "mismatch-manual" || key === "crashed";
 }
 
 // The notice keys whose text names the Hyprland version (the cause of a mismatch); a stale build's never do.

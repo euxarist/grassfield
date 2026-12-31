@@ -99,8 +99,9 @@ Singleton {
 
     Process {
         id: prepare
+        // Bounded (stability audit ST-C07): what follows waits for its end. Cut, the file is read all the same (it fails: the defaults).
         running: true
-        command: ["sh", "-c", "umask 077; mkdir -p -m 700 \"$1\"; chmod 700 \"$1\"; [ -e \"$2\" ] || install -m 600 /dev/null \"$2\"; chmod 600 \"$2\"", "sh", root.stateDir, root.statePath]
+        command: ["timeout", "-k", "1", "10", "sh", "-c", "umask 077; mkdir -p -m 700 \"$1\"; chmod 700 \"$1\"; [ -e \"$2\" ] || install -m 600 /dev/null \"$2\"; chmod 600 \"$2\"", "sh", root.stateDir, root.statePath]
         onRunningChanged: {
             if (!running)
                 stateFile.path = root.statePath;
@@ -120,22 +121,46 @@ Singleton {
         onLoadFailed: root.stateLoaded(root.state)
     }
 
-    // The documents (recently-used.xbel: GTK applications rewrite it at every file they open, and it can hold hundreds of KB) are
-    // read and parsed only when they are needed: a change marks them stale (audit fluidity note: the whole file was read and
-    // parsed with regular expressions on the GUI thread at every rewrite). They are read once the changes have settled
-    // (xbelSettle), or at once when a menu that lists them opens (menu(), documentsFor()).
+    // The documents (recently-used.xbel: GTK applications rewrite it at every file they open, and nothing caps its size) are
+    // read and parsed by search/recent-documents.py, in a process of its own: read whole and parsed here with regular
+    // expressions, a large file stopped the GUI thread for seconds, and the menu that asked for it waited for the read
+    // (stability audit ST-C03). A change marks them stale; they are read once the changes have settled (xbelSettle), or at
+    // once when a menu that lists them opens (menu(), documentsFor()): that menu shows the list in memory and takes the new
+    // one when it arrives.
     property bool documentsStale: true
-    // The parses made (tests).
+    // The reads made (tests).
     property int documentParses: 0
+    // The helper's answer was not one (once in the log): the list in memory stays.
+    property bool documentsWarned: false
 
     function freshDocuments(): void {
-        if (!root.documentsStale)
-            return;
-        xbelSettle.stop();
-        recentFile.reload();
-        recentFile.waitForJob();
+        // Later: this is called from bindings, which must not change what they read.
+        if (root.documentsStale)
+            Qt.callLater(root.readDocuments);
     }
 
+    function readDocuments(): void {
+        // A read that runs has an older file: the one after it (xbelSettle, restarted when it ends) has this one.
+        if (!root.documentsStale || recentRead.running)
+            return;
+        xbelSettle.stop();
+        root.documentsStale = false;
+        recentRead.running = true;
+    }
+
+    function documentsRead(text: string): void {
+        const list = Files.parseRecentAnswer(text, root.filesRoot);
+        if (list === null) {
+            if (!root.documentsWarned)
+                console.warn("recent items: the recent documents could not be read; the list stays as it was");
+            root.documentsWarned = true;
+            return;
+        }
+        root.documentParses++;
+        root.documentList = list;
+    }
+
+    // Watches the file; never reads it (preload off, no text()).
     FileView {
         id: recentFile
         path: root.dataHome + "/recently-used.xbel"
@@ -146,15 +171,18 @@ Singleton {
             root.documentsStale = true;
             xbelSettle.restart();
         }
-        onLoaded: {
-            root.documentsStale = false;
-            root.documentParses++;
-            root.documentList = Files.parseXbel(recentFile.text(), root.filesRoot);
+    }
+
+    Process {
+        id: recentRead
+        command: Files.recentCommand(Quickshell.shellPath("search/recent-documents.py"), recentFile.path, root.filesRoot)
+        stdout: StdioCollector {
+            onStreamFinished: root.documentsRead(text)
         }
-        // No file (no application recorded a document yet): no documents.
-        onLoadFailed: {
-            root.documentsStale = false;
-            root.documentList = [];
+        onRunningChanged: {
+            // The file changed while it was read.
+            if (!running && root.documentsStale)
+                xbelSettle.restart();
         }
     }
 
@@ -162,9 +190,6 @@ Singleton {
         id: xbelSettle
         interval: 2000
         running: true
-        onTriggered: {
-            if (root.documentsStale)
-                recentFile.reload();
-        }
+        onTriggered: root.readDocuments()
     }
 }

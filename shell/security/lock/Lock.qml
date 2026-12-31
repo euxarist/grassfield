@@ -494,8 +494,10 @@ Singleton {
 
     // Atomic, blocking write. Returns false (and sets markerFailed, logged and shown on the lock surface) when the marker
     // cannot hold the value. Written before the lock request (a crash while the lock surfaces are created must still find
-    // "locked" at the restart); on that latency path it costs one write, plus one read only when the cached text already
-    // equals the line (fluidity note of the security-session audit: it was two reads and a write).
+    // "locked" at the restart); on that latency path it costs one write and one read of a line on a tmpfs, plus one read when the
+    // cached text already equals the line. The read after the write is the proof that the file has the line: with the runtime
+    // folder full, Quickshell 0.3.2 says `saved` and writes nothing (stability audit of 2026-12-30, ST-C02, on the bench). The
+    // line is then written over the file that is there, which needs no room; cut short, it reads as unreadable, which locks.
     function writeMarker(value: string): bool {
         if (markerPath === "") {
             console.warn("grassfield-lock: XDG_RUNTIME_DIR unset: no crash recovery marker (" + value + "); a restart will lock");
@@ -514,12 +516,25 @@ Singleton {
         if (!ok) {
             marker.saveOk = false;
             marker.setText(line + "\n");
-            ok = marker.saveOk;
+            ok = marker.saveOk && markerHas(line);
+            if (!ok) {
+                marker.atomicWrites = false;
+                marker.setText(line + "\n");
+                marker.atomicWrites = true;
+                ok = markerHas(line);
+            }
         }
         if (!ok)
             console.warn("grassfield-lock: crash recovery marker could not be written:", root.markerPath, "(wanted " + value + ")");
         markerFailed = !ok;
         return ok;
+    }
+
+    // Whether the marker's file has `line` now.
+    function markerHas(line: string): bool {
+        marker.reload();
+        marker.waitForJob();
+        return marker.loadError === FileViewError.Success && String(marker.text()) === line + "\n";
     }
 
     // null when the marker does not exist; "" when it exists but cannot be read (locks); else its

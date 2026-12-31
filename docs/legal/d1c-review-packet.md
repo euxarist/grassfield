@@ -26,8 +26,8 @@ charges, Q-152 to Q-160). What follows is kept for the day a reviewer is consult
    horizon line, `branding/icons/symbolic/grassfield-logo-full.svg`; **open**, see the first point below); the
    capsule instead of three coloured dots; the fold instead of a genie; the Dock's Horizon line and Mist shelf, line
    indicators, veil and pulsing attention instead of magnification, bounce, puff, fanned stacks and a dot; Highland Mist
-   (vegetal tint, fixed grain, dew rim, matt edge) instead of glass; Fraunces for headings; palette v2 (Vert Grassfield
-   `#27723F`, Vert lumière `#52AE71`, Forêt, Terre) with vegetal grounds; symbols on a 24-unit grid; the Grassfield
+   (vegetal tint, fixed grain, dew rim, matt edge) instead of glass; Grassfield Sans, its own typeface, for every text; palette v2 (Vert Grassfield
+   `#27723F`, Vert lumière `#52AE71`, Forêt, Terre) with vegetal grounds; Grassfield Glyphs, its own symbols; the Grassfield
    lexicon; Plateaus on tiers instead of a side strip; named desktops.
 6. **What is never shipped** (CLAUDE.md "Never", `tests/ci/ui_names.py`, ADR-0003): no Apple asset, font, symbol, sound,
    wallpaper or artwork; no SF Pro or SF Symbols, nor a clone; no Apple product name in a visible string or a new
@@ -39,12 +39,16 @@ charges, Q-152 to Q-160). What follows is kept for the day a reviewer is consult
   holds for this one. To look at: a trademark search for this figure (two hills above a line, alone and beside the name), and
   who holds the rights on a drawing computed by a script that an AI assistant wrote, from a direction the owner chose
   (`branding/LICENSES.md`). The drawing: `branding/icons/symbolic/grassfield-logo-full.svg` and its 16-24 px version
-  `grassfield-logo.svg`, written by `branding/brandkit-proposal/build-horizon.py`; the lockups with the name in Fraunces are in
+  `grassfield-logo.svg`, written by `branding/brandkit-proposal/build-horizon.py`; the lockups with the name in Grassfield Sans are in
   `branding/brandkit-proposal/assets/`. It is shown in the menu bar, About, Software Update, the boot screen and the website.
 - **The radii** follow macOS 27 by an owner decision (Q-11): the only values kept from a measurement on purpose.
 - **The Overview's layout** is kept (Q-13); D1b reopens it if it fails.
 - **Omarchy's own fontconfig** (`50-omarchy.conf`, package `omarchy-settings`) maps `-apple-system` and
   `BlinkMacSystemFont` to Liberation Sans; Grassfield's session no longer names them (ADR-0003 amendment of 2026-12-02).
+- **Grassfield Sans and Grassfield Glyphs** (owner decisions Q-176, Q-177; ADR-0121, ADR-0122, 2026-12-30): a typeface and a set of symbols drawn for
+  Grassfield by programs that an AI assistant wrote, from the owner's directions (`branding/type/`, `branding/glyphs/`). No outline comes from another font or set.
+  To look at: who holds the rights on them, the name "Grassfield Sans" beside other fonts' names, the licences (OFL 1.1 and CC-BY-SA-4.0, to be confirmed by
+  the owner before the public release), and a likeness that a type designer would see. No designer outside the project has reviewed them.
 - **Screenshot's "pixelate" glyph** (`apps/screenshot/qml/icons/pixelate.svg`) is a checkerboard of five squares that
   can recall the ⌘ symbol at small sizes (flagged in lot 4; not traced from anything).
 - **The Mist shelf form of the Dock**, closer to a shelf Dock: its D1b result comes here.
@@ -98,7 +102,7 @@ audit of 24 December, decisions Q-61 to Q-65 and Q-83, R12 reviewed; Sanaga and 
 published), rc16 (the audit of 25 December, decisions Q-84 to Q-127; the Files, Terminal, Connect, Backups and layouts work; Search's Ask and the
 two rows above; the mark "Horizon", decision Q-141, whose trademark search is still open), rc17 (a computer in Low Power Mode, decision Q-164: nothing drawn or sent differently), rc18 (repairs only: nothing drawn or sent differently), rc19 (repairs only: no new icon, picture or sending; both privacy texts name more fully what a paired device receives), rc20 (a page sent to the phone, decision Q-167, and a call placed with it, decision Q-168: both leave only when asked, to a paired device, and both privacy texts say so; one new drawing, a handset, made here), rc21 (what a closed lid does, decision Q-170, the app Phone, decision Q-171, and the charging power, decision Q-173: nothing new is sent or kept; one new icon, Phone's, made here; and what decision Q-174 brought, whose
 sendings both privacy texts describe), and rc22 (José, the system's AI, decisions Q-178 to Q-187, ADR-0123: a question goes to a model of this computer, or to the person's own account at a service once they turned it on, and a
-service gets a text of theirs only after it was shown whole; the one-time codes of Passwords, decision Q-175, ADR-0121: nothing is sent; both privacy texts say so). The release
+service gets a text of theirs only after it was shown whole; the one-time codes of Passwords, decision Q-175, ADR-0125: nothing is sent; both privacy texts say so). The release
 candidates go to the beta channel unannounced (owner decision, 2026-12-08); this review still gates the public 1.0 and any
 announcement. Their notes are the `1.0.0-rc10` to `1.0.0-rc22` sections of `CHANGELOG.md`;
 `docs/release/1.0.0-rc22-notes.md` lists the steps. Owner decision Q-20 (2026-12-10) keeps the MacTahoe icon theme as the

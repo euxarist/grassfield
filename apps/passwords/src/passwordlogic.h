@@ -25,7 +25,7 @@ struct Item
 };
 
 // An item this app lists. `kind` is open: "login" (a website's, the one Sanaga fills), "network" (a network place's, read and delete only) and "code" (what makes
-// the one-time codes of an account, ADR-0121).
+// the one-time codes of an account, ADR-0125).
 struct Entry
 {
     QString id;

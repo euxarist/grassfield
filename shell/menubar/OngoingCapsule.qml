@@ -528,6 +528,7 @@ PopupWindow {
 
         // No other button in the capsule (ADR-0074 P1): a click opens the activity's popover.
         TapHandler {
+            longPressThreshold: 0
             enabled: !root.folding
             onTapped: {
                 if (root.drawn)

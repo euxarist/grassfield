@@ -176,6 +176,8 @@ namespace gf::connect {
                 if (failed(reply) || !m_phones.contains(id))
                     return;
                 const QDBusArgument list = reply.arguments().value(0).value<QDBusArgument>();
+                if (list.currentSignature() != QLatin1String("av"))
+                    return; // read as a list of variants only when it is one (DBusCast.h)
                 list.beginArray();
                 while (!list.atEnd()) {
                     QDBusVariant one;

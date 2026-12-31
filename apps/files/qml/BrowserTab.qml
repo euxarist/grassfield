@@ -1273,7 +1273,11 @@ FocusScope {
         root.springOrigin = "";
         // A panel never moves or copies: an item dropped on it is shown and selected there.
         if (root.chooser) {
-            root.chooser.reveal(root.app.droppedUrls ? root.app.droppedUrls(urls) : urls);
+            // With the items the documents portal names for a drag from another app, without waiting for it.
+            if (root.app.dropInPanel)
+                root.app.dropInPanel(urls, root.chooser);
+            else
+                root.chooser.reveal(urls);
             return;
         }
         root.app.drop(urls, destination, model);

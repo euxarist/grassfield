@@ -35,7 +35,11 @@ FocusScope {
         root.dropSerial += 1;
         const token = "sidebar-" + root.dropSerial + "-" + Date.now();
         root.pendingDrops = root.pendingDrops.concat([token]).slice(-16);
-        root.app.addToSidebar(urls, gap, fallback, token);
+        // dropInSidebar: with the items the documents portal names for a drag from another app, without waiting for it.
+        if (root.app.dropInSidebar)
+            root.app.dropInSidebar(urls, gap, fallback, token);
+        else
+            root.app.addToSidebar(urls, gap, fallback, token);
     }
 
     Connections {
@@ -292,7 +296,9 @@ FocusScope {
         anchors.fill: parent
         anchors.topMargin: Math.max(root.topInset, Tokens.windowSidebarPanelInset) + Tokens.spacingSm - list.ringRoom
         // Room for the whole focus ring outside the rows, its gap too, on every side (the list clips): the rows stand where they did.
-        anchors.leftMargin: Tokens.windowSidebarPanelInset + Tokens.filesSidebarInset - list.ringRoom
+        // The rows start on a whole device pixel (PixelGrid): at 1.25 they started at 22.5 and their names at 67.5, where Qt rounds one
+        // letter to the left and the next to the right, and draws some stems twice as wide as others.
+        anchors.leftMargin: PixelGrid.snap(Tokens.windowSidebarPanelInset + Tokens.filesSidebarInset, list.pixelRatio) - list.ringRoom
         anchors.rightMargin: Tokens.filesSidebarInset - list.ringRoom
         anchors.bottomMargin: Tokens.windowSidebarPanelInset
         topMargin: list.ringRoom
@@ -635,7 +641,9 @@ FocusScope {
                     }
                     return;
                 }
-                if (event.hasUrls && entry.dropItems(root.app.droppedUrls ? root.app.droppedUrls(event.urls) : event.urls))
+                // The items as the drag gives them: what takes them asks the documents portal for a drag from another app, and
+                // goes on when it has answered (FilesApp.dropInSidebar, dropOnTag, drop).
+                if (event.hasUrls && entry.dropItems(event.urls))
                     event.accept(Qt.CopyAction);
             }
         }
@@ -658,7 +666,9 @@ FocusScope {
             if (!into)
                 return false;
             // A drop on a tag tags the items (local files only; FilesApp reports the others).
-            if (entry.isTag)
+            if (entry.isTag && root.app.dropOnTag)
+                root.app.dropOnTag(urls, entry.tag);
+            else if (entry.isTag)
                 root.app.addTag(urls, entry.tag);
             else
                 root.tab.dropUrls(urls, entry.url, null);

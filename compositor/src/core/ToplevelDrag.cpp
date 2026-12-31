@@ -41,12 +41,21 @@ namespace gf::toplevelDrag {
         return true;
     }
 
-    std::optional<End> CDrag::release() {
+    std::optional<End> CDrag::release(uint64_t nowMs) {
         if (m_phase != Phase::Dragging || m_released)
             return std::nullopt;
         const bool followed = follows();
         m_released          = true;
+        m_releasedAtMs      = nowMs;
         return End{.outcome = Outcome::Drop, .toplevel = followed ? m_attached : std::nullopt};
+    }
+
+    bool CDrag::releaseWaitOver(uint64_t nowMs) {
+        // A clock that went back (never a monotonic one) counts as no time passed.
+        if (m_phase != Phase::Dragging || !m_released || m_waitOver || nowMs < m_releasedAtMs || nowMs - m_releasedAtMs < kReleasedWaitMs)
+            return false;
+        m_waitOver = true;
+        return true;
     }
 
     bool CDrag::dropBeforeEnd() {
@@ -99,7 +108,7 @@ namespace gf::toplevelDrag {
     }
 
     bool CDrag::excludes() const {
-        return m_phase == Phase::Dragging && m_attached && m_mapped;
+        return m_phase == Phase::Dragging && m_attached && m_mapped && !m_waitOver;
     }
 
     std::optional<Step> CDrag::step(Point pointer, Point topLeft) {

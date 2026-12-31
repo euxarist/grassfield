@@ -26,7 +26,7 @@ media-key bindings (the session config binds keys to the IPC targets below), sli
    (`docs/design-system.md` § 4.3) with compositor blur, the floating corner `osd.radius` (ref `radius.banner`, 18; no
    half-height corner). Inside, `spacing.lg` from the sides:
    - the row (`osd.rowHeight` 24, `spacing.md` from the top): the kind's glyph at the symbol grid's 20 (`osd.iconSize`:
-     `volume-*`, `sun`, `keyboard`), the kind's name in the headline role, Inter 13/600 ("Volume", "Brightness", "Keyboard
+     `volume-*`, `sun`, `keyboard`), the kind's name in the headline role, 13/600 ("Volume", "Brightness", "Keyboard
      Brightness"; fr « Volume », « Luminosité », « Luminosité du clavier »), elided, and at the row's end the level in words
      ("60%", fr « 60 % ») in the callout role, tabular figures, the secondary colour;
    - the horizon line (`spacing.md` from the foot): a line of `osd.lineThickness` (ref `dock.lineThickness`, 2) across the

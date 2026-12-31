@@ -6,6 +6,8 @@
 #include "kioprompts.h"
 #include "applicationslogic.h"
 #include "filelogic.h"
+#include "filetype.h"
+#include "fskind.h"
 #include "operationerror.h"
 #include "permissionlogic.h"
 #include "placesmodel.h"
@@ -16,6 +18,8 @@
 #include <QCoreApplication>
 #include <QDBusConnection>
 #include <QDeadlineTimer>
+#include <QElapsedTimer>
+#include <QSemaphore>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -23,6 +27,7 @@
 #include <QImage>
 #include <QImageReader>
 #include <QJSEngine>
+#include <QMimeDatabase>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QStorageInfo>
@@ -44,8 +49,11 @@
 
 #include <gtest/gtest.h>
 
+#include <csignal>
+#include <memory>
 #include <utility>
 
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -1025,6 +1033,375 @@ TEST_F(FileOps, StoppingACompressLeavesNothing)
     };
     EXPECT_TRUE(waitFor([&] { return !archiving(); }));
     EXPECT_TRUE(waitFor([&] { return left() == QStringList{QStringLiteral("big")}; })) << left().join(QLatin1Char(' ')).toStdString();
+}
+
+// ST-F02 (stability audit of 2026-12-30): what one operation asks of the disk before it starts was read on the thread that
+// draws the windows. The folder here stands for a share that stopped answering: a read of it is left waiting (Workers), as the
+// system call would be. No operation waits for it, each says so, nothing is changed, and all is as before once it answers.
+TEST_F(FileOps, AFolderThatDoesNotAnswerHoldsNoOperationAndIsSaid)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    write(d("a.txt"), "a");
+    write(d("away/b.txt"), "b");
+    auto gate = std::make_shared<QSemaphore>();
+    ASSERT_FALSE(Workers::within(m_dir.path(), 1, [gate] { gate->acquire(); }));
+    ASSERT_TRUE(Workers::unanswered(m_dir.path()));
+    const QStringList said{FilesApp::notAnswering()};
+    QElapsedTimer clock;
+    clock.start();
+    // Rename: the look at the names of the folder.
+    app.rename(url(d("a.txt")), QStringLiteral("c.txt"), nullptr);
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    // Duplicate: the listing, and what is a folder.
+    app.duplicate({url(d("a.txt"))}, nullptr);
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    // A copy and a move into it, a drop on it: the destination's listing.
+    app.transfer({url(d("away/b.txt"))}, url(m_dir.path()), nullptr, false);
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    app.transfer({url(d("away/b.txt"))}, url(m_dir.path()), nullptr, true);
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    app.drop({url(d("away/b.txt"))}, url(m_dir.path()), nullptr);
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    // The card: no permissions to show, and why the name cannot be changed now.
+    EXPECT_FALSE(app.permissionsOf(url(d("a.txt"))).value(QStringLiteral("valid")).toBool());
+    EXPECT_EQ(app.renameUnavailable(url(d("a.txt"))), FilesApp::notAnswering());
+    EXPECT_FALSE(app.resolveLocation(d("away"), QUrl()).isValid());
+    EXPECT_LT(clock.elapsed(), 2000) << "an operation waited for the folder";
+    EXPECT_TRUE(app.jobs().isEmpty());
+    waitFor([] { return false; }, 200);
+    EXPECT_TRUE(present(d("a.txt")));
+    EXPECT_FALSE(present(d("c.txt")));
+    EXPECT_FALSE(present(d("a copy.txt")));
+    EXPECT_FALSE(present(d("b.txt")));
+    EXPECT_TRUE(told.messages.isEmpty());
+    // The share is back.
+    gate->release();
+    ASSERT_TRUE(waitFor([&] { return !Workers::unanswered(m_dir.path()); }));
+    EXPECT_TRUE(app.permissionsOf(url(d("a.txt"))).value(QStringLiteral("valid")).toBool());
+    EXPECT_EQ(app.renameUnavailable(url(d("a.txt"))), QString());
+    EXPECT_EQ(app.resolveLocation(d("away"), QUrl()), url(d("away")));
+    app.rename(url(d("a.txt")), QStringLiteral("c.txt"), nullptr);
+    ASSERT_TRUE(waitFor([&] { return present(d("c.txt")); }));
+    app.duplicate({url(d("c.txt"))}, nullptr);
+    ASSERT_TRUE(waitFor([&] { return present(d("c copy.txt")); }));
+    app.transfer({url(d("away/b.txt"))}, url(m_dir.path()), nullptr, false);
+    ASSERT_TRUE(waitFor([&] { return present(d("b.txt")); }));
+    EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('|')).toStdString();
+    ASSERT_TRUE(waitFor([&] { return app.jobs().isEmpty() && Workers::running() == 0; }));
+}
+
+// ST-F02: a folder that is slow, not gone. The operation is not refused: it starts when the folder has answered, and the
+// thread that draws is given back meanwhile.
+TEST_F(FileOps, ASlowFolderIsWaitedForOffTheThreadAndTheOperationGoesOn)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    write(d("a.txt"), "a");
+    // The folder's every read takes its time: the pool's threads are what a slow share would hold; here the first read of this
+    // folder is made to outlast the caller's wait by leaving that wait at nothing.
+    Workers::setQuickMsForTests(1);
+    struct Wide {
+        ~Wide() { Workers::setQuickMsForTests(5000); }
+    } wide;
+    bool sawNothingYet = false;
+    for (int i = 0; i < 50 && !sawNothingYet; ++i) {
+        const QString from = i == 0 ? QStringLiteral("a.txt") : QStringLiteral("a%1.txt").arg(i);
+        const QString to = QStringLiteral("a%1.txt").arg(i + 1);
+        app.rename(url(m_dir.filePath(from)), to, nullptr);
+        // Whether or not this one outran a wait of one millisecond, it ends renamed, and nothing was said.
+        sawNothingYet = !present(m_dir.filePath(to)) && app.jobs().isEmpty();
+        ASSERT_TRUE(waitFor([&] { return present(m_dir.filePath(to)) && !present(m_dir.filePath(from)); })) << i;
+        ASSERT_TRUE(waitFor([&] { return app.jobs().isEmpty(); }));
+    }
+    EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('|')).toStdString();
+    ASSERT_TRUE(waitFor([] { return Workers::running() == 0 && Workers::lateReads() == 0; }));
+}
+
+// ST-F02, second round: what every operation passes first (the look for an archive still being written, which follows a link
+// on the disk), what names a new item, and what a sheet or a menu asks of one item were still read on the thread that draws.
+// The folder is a share (its file system is no local disk) that stopped answering: none of them waits, each says so or offers
+// what needs no answer, nothing is made, and all is as before once it answers.
+TEST_F(FileOps, NothingThatAPersonAsksWaitsForAShareThatDoesNotAnswer)
+{
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    write(d("a.txt"), "a");
+    write(d("p.png"), "not read here");
+    ASSERT_TRUE(QFile::link(d("a.txt"), d("link")));
+    ASSERT_TRUE(QDir().mkpath(d("sub")));
+    FsKindCache::setProbeForTest([](const QString &) {
+        FsKind::Probe probe;
+        probe.kind = FsKind::Kind::Other;
+        return probe;
+    });
+    FsKindCache::instance()->forgetForTest();
+    struct Real {
+        ~Real()
+        {
+            FsKindCache::setProbeForTest(nullptr);
+            FsKindCache::instance()->forgetForTest();
+            qunsetenv("GRASSFIELD_FILES_NO_LAUNCH");
+        }
+    } real;
+    qputenv("GRASSFIELD_FILES_NO_LAUNCH", "1");
+    const QUrl folder = url(m_dir.path());
+    const QList<QUrl> one{url(d("a.txt"))};
+    // It answers: as on a disk.
+    EXPECT_EQ(app.linkTarget(url(d("link"))), url(d("a.txt")));
+    EXPECT_EQ(app.uriList(one), one.first().toString(QUrl::FullyEncoded) + QStringLiteral("\r\n"));
+    const QString copyName = app.pictureCopyName(url(d("p.png")), QStringLiteral("jpeg"));
+    EXPECT_FALSE(copyName.isEmpty());
+    const QString archiveName = app.compressName(one, QStringLiteral("zip"));
+    EXPECT_FALSE(archiveName.isEmpty());
+    EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('|')).toStdString();
+    // It stops answering.
+    auto gate = std::make_shared<QSemaphore>();
+    ASSERT_FALSE(Workers::within(m_dir.path(), 1, [gate] { gate->acquire(); }));
+    ASSERT_TRUE(Workers::unanswered(m_dir.path()));
+    const QStringList said{FilesApp::notAnswering()};
+    QElapsedTimer clock;
+    clock.start();
+    // A new folder, a new file, a folder for the selection: the names of the folder.
+    app.newFolder(folder, nullptr);
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    app.newFile(folder, {}, nullptr);
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    app.newFolderWithItems(one, folder, nullptr);
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    // What every operation passes first: a link, the Trash, permissions, an archive made or opened.
+    app.makeAlias(one, nullptr);
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    app.trash(one);
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    app.setAccess(one.first(), 2, 0);
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    app.expand(url(d("a.zip")), nullptr);
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    EXPECT_EQ(app.compressAs(one, {{QStringLiteral("format"), QStringLiteral("zip")}, {QStringLiteral("name"), QStringLiteral("a")}}, nullptr), FilesApp::notAnswering());
+    // Opening: the rules that read the item, a terminal in the folder; a comment.
+    app.open(one);
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    app.openTerminal(url(d("sub")));
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    EXPECT_FALSE(app.setComment(one.first(), QStringLiteral("seen")));
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    app.addTag(one, QStringLiteral("Seen"));
+    EXPECT_EQ(std::exchange(told.messages, {}), said);
+    // What a sheet or a drag shows while it is there: the name as if none were taken, no target, nothing carried.
+    EXPECT_EQ(app.pictureCopyName(url(d("p.png")), QStringLiteral("jpeg")), copyName);
+    EXPECT_EQ(app.compressName(one, QStringLiteral("zip")), archiveName);
+    EXPECT_EQ(app.linkTarget(url(d("link"))), QUrl());
+    EXPECT_EQ(app.uriList(one), QStringLiteral("\r\n"));
+    EXPECT_LT(clock.elapsed(), 2000) << "something waited for the folder";
+    EXPECT_TRUE(app.jobs().isEmpty());
+    waitFor([] { return false; }, 200);
+    EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('|')).toStdString();
+    EXPECT_EQ(QDir(m_dir.path()).entryList(QDir::AllEntries | QDir::Hidden | QDir::System | QDir::NoDotAndDotDot).size(), 4) << "nothing was made";
+    EXPECT_EQ(QFileInfo(d("a.txt")).permissions() & QFile::ReadOwner, QFile::ReadOwner);
+    // The share is back.
+    gate->release();
+    ASSERT_TRUE(waitFor([&] { return !Workers::unanswered(m_dir.path()); }));
+    app.newFolder(folder, nullptr);
+    ASSERT_TRUE(waitFor([&] { return present(d("untitled folder")); }));
+    app.makeAlias(one, nullptr);
+    ASSERT_TRUE(waitFor([&] { return QDir(m_dir.path()).entryList(QDir::AllEntries | QDir::System | QDir::NoDotAndDotDot).size() == 6; }));
+    EXPECT_EQ(app.linkTarget(url(d("link"))), url(d("a.txt")));
+    EXPECT_TRUE(told.messages.isEmpty()) << told.messages.join(QLatin1Char('|')).toStdString();
+    ASSERT_TRUE(waitFor([&] { return app.jobs().isEmpty() && Workers::running() == 0; }));
+}
+
+// ST-F02, second round: an item that is itself where a share is mounted (a server's folder in /mnt) is in a folder of the
+// disk, and what was asked of it was read on the thread that draws because of that. The mount table says it is a mount, its
+// file system is no local disk: it is asked on a worker, and never waited for when it does not answer.
+TEST_F(FileOps, AShareThatDoesNotAnswerIsNotWaitedForWhereItIsMounted)
+{
+    QDir().mkpath(d("mnt/share"));
+    const QString mount = d("mnt/share");
+    const QByteArray table = "25 1 0:21 / / rw - overlay overlay rw\n36 25 0:60 / " + QFile::encodeName(mount) + " rw,relatime - nfs4 server:/export rw\n";
+    PlacesModel::setMountTableForTest([table] { return table; });
+    FsKindCache::setProbeForTest([mount](const QString &path) {
+        FsKind::Probe probe;
+        probe.kind = path == mount ? FsKind::Kind::Other : FsKind::Kind::Disk;
+        return probe;
+    });
+    FsKindCache::instance()->forgetForTest();
+    struct Real {
+        ~Real()
+        {
+            PlacesModel::setMountTableForTest({});
+            FsKindCache::setProbeForTest(nullptr);
+            FsKindCache::instance()->forgetForTest();
+        }
+    } real;
+    FilesApp app(QList<QUrl>{});
+    Told told(app);
+    // The kinds are known (they are asked off the thread): the folder is a disk, the mount is not.
+    ASSERT_TRUE(waitFor([&] {
+        return FsKindCache::instance()->kindOf(d("mnt")) == FsKind::Kind::Disk && FsKindCache::instance()->kindOf(mount) == FsKind::Kind::Other;
+    }));
+    EXPECT_TRUE(PlacesModel::isMountPoint(mount));
+    EXPECT_FALSE(PlacesModel::isMountPoint(d("mnt")));
+    // It answers.
+    EXPECT_TRUE(app.permissionsOf(url(mount)).value(QStringLiteral("valid")).toBool());
+    // It stops answering: a read of the mount itself is left waiting, as the system call would be.
+    auto gate = std::make_shared<QSemaphore>();
+    ASSERT_FALSE(Workers::within(mount, 1, [gate] { gate->acquire(); }));
+    QElapsedTimer clock;
+    clock.start();
+    EXPECT_FALSE(app.permissionsOf(url(mount)).value(QStringLiteral("valid")).toBool());
+    app.makeAlias({url(mount)}, nullptr);
+    EXPECT_EQ(std::exchange(told.messages, {}), QStringList{FilesApp::notAnswering()});
+    app.trash({url(mount)});
+    EXPECT_EQ(std::exchange(told.messages, {}), QStringList{FilesApp::notAnswering()});
+    EXPECT_LT(clock.elapsed(), 2000) << "something waited for the mount";
+    waitFor([] { return false; }, 200);
+    EXPECT_EQ(QDir(d("mnt")).entryList(QDir::AllEntries | QDir::System | QDir::NoDotAndDotDot), QStringList{QStringLiteral("share")}) << "no link was made";
+    // Its neighbours on the disk are read as they were.
+    write(d("mnt/a.txt"), "a");
+    EXPECT_TRUE(app.permissionsOf(url(d("mnt/a.txt"))).value(QStringLiteral("valid")).toBool());
+    gate->release();
+    ASSERT_TRUE(waitFor([&] { return !Workers::unanswered(mount); }));
+    EXPECT_TRUE(app.permissionsOf(url(mount)).value(QStringLiteral("valid")).toBool());
+    ASSERT_TRUE(waitFor([&] { return app.jobs().isEmpty() && Workers::running() == 0; }));
+}
+
+// ST-F03: what the menus ask of the selected items at every selection (the pictures that can be turned or converted, whether a
+// folder can be customized) is not read on the thread that draws when the folder is not a local disk, and never of a folder that
+// does not answer.
+TEST_F(FileOps, TheMenusNeverWaitForASelectionInAFolderThatDoesNotAnswer)
+{
+    FilesApp app(QList<QUrl>{});
+    QImage picture(4, 4, QImage::Format_RGB32);
+    picture.fill(Qt::red);
+    ASSERT_TRUE(picture.save(d("p.png")));
+    QDir().mkpath(d("folder"));
+    // A share: its kind is known, and it is no local disk.
+    FsKindCache::setProbeForTest([](const QString &) {
+        FsKind::Probe probe;
+        probe.kind = FsKind::Kind::Other;
+        return probe;
+    });
+    FsKindCache::instance()->forgetForTest();
+    struct Real {
+        ~Real()
+        {
+            FsKindCache::setProbeForTest(nullptr);
+            FsKindCache::instance()->forgetForTest();
+        }
+    } real;
+    const QList<QUrl> pictures{url(d("p.png"))};
+    const QList<QUrl> folders{url(d("folder"))};
+    // It answers: the same answers as on a disk, read on a worker.
+    EXPECT_EQ(app.rotatableImages(pictures), pictures);
+    EXPECT_EQ(app.copiablePictures(pictures), pictures);
+    EXPECT_EQ(app.folderStyleUnavailable(folders), QString());
+    EXPECT_FALSE(app.folderStyleUnavailable(pictures).isEmpty());
+    // It stops answering.
+    auto gate = std::make_shared<QSemaphore>();
+    ASSERT_FALSE(Workers::within(m_dir.path(), 1, [gate] { gate->acquire(); }));
+    QElapsedTimer clock;
+    clock.start();
+    for (int i = 0; i < 20; ++i) { // as many selections
+        EXPECT_TRUE(app.rotatableImages(pictures).isEmpty());
+        EXPECT_TRUE(app.copiablePictures(pictures).isEmpty());
+        EXPECT_EQ(app.folderStyleUnavailable(folders), FilesApp::notAnswering());
+        (void)app.applicationsFor(pictures, true);
+    }
+    EXPECT_LT(clock.elapsed(), 2000) << "a selection waited for the folder";
+    gate->release();
+    ASSERT_TRUE(waitFor([&] { return !Workers::unanswered(m_dir.path()); }));
+    EXPECT_EQ(app.rotatableImages(pictures), pictures);
+    ASSERT_TRUE(waitFor([] { return Workers::running() == 0; }));
+}
+
+// ST-F02 and ST-F03, third round (the security read of the corrections): QMimeDatabase has one lock for the whole process and kept it
+// while a worker opened a file that does not answer, so the thread that draws stopped at its next question about a type, whatever the
+// file. A lease of the kernel holds the opening of a real file here, as a share that stopped answering does.
+TEST_F(FileOps, AFileThatDoesNotOpenHoldsNoOtherQuestionAboutATypeOnThisThread)
+{
+    struct Quiet { // the kernel tells the holder of the lease that somebody waits
+        void (*was)(int) = ::signal(SIGIO, SIG_IGN);
+        ~Quiet() { ::signal(SIGIO, was); }
+    } quiet;
+    // Names that leave more than one type, or none: their bytes are read.
+    QList<QUrl> held;
+    QList<int> leases;
+    for (const char *name : {"held", "held.unknownending"}) {
+        write(d(name), "words");
+        const int fd = ::open(QFile::encodeName(d(name)).constData(), O_RDWR | O_CLOEXEC);
+        ASSERT_GE(fd, 0);
+        if (::fcntl(fd, F_SETLEASE, F_WRLCK) != 0) {
+            ::close(fd);
+            for (const int other : std::as_const(leases))
+                ::close(other);
+            GTEST_SKIP() << "no lease on this file system";
+        }
+        leases << fd;
+        held << url(d(name));
+    }
+    FsKindCache::setProbeForTest([](const QString &) {
+        FsKind::Probe probe;
+        probe.kind = FsKind::Kind::Other;
+        return probe;
+    });
+    FsKindCache::instance()->forgetForTest();
+    struct Real {
+        ~Real()
+        {
+            FsKindCache::setProbeForTest(nullptr);
+            FsKindCache::instance()->forgetForTest();
+        }
+    } real;
+    FilesApp app(QList<QUrl>{});
+    Workers::setQuickMsForTests(0); // the app's own wait, not the wide one of these tests
+    struct Wide {
+        ~Wide() { Workers::setQuickMsForTests(5000); }
+    } wide;
+    QElapsedTimer clock;
+    clock.start();
+    EXPECT_EQ(app.mimeTypeOf(held.at(0)), QStringLiteral("application/octet-stream")) << "from its name: the file did not answer";
+    EXPECT_TRUE(app.rotatableImages(held).isEmpty());
+    EXPECT_TRUE(app.copiablePictures(held).isEmpty());
+    (void)app.applicationsFor(held, true);
+    EXPECT_EQ(QMimeDatabase().mimeTypeForFile(QStringLiteral("a.png"), QMimeDatabase::MatchExtension).name(), QStringLiteral("image/png"));
+    EXPECT_LT(clock.elapsed(), 3000) << "a question about a type waited for a file that does not open";
+    for (const int fd : std::as_const(leases))
+        ::close(fd);
+    ASSERT_TRUE(waitFor([] { return Workers::running() == 0; }));
+    Workers::setQuickMsForTests(5000);
+    EXPECT_EQ(app.mimeTypeOf(held.at(0)), QStringLiteral("text/plain")) << "it answers again";
+}
+
+// What filetype.h says of a file is what QMimeDatabase says of it.
+TEST_F(FileOps, TheTypeOfAFileIsTheOneOfTheDatabase)
+{
+    write(d("words"), "some words\n");
+    write(d("empty"), "");
+    write(d("page.html"), "<!DOCTYPE html><html></html>");
+    write(d("two.tar.gz"), QByteArray::fromHex("1f8b0800000000000003"));
+    write(d("script"), "#!/bin/sh\necho\n");
+    write(d("launch.desktop"), "[Desktop Entry]\nType=Application\n");
+    write(d("README.txt"), "words");
+    write(d("model.ts"), "export const a = 1;\n");
+    QImage picture(4, 4, QImage::Format_RGB32);
+    picture.fill(Qt::red);
+    ASSERT_TRUE(picture.save(d("nameless"), "PNG"));
+    ASSERT_TRUE(picture.save(d("wrong.jpg"), "PNG"));
+    QDir().mkpath(d("folder"));
+    ASSERT_TRUE(QFile::link(d("words"), d("link")));
+    ASSERT_TRUE(QFile::link(d("nowhere"), d("broken.png")));
+    ASSERT_EQ(::mkfifo(QFile::encodeName(d("pipe")).constData(), 0600), 0);
+    const QMimeDatabase types;
+    for (const char *name : {"words", "empty", "page.html", "two.tar.gz", "script", "launch.desktop", "README.txt", "model.ts", "nameless", "wrong.jpg", "folder", "link", "broken.png",
+                             "missing.pdf", "pipe"}) {
+        const QString path = d(name);
+        EXPECT_EQ(grassfield::apps::fileTypeByContent(path).name(), types.mimeTypeForFile(path).name()) << name;
+        EXPECT_EQ(grassfield::apps::fileType(path).name(), types.mimeTypeForFile(path).name()) << name;
+        EXPECT_EQ(grassfield::apps::fileType(url(path)).name(), types.mimeTypeForUrl(url(path)).name()) << name;
+        EXPECT_EQ(grassfield::apps::fileTypeByName(QFileInfo(path)).name(), types.mimeTypeForFile(QFileInfo(path), QMimeDatabase::MatchExtension).name()) << name;
+    }
+    EXPECT_EQ(grassfield::apps::fileType(QUrl(QStringLiteral("smb://nas/share/a.png"))).name(), QStringLiteral("image/png"));
 }
 
 // A drop that is no move: on the folder the item is in (the release over the source's own column), or of a folder on itself or

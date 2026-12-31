@@ -79,8 +79,8 @@ check seen "$tmp/clip/asked" reads <<'PY'
 import sys
 types, text = "--primary --list-types", "--primary --no-newline --type text/plain;charset=utf-8"
 asked = open(sys.argv[1], encoding="utf-8").read().splitlines()
-# Two openings over a text, one over a password, the others over nothing, and the last two over an app that is known a moment later, then over another.
-if asked[:7] != [types, text, types, types, text, types, types] or set(asked[7:-6]) != {types} or asked[-6:] != [types, text, types] * 2:
+# Two openings over a text, one over a password, the others over nothing, then two over an app that is known a moment later, then over another, and three after a password manager.
+if asked[:7] != [types, text, types, types, text, types, types] or set(asked[7:-15]) != {types} or asked[-15:] != [types, text, types] * 5:
     sys.exit("asked: %r" % asked)
 PY
 desc="4 the microphone opens for a long press alone, once Dictation is on, and every opening is closed, in order, even when the tool is slow to say that it has started"

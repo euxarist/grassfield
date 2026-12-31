@@ -10,7 +10,7 @@ import "Model.js" as Model
 
 // Apps overlay: ONE transparent full-screen layer-shell window (a click outside the panel closes it), on the controller's screen,
 // holding the Apps panel (cahier des charges section 6.9; docs/design-system.md section 12.15): one Mist overlay (R-5.2.1) with,
-// inside it, the heading "Apps" in Fraunces and the search field on one row, the category chips and the scrolling grid. Keyboard
+// inside it, the heading "Apps" and the search field on one row, the category chips and the scrolling grid. Keyboard
 // exclusive while open; typing goes to the field at once. The compositor blurs the region of `frame` (never faked).
 //
 // One window for every display (it was one per display, each with its own grid, its own warmed cell pool and its own copy of
@@ -460,7 +460,7 @@ Scope {
                         radius: Tokens.radiusPanel
                     }
 
-                    // The panel's title, in Fraunces (cahier des charges section 6.9, R-5.3.2): the page role, the title of a whole
+                    // The panel's title (cahier des charges section 6.9, R-5.3.2): the page role, the title of a whole
                     // surface as a Settings pane's is (R-5.3.5, docs/design-system.md section 5), not the large role of a hero.
                     Heading {
                         id: heading

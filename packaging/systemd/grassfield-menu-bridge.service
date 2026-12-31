@@ -24,6 +24,12 @@ RestartSec=1
 RestartSteps=5
 RestartMaxDelaySec=30
 TimeoutStopSec=5
+# A bridge whose main thread stops going round is ended and started again (stability audit ST-B03: one that sat in open() stayed
+# "active" for the whole session, every menu gone). The bridge says "alive" from its event loop every third of this (apps/watchdog.h),
+# so the thread may stand still for 40 s before it is ended: the longest wait it is known to make there is a blocking call to the bus
+# daemon itself, 25 s at most (QtDBus's own limit). Restart=on-failure covers this end; it counts as a crash in the bridge's ledger
+# (docs/specs/menu-bridge.md MB14).
+WatchdogSec=60
 # Socket: $XDG_RUNTIME_DIR/grassfield/menu-bridge.sock (directory 0700, socket 0600). Kept across restarts.
 RuntimeDirectory=grassfield
 RuntimeDirectoryMode=0700

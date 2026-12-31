@@ -32,6 +32,7 @@
 # 11 the shell goes with a request outstanding: NoSecrets, and the agent unregisters; it comes back: Register again
 # 12 NetworkManager restarts with a request outstanding: the shell gets "cancel"; the new NetworkManager gets Register
 # 13 a request left unanswered past the answer's time (a bridge run with --nm-timeout-ms): withdrawn, NoSecrets
+# 13b a bridge started before the system bus: no agents; once the bus is there it stops with status 1, to be started again
 # 14 no test secret in the bridge's output
 # Needs g++ with the Qt 6 Core and gcr-4 headers (or GRASSFIELD_PROMPTER: a built bridge), dbus-daemon, dbus-send, python3
 # with PyGObject (Gio, and Gcr 4 for 10); SKIPs without them, when libdbus cannot reach the buses, and when this process has
@@ -452,6 +453,27 @@ scenario_body() {
   cid=$(last_id s3)
   desc="a request left unanswered past the answer's time: withdrawn from the shell (\"cancel $cid\"), NoSecrets"
   check wait_until 10 bash -c 'grep -q "{\"id\":\"$2\",\"type\":\"cancel\"}" "$1" && grep -qx "t1 error org.freedesktop.NetworkManager.SecretAgent.NoSecrets" "$3"' _ "$d/s3.shell" "$cid" "$d/nm2.nm"
+
+  # --- 13b a bridge that started before the system bus (stability audit 2026-12-30, ST-B10) --------------------------------
+  # It used to stay without its agents for the rest of the session. It looks for the bus again (after 5 s the first time) and,
+  # once the bus is there, stops with status 1, as when that connection closes: its unit starts it again, with the agents.
+  local late_sock=$d/late.sock late_pid=""
+  env -i PATH="$PATH" HOME="$d" XDG_RUNTIME_DIR="$d/run" DBUS_SESSION_BUS_ADDRESS="$bus" DBUS_SYSTEM_BUS_ADDRESS="unix:path=$late_sock" \
+    GF_TEST_BUS=1 GF_TEST_BUS_DIR="$d" LC_ALL=C.UTF-8 GRASSFIELD_DEV=1 "$bridge" --socket "$d/run/grassfield/late.sock" >"$d/late.log" 2>&1 &
+  late_pid=$!
+  pids+=("$late_pid")
+  desc="a bridge started before the system bus runs without the agents, and says so"
+  check wait_until 5 grep -q "no system bus" "$d/late.log"
+  sed "s#<listen>unix:path=$d/system.sock</listen>#<listen>unix:path=$late_sock</listen>#" "$d/system.conf" >"$d/late.conf"
+  setsid env -i PATH="$PATH" HOME="$d" XDG_RUNTIME_DIR="$d/run" dbus-daemon --config-file="$d/late.conf" --nofork --print-address=1 \
+    >"$d/late.address" 2>"$d/late-bus.log" </dev/null &
+  bus_pids+=("$!")
+  wait_until 5 test -s "$d/late.address"
+  desc="once the system bus is there the bridge stops with status 1, to be started again with its agents"
+  local late_rc=0
+  wait_until 20 bash -c '! kill -0 "$1" 2>/dev/null' _ "$late_pid"
+  wait "$late_pid" 2>/dev/null || late_rc=$?
+  check bash -c '[[ $1 -eq 1 ]] && grep -q "the system bus is there again" "$2"' _ "$late_rc" "$d/late.log"
 
   # --- 14 nothing secret in the journal ---------------------------------------------------------------------------------
   desc="no test secret in the bridge's output"

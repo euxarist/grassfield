@@ -16,7 +16,8 @@
 -- None: no extension is loaded (degraded mode, gate C2); the shell tells the user, translated, with the Hyprland version
 -- and the recovery. A config reload in the same Hyprland instance keeps the build loaded at its first parse (the runtime
 -- note, even when a package update has replaced its files since): a Hyprland updated under the session is only
--- reconsidered at the next login.
+-- reconsidered at the next login. After a crash of the compositor in the extension the next session loads none, once
+-- (ADR-0041 step 6b: M.crashed, below).
 
 local M = {}
 
@@ -159,6 +160,21 @@ function M.vetted(abi, loaded)
   return line
 end
 
+-- The refusals Lua sees by itself, as the script would refuse (stability audit of 2026-12-30, ST-P10): no build file, a stamp
+-- for another ABI or (unless `loaded`) from another Grassfield version. True when the check need not run: the answer is no.
+-- Without this the first parse of every login that has no packaged build for its Hyprland forked the script, and waited up
+-- to M.vetted_seconds on the compositor's thread, to hear that there is no build of the user's either.
+-- `read_text` reads a file (nil when it is not there), `present` says whether one can be opened.
+function M.refused(target, loaded, read_text, present, getenv)
+  local path = M.user_build(target, getenv)
+  if not path then return true end
+  local stamp_text = read_text((path:gsub("%.so$", ".abi")))
+  if not present(path) or type(stamp_text) ~= "string" or stamp_text:match("^([^\n]*)") ~= target then return true end
+  local source = M.installed_source(read_text) or ""
+  if not loaded and stamp_text:match("^[^\n]*\nsource ([^\n]+)") ~= source then return true end
+  return false
+end
+
 -- Once per build and instance (CIO-03): the check above forks a bash script of some 40 processes on Hyprland's main thread,
 -- and a config reload (the shell's input and display settings, Omarchy's pacman hook) came back to it every time. Its verdict
 -- is kept in the instance's runtime directory next to the runtime note, under the identity of what it looked at: the plugin
@@ -166,9 +182,10 @@ end
 -- inode, mode, owner). Any change there (a rebuild renames a new file in, a chmod moves the ctime, a directory made writable
 -- by others) asks the script again, as does another installed Grassfield version (part of the key). The identities come from
 -- the compositor plugin (grassfield.probe: no fork); without it (the first parse of a login, a session without the plugin)
--- the script is asked as before. With it, the cheap refusals need no script either: no build file, a stamp for another ABI or
--- (unless `loaded`) another source version. A check that was cut off is never kept, nor one during which the files changed.
--- `env` (tests): { probe = grassfield.probe-like table, vetted = fn, getenv = fn, read = fn, verifying = bool }.
+-- the script is asked as before. With it or without, the cheap refusals need no script: no build file, a stamp for another
+-- ABI or (unless `loaded`) another source version (M.refused). A check that was cut off is never kept, nor one during which
+-- the files changed.
+-- `env` (tests): { probe = grassfield.probe-like table, vetted = fn, getenv = fn, read = fn, exists = fn, verifying = bool }.
 M.cache_suffix = ".vetted"
 
 -- The identity of `path`'s build as the check sees it, or nil when the plugin or its stamp is missing.
@@ -197,7 +214,15 @@ function M.vetted_once(abi, loaded, env)
     local ok, mod = pcall(require, "grassfield.probe")
     probe = ok and mod or false
   end
-  if not probe or not probe.available(env.api) then return raw(abi, loaded) end
+  if not probe or not probe.available(env.api) then
+    -- The first parse of a login, or a session without the plugin: the script only when a build of the user's could pass.
+    local plain_read = env.read or read
+    local target = abi or M.abi(plain_read(M.version_h))
+    if target and target:match("^%w[%w%._%-]*$") and M.refused(target, loaded, plain_read, env.exists or exists, getenv) then
+      return nil
+    end
+    return raw(abi, loaded)
+  end
   local read_text = function(path)
     local text = probe.read_file(path, 4096, env.api)
     return text
@@ -252,12 +277,69 @@ function M.verifying(read_cmdline)
   return false
 end
 
+-- The extension after a crash of the compositor (ADR-0041 step 6b, SQ-6 option A; stability audit of 2026-12-30, ST-L01).
+-- A crash inside Hyprland ends the session; one the extension causes came back at every login. grassfield-login reads
+-- Hyprland's crash report of the session it started (packaging/bin/grassfield-login says where and how) and leaves its
+-- finding in the user's state directory before the next session starts: Lua reads one short line here and forks nothing.
+--   login-compositor-crash   first line `extension` (a frame of the report's backtrace is in grassfield-compositor) or
+--                            `other`; there until a Grassfield session ended without a crash;
+--   login-compositor-pid     the PID of this session's Hyprland, written at each parse (M.record_pid): the report
+--                            grassfield-login looks for is hyprlandCrashReport<that PID>.txt.
+M.crash_file = "login-compositor-crash"
+M.pid_file = "login-compositor-pid"
+
+-- $XDG_STATE_HOME/grassfield (grassfield-login makes it before the session), or nil without a home.
+function M.state_dir(getenv)
+  local g = getenv or os.getenv
+  local base = g("XDG_STATE_HOME")
+  if not base or base == "" then
+    local home = g("HOME")
+    if not home or home == "" then return nil end
+    base = home .. "/.local/state"
+  end
+  return base .. "/grassfield"
+end
+
+-- How the last Grassfield session's compositor crashed: "extension", "other", or nil (it did not, or nothing is known).
+function M.crashed(getenv, line)
+  local dir = M.state_dir(getenv)
+  if not dir then return nil end
+  local kind = (line or first_line)(dir .. "/" .. M.crash_file)
+  if kind == "extension" or kind == "other" then return kind end
+  return nil
+end
+
+-- Leaves this Hyprland's PID for grassfield-login (the first field of /proc/self/stat: Lua has no getpid). Only the
+-- session's own compositor writes it: nothing in verify mode (another process than the session's), in a development
+-- process (ADR-0019: a nested Hyprland that reads this configuration) or in a process that is not Hyprland (the tests run
+-- session.lua under a plain Lua): a wrong PID there would hide the session's crash from grassfield-login.
+-- `env` (tests): { getenv = fn, read = fn, verifying = bool }.
+function M.record_pid(env)
+  env = env or {}
+  local getenv = env.getenv or os.getenv
+  local verifying = env.verifying
+  if verifying == nil then verifying = M.verifying() end
+  if verifying then return false end
+  if getenv("GRASSFIELD_DEV") == "1" and getenv("GRASSFIELD_SESSION") ~= "1" then return false end
+  local dir = M.state_dir(getenv)
+  local stat = (env.read or read)("/proc/self/stat")
+  local pid = type(stat) == "string" and stat:match("^(%d+) %([Hh]yprland%) ") or nil
+  if not dir or not pid then return false end
+  local f = io.open(dir .. "/" .. M.pid_file, "w")
+  if not f then return false end
+  f:write(pid, "\n")
+  f:close()
+  return true
+end
+
 -- The build to load, and why: path and "packaged" | "user" | "kept" (a config reload keeps the build of the first parse);
 -- or nil and "no-match" (no build for this Hyprland and this Grassfield version: degraded mode, the shell's notice),
 -- "updated" (the running Hyprland is not the installed one: nothing until the next login), "none" (no extension
--- installed).
+-- installed), "crashed" (the last session's compositor crashed in the extension: none for this session, unless the person
+-- turned it on again; the shell's notice offers that, and the next login loads it as before).
 -- `env` (tests): { read = fn(path) -> text|nil, line = fn(path) -> first line|nil, exists = fn(path) -> bool,
--- getenv = fn(name) -> string|nil, vetted = fn(abi|nil, loaded|nil) -> path|nil[, "timeout"] }.
+-- getenv = fn(name) -> string|nil, vetted = fn(abi|nil, loaded|nil) -> path|nil[, "timeout"],
+-- loaded = fn() -> bool (the extension is loaded in this Hyprland now) }.
 function M.choose(env)
   env = env or {}
   local present = env.exists or exists
@@ -279,6 +361,19 @@ function M.choose(env)
     -- build is already loaded, and naming no plugin would make Hyprland unload it mid-session.
     local path, why = vetted(kept_abi, true)
     if path == kept or (path == nil and why == "timeout") then return kept, "kept" end
+  end
+  -- Step 6b: after a crash in the extension, none at the first parse, nor at a reload (the finding stays for the session,
+  -- and no note was written). Once the person turned it on again (the shell's notice runs grassfield-compositor-rebuild
+  -- --session, which loads it into this Hyprland) the plugin answers, and a reload must name it or Hyprland unloads it.
+  if M.crashed(getenv, line) == "extension" then
+    local loaded = env.loaded
+    if loaded == nil then
+      loaded = function()
+        local ok, probe = pcall(require, "grassfield.probe")
+        return ok and type(probe) == "table" and probe.available() or false
+      end
+    end
+    if not loaded() then return nil, "crashed" end
   end
   local read_text = env.read or read
   local installed = M.abi(read_text(M.version_h))

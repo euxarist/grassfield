@@ -5,7 +5,7 @@ import Grassfield.Ui
 // About Grassfield (apps/settings/qml/AboutWindow.qml, ADR-0040 ID-19 as amended on 2026-12-09): the window maps once
 // hostname1 and lspci (a query, off the GUI thread) have answered, or after settings.aboutWindowRevealTimeout with what it
 // has, a late line then filling in (P-2, P-6); Grassfield first (the artwork band, the mark in the brand green whatever the
-// accent beside "Grassfield" in Fraunces, the version), then the computer, processor, memory and graphics; a line with
+// accent beside "Grassfield", the version), then the computer, processor, memory and graphics; a line with
 // nothing to say is not shown; a window of fixed size that Esc and Ctrl+W close; Details in Settings asks the running
 // Settings (src/settingsinstance.h) for General > About. General > About leads with the brand too (UI audit 2026-12-09, 5.10).
 // The backend and the instance are fakes in a dev session: nothing reaches a bus, a tool or a file.
@@ -322,8 +322,8 @@ TestCase {
         }
     }
 
-    // General > About leads with the brand (R-0.4, R-5.3.2; UI audit of 2026-12-09, 5.10): its heading is "Grassfield" in
-    // Fraunces at the page role, after the mark in the brand green whatever the accent (ADR-0040 ID-11: not the pickable Green),
+    // General > About leads with the brand (R-0.4, R-5.3.2; UI audit of 2026-12-09, 5.10): its heading is "Grassfield"
+    // at the page role, after the mark in the brand green whatever the accent (ADR-0040 ID-11: not the pickable Green),
     // the version under it, then the Grassfield artwork; no picture of a computer, the model a fact among the others; the Name
     // row waits for hostname1 (it showed empty).
     function test_generalAboutLeadsWithTheBrand() {
@@ -337,7 +337,6 @@ TestCase {
         const heading = find(page.contentItem, i => i.objectName === "paneHeading");
         compare(heading.text, "Grassfield");
         compare(heading.role, "page");
-        compare(heading.font.family, HeadingFont.family);
         compare(find(page.contentItem, i => i.objectName === "paneHeadingDetail").text, "Version 1.0.0-rc1");
         const slot = find(page.contentItem, i => i.objectName === "paneHeadingMark");
         verify(slot.visible);
@@ -428,7 +427,7 @@ TestCase {
         compare(row.subtitle, "The report could not be created.");
     }
 
-    // Grassfield first (cahier des charges R-5.3.2, R-0.4): the brand's artwork, then the mark and "Grassfield" in Fraunces at
+    // Grassfield first (cahier des charges R-5.3.2, R-0.4): the brand's artwork, then the mark and "Grassfield" at
     // the large heading role, centred, the version under them, then the facts.
     function test_grassfieldFirst() {
         const t = make();
@@ -439,7 +438,6 @@ TestCase {
         verify(art && heading && version);
         compare(heading.text, "Grassfield");
         compare(heading.role, "large");
-        compare(heading.font.family, HeadingFont.family);
         compare(art.height, Tokens.settingsAboutWindowArtHeight);
         const top = item => item.mapToItem(t.win.contentItem, 0, 0).y;
         verify(top(art) < top(heading));

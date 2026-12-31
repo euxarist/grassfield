@@ -5,6 +5,9 @@ import "Store.js" as Store
 // grassfield.json access for the Settings app: reads the file fresh before every change so that
 // keys written by the shell or by hand are kept, refuses to touch a malformed file, writes atomically
 // (Backend.writeText uses QSaveFile), and follows external changes through the file watcher.
+// The shell writes the same file the same way (shell/store/SettingsStore.qml), and what one wrote between the other's read and
+// its write was lost (stability audit 2026-12-30, ST-F08): a change is written only while the file still is what was read
+// (Backend.replaceText, under the lock both take on the file's folder), and made again on the new file otherwise (change()).
 Item {
     id: root
 
@@ -86,53 +89,48 @@ Item {
 
     // Set a key. Returns true when the file was written, or already said so.
     function set(key: string, newValue: var): bool {
-        const file = root.backend.readText(root.path);
-        if (file.exists && !file.ok) {
-            root.writeError = qsTr("the file cannot be read");
-            return false;
-        }
-        const result = Store.setValue(file.text, key, newValue);
-        if (!result.ok) {
-            // The file stays untouched; reload shows why when the file is the problem.
-            root.writeError = result.error;
-            root.reload();
-            return false;
-        }
-        if (root.unchanged(file.text, result.text)) {
-            root.writeError = "";
-            return true;
-        }
-        const failure = root.backend.writeText(root.path, result.text);
-        root.writeError = failure;
-        if (failure !== "")
-            return false;
-        root.reload();
-        return true;
+        return root.change(text => Store.setValue(text, key, newValue));
     }
 
     // Set several keys in one write ({dotted key: value}). Returns true when the file was written, or already said so.
     function setMany(entries: var): bool {
-        const file = root.backend.readText(root.path);
-        if (file.exists && !file.ok) {
-            root.writeError = qsTr("the file cannot be read");
-            return false;
-        }
-        const result = Store.setValues(file.text, entries);
-        if (!result.ok) {
-            root.writeError = result.error;
+        return root.change(text => Store.setValues(text, entries));
+    }
+
+    // How many times a change is made on the file read again because the shell wrote it between the read and the write. Past
+    // them the shell is writing without a pause, and the change is written as it stands, as it always was.
+    readonly property int changeTries: 4
+
+    // One change: the file read now, `apply` (the text -> Store's {ok, text, error}), and the write, only onto the file that was read
+    // (Backend.replaceText; a test's backend without it writes as before). True when the file was written, or already said so.
+    function change(apply: var): bool {
+        for (let attempt = 1; ; attempt++) {
+            const file = root.backend.readText(root.path);
+            if (file.exists && !file.ok) {
+                root.writeError = qsTr("the file cannot be read");
+                return false;
+            }
+            const result = apply(file.text);
+            if (!result.ok) {
+                // The file stays untouched; reload shows why when the file is the problem.
+                root.writeError = result.error;
+                root.reload();
+                return false;
+            }
+            if (root.unchanged(file.text, result.text)) {
+                root.writeError = "";
+                return true;
+            }
+            const guarded = typeof root.backend.replaceText === "function" && attempt <= root.changeTries;
+            const failure = guarded ? root.backend.replaceText(root.path, file.exists, file.text, result.text) : root.backend.writeText(root.path, result.text);
+            if (guarded && failure === root.backend.staleText)
+                continue; // the shell wrote meanwhile: its change is read, and this one put into it
+            root.writeError = failure;
+            if (failure !== "")
+                return false;
             root.reload();
-            return false;
-        }
-        if (root.unchanged(file.text, result.text)) {
-            root.writeError = "";
             return true;
         }
-        const failure = root.backend.writeText(root.path, result.text);
-        root.writeError = failure;
-        if (failure !== "")
-            return false;
-        root.reload();
-        return true;
     }
 
     // A slider's writes (Dock size, Transparency, Pointer size): the first change is written at once, the ones that follow

@@ -56,11 +56,15 @@ function afterScreensChanged(kind, current, focused, names) {
 }
 
 // The output a piece of state moves to when its own output (`current`) went away: the output with the focus if it still exists,
-// else the first one; `current` itself when it is still there (nothing to move) or empty. Everything is read from the arguments:
+// else the first one; `current` itself when it is still there (nothing to move). An empty `current` is what the state was left
+// with when no output existed (every display went away, or nothing was ever open): it moves too as soon as an output exists,
+// or a popup stayed "open" on a display with no name, drawn nowhere, with the keyboard and the menus held (the stability audit
+// of 2026-12-30, ST-V03). Everything is read from the arguments:
 // a handler of "the outputs changed" gets the live names and the focus at that moment, never `Compositor.activeScreenName`
 // (a binding of the same change, which Qt may not have re-evaluated yet: the handler saw the removed output's name).
 function replacement(current, focused, names) {
-    if (!gone(current, names))
+    const live = Array.isArray(names) ? names : [];
+    if (!gone(current, live) && !(current === "" && live.length > 0))
         return current;
-    return pick("", typeof focused === "string" ? focused : "", Array.isArray(names) ? names : []);
+    return pick("", typeof focused === "string" ? focused : "", live);
 }

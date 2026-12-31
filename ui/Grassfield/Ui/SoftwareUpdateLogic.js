@@ -373,6 +373,18 @@ function nextAutomatic(startedAt, lastCheckedAt, retryAt, firstMs, intervalMs, n
     return next;
 }
 
+// How long the shell's timer waits for the check due at `at` (stability audit ST-C14). A timer counts only the time the computer
+// is awake, and never hears that the clock was set: a laptop that sleeps most of the day checked every 6 hours of use, days apart.
+// So the timer never waits longer than `capMs`, and at its end the date decides (automaticDue): a check that came due while the
+// computer slept is made within capMs of the wake. Never under a second (no busy loop for a time that is past).
+function automaticWait(at, now, capMs) {
+    return Math.max(1000, Math.min(at - now, capMs));
+}
+// At the timer's end: the check is due by the date (or no date was set: a check put off for later).
+function automaticDue(at, now) {
+    return !(at > 0) || now >= at;
+}
+
 // nmcli's GENERAL.METERED answer: "yes" or "yes (guessed)" is metered; anything else, an empty or unreadable answer
 // included, is not.
 function metered(text) {

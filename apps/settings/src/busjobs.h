@@ -24,6 +24,11 @@
 //    destroying them: the abandon path skips every destructor. Nothing the window holds is unsaved.
 //  - The caller comes from `factory`, called on the worker (it may connect: a slow bus never blocks the GUI thread); a null
 //    caller fails the job.
+//  - A job started with Finish::BeforeQuit (a change of several steps: Remote Login is enabled, then started, each after its
+//    own password dialog) holds the application's quit lock (QEventLoopLocker) until its `done` ran: the last window may close
+//    at once, the process leaves only when the change ended, at its own timeoutMs at the latest (stability audit 2026-12-30,
+//    ST-F06: the process left between two steps, 300 ms after the window closed). Settings asked for again meanwhile shows
+//    its window again and stays.
 // Qt Core only; the factory brings the bus.
 namespace grassfield::settings {
 
@@ -43,7 +48,10 @@ public:
     BusJobs(const BusJobs &) = delete;
     BusJobs &operator=(const BusJobs &) = delete;
 
-    void start(Job job, Done done, int timeoutMs);
+    // Whether the application waits for the job's end before it quits by itself (the last window closed).
+    enum class Finish { Droppable, BeforeQuit };
+
+    void start(Job job, Done done, int timeoutMs, Finish finish = Finish::Droppable);
 
     // A function a job may call from its own thread, as often as it likes, to run `f` on the thread that made the BusJobs, in the
     // order posted (fprintd's enrolment statuses, ADR-0045 OC-0.7). Like `done`, `f` never runs after ~BusJobs: what it

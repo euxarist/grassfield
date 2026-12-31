@@ -10,6 +10,7 @@ import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import Grassfield.Ui
+import "EventEcho.js" as EventEcho
 import "LayerWait.js" as LayerWait
 import "HyprReplies.js" as HyprReplies
 import "Minimized.js" as Minimized
@@ -135,8 +136,21 @@ Singleton {
         Hyprland.refreshToplevels();
     }
 
+    // Hyprland's object of each foreign-toplevel handle (stability audit of 2026-12-30, ST-C10): made again when a window comes
+    // or goes or gets its handle, so that hyprlandToplevel, which every window list calls for every window (and through
+    // appIdOf once more per window), no longer copies and walks Hyprland's whole list each time. The first of the list wins,
+    // as the walk below.
+    readonly property var byHandle: Minimized.handleIndex(Hyprland.toplevels ? Hyprland.toplevels.values : [])
+
     // Hyprland-side object of a foreign-toplevel handle (address, pid, workspace), or null.
     function hyprlandToplevel(toplevel: var): var {
+        if (toplevel) {
+            // Believed only while it still names this handle; anything else (a window newer than the index, one that left) is
+            // looked for as before.
+            const known = Minimized.byHandle(root.byHandle, toplevel);
+            if (known)
+                return known;
+        }
         const all = Hyprland.toplevels ? Hyprland.toplevels.values : [];
         for (let i = 0; i < all.length; i++) {
             if (all[i].wayland === toplevel)
@@ -1552,7 +1566,7 @@ Singleton {
         refreshWindows: () => Hyprland.refreshToplevels()
         onPersistRequested: text => {
             if (desktopFile.path !== "")
-                desktopFile.setText(text);
+                desktopFile.write(text);
         }
         onFocusDesktopRequested: DesktopState.focusRequested()
     }
@@ -1582,7 +1596,8 @@ Singleton {
 
     Process {
         id: desktopPrepare
-        command: ["sh", "-c", "umask 077; mkdir -p -m 700 \"$1\"; chmod 700 \"$1\"; [ -e \"$2\" ] || install -m 600 /dev/null \"$2\"; chmod 600 \"$2\"", "sh", root.desktopStateDir, root.desktopStatePath]
+        // Bounded (stability audit ST-C07): what follows waits for its end. Cut, the file is read all the same (it fails: no records).
+        command: ["timeout", "-k", "1", "10", "sh", "-c", "umask 077; mkdir -p -m 700 \"$1\"; chmod 700 \"$1\"; [ -e \"$2\" ] || install -m 600 /dev/null \"$2\"; chmod 600 \"$2\"", "sh", root.desktopStateDir, root.desktopStatePath]
         running: true
         onRunningChanged: {
             if (!running)
@@ -1590,10 +1605,10 @@ Singleton {
         }
     }
 
-    FileView {
+    // A StateFile (stability audit of 2026-12-30, ST-C08): a FileView's setText() waits, on the interface thread, for the write
+    // before it, and two presses of Show Desktop on a busy disk stopped the shell for as long.
+    StateFile {
         id: desktopFile
-        printErrors: false
-        atomicWrites: true
         onLoaded: showDesktopFlow.recordsLoaded(desktopFile.text())
     }
 
@@ -1661,12 +1676,27 @@ Singleton {
         onTriggered: {
             Hyprland.refreshToplevels();
             windowNotifyTimer.restart();
+            if (!windowNotifyWait.running)
+                windowNotifyWait.start();
         }
     }
 
     Timer {
         id: windowNotifyTimer
         interval: 100
+        onTriggered: {
+            windowNotifyWait.stop();
+            root.topologyRevision++;
+        }
+    }
+
+    // The longest the notice above is put off (stability audit of 2026-12-30, ST-C11): each re-read starts its 100 ms again, so
+    // a steady stream of window events (one every 50 to 100 ms) kept the lists on old data for as long as it lasted. The
+    // notice after the last re-read still comes from the timer above.
+    readonly property int refreshMaxWaitMs: 500
+    Timer {
+        id: windowNotifyWait
+        interval: root.refreshMaxWaitMs
         onTriggered: root.topologyRevision++
     }
 
@@ -1800,35 +1830,101 @@ Singleton {
     Timer {
         id: refreshTimer
         interval: 60
-        onTriggered: root.refreshSpaces()
+        onTriggered: {
+            refreshWait.stop();
+            root.refreshSpaces();
+        }
+    }
+
+    // The same bound for the re-read the Overview asks for (ST-C11): every window event starts refreshTimer again, and windows
+    // that open, close or move more often than its interval left the open Overview without any re-read.
+    Timer {
+        id: refreshWait
+        interval: root.refreshMaxWaitMs
+        onTriggered: {
+            refreshTimer.stop();
+            root.refreshSpaces();
+        }
+    }
+
+    // The event socket is watched (stability audit of 2026-12-30, ST-C01; EventEcho.js): Hyprland drops a subscriber whose queue
+    // overflows, and Quickshell can neither see it nor connect again. An echo every 30 s; two in a row that Hyprland confirmed
+    // and that never came: the shell of a session exits with EventEcho.EXIT_CODE, and systemd starts it again with a new
+    // connection (Restart=always; the loop detector counts it as any failure). Outside a session (a dev shell nobody
+    // restarts) it is only said; tests set `endWhenStreamLost`.
+    property bool endWhenStreamLost: Mode.session
+    readonly property EventStreamCheck eventStream: EventStreamCheck {
+        id: eventCheck
+
+        requestPath: Hyprland.requestSocketPath || ""
+        usingLua: Hyprland.usingLua
+        onLost: {
+            console.error("grassfield-shell: the compositor's event stream is lost (" + EventEcho.LOST_AFTER + " echoes in a row that Hyprland confirmed never arrived): windows, desktops and keys no longer reach the shell" + (root.endWhenStreamLost ? "; exiting with status " + EventEcho.EXIT_CODE + " to be started again with a new connection" : "; restart the shell"));
+            if (root.endWhenStreamLost)
+                Qt.exit(EventEcho.EXIT_CODE);
+        }
     }
 
     Connections {
         target: Hyprland
 
         function onRawEvent(event: HyprlandEvent): void {
+            eventCheck.heardEvent(event.name, event.data);
             if (event.name === "grassfield") {
-                const address = Minimized.minimizeRequestAddress(event.data);
-                if (address !== "")
-                    root.minimizeByAddress(address);
-                const hover = WindowTiling.parseHover(event.data);
-                if (hover)
-                    root.tileHover(hover);
-                const menu = WindowTiling.parseTitlebarMenu(event.data);
-                if (menu)
-                    root.titlebarMenu(menu);
-                const strip = WindowTiling.parseLayoutStrip(event.data);
-                if (strip)
-                    root.layoutStrip(strip);
-                const kept = WindowTiling.parseKept(event.data);
-                if (kept)
-                    root.keptAddresses = kept;
-                const notice = WindowTiling.parseNotice(event.data);
-                if (notice)
-                    root.tilingNotice(notice);
-                const reveal = WindowTiling.parseTitlebarReveal(event.data);
-                if (reveal)
-                    root.titlebarReveals = WindowTiling.revealsAfter(root.titlebarReveals, reveal);
+                // One parser per event, chosen by the message's type (stability audit of 2026-12-30, ST-C10: every plugin event
+                // ran all seven, each parsing the JSON again; a pointer crossing titlebars sends them by the dozen). Each parser
+                // still checks its own message whole.
+                switch (Minimized.eventType(event.data)) {
+                case "minimize-request":
+                    {
+                        const address = Minimized.minimizeRequestAddress(event.data);
+                        if (address !== "")
+                            root.minimizeByAddress(address);
+                        break;
+                    }
+                case "tile-hover":
+                    {
+                        const hover = WindowTiling.parseHover(event.data);
+                        if (hover)
+                            root.tileHover(hover);
+                        break;
+                    }
+                case "titlebar-menu":
+                    {
+                        const menu = WindowTiling.parseTitlebarMenu(event.data);
+                        if (menu)
+                            root.titlebarMenu(menu);
+                        break;
+                    }
+                case "layout-strip":
+                    {
+                        const strip = WindowTiling.parseLayoutStrip(event.data);
+                        if (strip)
+                            root.layoutStrip(strip);
+                        break;
+                    }
+                case "kept":
+                    {
+                        const kept = WindowTiling.parseKept(event.data);
+                        if (kept)
+                            root.keptAddresses = kept;
+                        break;
+                    }
+                case "tiling":
+                    {
+                        const notice = WindowTiling.parseNotice(event.data);
+                        if (notice)
+                            root.tilingNotice(notice);
+                        break;
+                    }
+                case "titlebar-reveal":
+                    {
+                        const reveal = WindowTiling.parseTitlebarReveal(event.data);
+                        if (reveal)
+                            root.titlebarReveals = WindowTiling.revealsAfter(root.titlebarReveals, reveal);
+                        break;
+                    }
+                }
                 return;
             }
             if (event.name === "bell") {
@@ -1901,8 +1997,11 @@ Singleton {
             case "changefloatingmode":
             case "fullscreen":
                 root.topologyRevision++;
-                if (root.refreshOnEvents)
+                if (root.refreshOnEvents) {
                     refreshTimer.restart();
+                    if (!refreshWait.running)
+                        refreshWait.start();
+                }
             }
         }
     }

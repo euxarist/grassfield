@@ -141,6 +141,9 @@ public:
     static QStringList volumeTrashCandidates(const QByteArray &mountinfo, uint uid);
     // The mount points of `mountinfo` (/proc/self/mountinfo), unescaped.
     static QStringList mountPoints(const QByteArray &mountinfo);
+    // Whether another file system is mounted at the local `path`, by the mount table as the last model read it (kept up to
+    // date with it; read here when no model has yet). Touches no mount. GUI thread.
+    static bool isMountPoint(const QString &path);
     // Tests: what the mount table reads (null: /proc/self/mountinfo).
     static void setMountTableForTest(std::function<QByteArray()> read);
 

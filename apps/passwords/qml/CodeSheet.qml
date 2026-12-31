@@ -213,9 +213,10 @@ Sheet {
                 text: root.codes.draftDigits !== "" ? CodeText.grouped(root.codes.draftDigits) : "●●● ●●●"
                 textFormat: Text.PlainText
                 color: Appearance.colors.text
-                font.family: Appearance.fontFamilyFor(Tokens.typographyHeadingSmall)
+                font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.typographyHeadingSmall
                 font.weight: Tokens.typographyTitleWeight
+                font.variableAxes: Appearance.axes(Tokens.typographyHeadingSmall)
                 font.features: ({"tnum": 1})
                 Accessible.role: Accessible.StaticText
                 Accessible.name: qsTr("Current code: %1").arg(root.codes.draftDigits !== "" ? CodeText.spelled(root.codes.draftDigits) : qsTr("hidden"))

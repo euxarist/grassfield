@@ -6,7 +6,7 @@ import Grassfield.Ui
 // as the first row of the pane's status group, in the voice of the shared state form (docs/design-system.md section 12.20):
 //   - the indicator: the shared ProgressRing while a run goes on (its arc the run's percentage, the turning arc while nothing is
 //     counted), the shared Spinner while a check runs, else a symbol of the shared set in the secondary colour;
-//   - one sentence in sentence case (Inter 13/600: a status, never Fraunces), its detail line and, while a run goes on, the step
+//   - one sentence in sentence case (13/600: a status, never a heading role), its detail line and, while a run goes on, the step
 //     it is at in plain words (callout, secondary colour);
 //   - the run's line under them: the shared ProgressBar, the same percentage as the ring (one value, two forms);
 //   - one primary action, at most one other (Cancel, Set Up…, Allow…), and after a failure Show Details, which reveals the

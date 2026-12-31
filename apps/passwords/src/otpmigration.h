@@ -1,4 +1,4 @@
-// The code that Google Authenticator shows to move its accounts elsewhere (ADR-0121): one address, otpauth-migration://offline?data=…, with several keys in it.
+// The code that Google Authenticator shows to move its accounts elsewhere (ADR-0125): one address, otpauth-migration://offline?data=…, with several keys in it.
 // Its form is known from what the app writes, not from a document of its maker: whatever is not understood is refused, and nothing is guessed.
 #pragma once
 

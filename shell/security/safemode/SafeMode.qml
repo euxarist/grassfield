@@ -36,7 +36,13 @@ import "../../lib/RunMode.js" as RunMode
 //   the shell on its own, so nothing loops.
 // - Log Out: /usr/lib/grassfield/grassfield-session-end logout, the Grassfield menu's own path (every app asked to close,
 //   none forced); its exit 3 (apps still open) and any other failure say different things (SafeModeModel.failureOf).
-// A dev session never asks systemd (it would read the owner's own unit), never reads the owner's flag and runs neither
+// - Switch to Omarchy, at the next login (the stability audit of 2026-12-30, ST-L05: when the cause stays, Try Again and Log Out
+//   both lead back to safe mode): offered only when the look found the file Try Again leaves beside the flag
+//   (SafeModeModel.AGAIN, tested as the flag is: a plain file, never read), so never at a session's first safe mode. It runs
+//   /usr/lib/grassfield/grassfield-login set omarchy, the account's own choice of session that Settings > General and Help
+//   make too (a file of the account, ~/.config/grassfield/login-session; nothing privileged), and ends nothing: the person
+//   then logs out with Log Out. Through the same refusals as the two others.
+// A dev session never asks systemd (it would read the owner's own unit), never reads the owner's flag and runs no
 // action: its looks come from `safemode devSet` (SafeModeModel.devLook), and each action logs that it was suppressed.
 Scope {
     id: root
@@ -51,6 +57,7 @@ Scope {
     readonly property bool devHooks: RunMode.dev(Quickshell.env("GRASSFIELD_DEV"), Quickshell.env("GRASSFIELD_SESSION"))
     readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || ""
     readonly property string markerPath: root.runtimeDir !== "" ? root.runtimeDir + "/grassfield/" + Model.MARKER : ""
+    readonly property string againPath: root.runtimeDir !== "" ? root.runtimeDir + "/grassfield/" + Model.AGAIN : ""
 
     // The looks in a row that said safe mode.
     property int looks: 0
@@ -58,12 +65,16 @@ Scope {
     readonly property bool shown: Model.shown(root.confirmed, root.locked, root.sheetUp, root.displaysOff)
     // The notice has been on screen for SafeModeModel.GUARD_MS: only then does a key or a click act (MINOR-2).
     property bool armed: false
-    // The action under way ("" | "tryAgain" | "logOut") and the last one that did not finish.
+    // The action under way ("" | "tryAgain" | "logOut" | "other") and the last one that did not finish.
     property string running: ""
     readonly property bool busy: root.running !== ""
     property string failure: ""
-    // A dev session's fake look (`safemode devSet`).
+    // The notice also offers the other session at the next login (SafeModeModel.offerOther), and that choice was made.
+    property bool offerOther: false
+    property bool otherChosen: false
+    // A dev session's fake look (`safemode devSet`), and whether a dev Try Again was pressed (the real one leaves AGAIN).
     property bool devWanted: false
+    property bool devAgain: false
     // The last look could not be read (logged once until one can).
     property bool unreadable: false
 
@@ -93,7 +104,7 @@ Scope {
     // ---- The looks ----
     function look(): void {
         if (root.devHooks) {
-            root.take(Model.devLook(root.devWanted));
+            root.take(Model.devLook(root.devWanted, root.devAgain));
             return;
         }
         if (!probe.running)
@@ -106,6 +117,7 @@ Scope {
         if (!look.ok && !root.unreadable)
             console.warn("grassfield-safe-mode: the state of grassfield-shell.service could not be read; safe mode stays as it was until it can");
         root.unreadable = !look.ok;
+        root.offerOther = Model.offerOther(root.offerOther, look);
         root.looks = Model.next(root.looks, look);
     }
 
@@ -121,7 +133,7 @@ Scope {
     // and reads as no answer.
     Process {
         id: probe
-        command: ["/usr/bin/timeout", "-k", "1", "5", "/usr/bin/sh", "-c", "d=${1%/*}; if [ -n \"$1\" ] && [ -d \"$d\" ] && [ ! -L \"$d\" ] && [ -f \"$1\" ] && [ ! -L \"$1\" ]; then echo marker=1; else echo marker=0; fi; exec /usr/bin/systemctl --user show --property=ActiveState --property=SubState --property=Result grassfield-shell.service", "grassfield-safe-mode", root.markerPath]
+        command: ["/usr/bin/timeout", "-k", "1", "5", "/usr/bin/sh", "-c", "d=${1%/*}; if [ -n \"$1\" ] && [ -d \"$d\" ] && [ ! -L \"$d\" ] && [ -f \"$1\" ] && [ ! -L \"$1\" ]; then echo marker=1; else echo marker=0; fi; d=${2%/*}; if [ -n \"$2\" ] && [ -d \"$d\" ] && [ ! -L \"$d\" ] && [ -f \"$2\" ] && [ ! -L \"$2\" ]; then echo again=1; else echo again=0; fi; exec /usr/bin/systemctl --user show --property=ActiveState --property=SubState --property=Result grassfield-shell.service", "grassfield-safe-mode", root.markerPath, root.againPath]
         stdout: StdioCollector {
             onStreamFinished: root.take(String(text))
         }
@@ -188,6 +200,7 @@ Scope {
         if (root.devHooks) {
             console.warn("grassfield-safe-mode: dev session, suppressed Try Again (grassfield-shell-failed --try-again)");
             root.devWanted = false;
+            root.devAgain = true;
             root.looks = 0;
             root.lookAgain();
             return "ok";
@@ -218,6 +231,30 @@ Scope {
         return "ok";
     }
 
+    // The other session at the next login (ST-L05): only while the notice offers it, through the same refusals.
+    function openOther(): string {
+        if (!Model.canAct(root.shown, root.busy, root.armed)) {
+            console.warn("grassfield-safe-mode: Switch to Omarchy refused (" + root.refusal() + ")");
+            return "refused";
+        }
+        if (root.offerOther !== true) {
+            console.warn("grassfield-safe-mode: Switch to Omarchy refused (not offered: no Try Again before this safe mode)");
+            return "refused";
+        }
+        root.failure = "";
+        if (root.devHooks) {
+            console.warn("grassfield-safe-mode: dev session, suppressed grassfield-login set omarchy");
+            root.otherChosen = true;
+            return "ok";
+        }
+        console.info("grassfield-safe-mode: Switch to Omarchy (grassfield-login set omarchy: at the next login)");
+        root.running = "other";
+        otherRun.code = -1;
+        otherRun.running = true;
+        actionGuard.restart();
+        return "ok";
+    }
+
     // An action ended (its process ended, or the guard gave up on it). Try Again that started the desktop: the notice leaves
     // (its flag is gone, so the next looks say no). Anything else: the notice stays, with a line saying what did not finish.
     function finish(action: string, code: int): void {
@@ -230,6 +267,8 @@ Scope {
             if (action === "tryAgain") {
                 root.looks = 0;
                 root.lookAgain();
+            } else if (action === "other") {
+                root.otherChosen = true;
             }
             return;
         }
@@ -255,7 +294,16 @@ Scope {
             Qt.callLater(() => root.finish("logOut", logOutRun.code))
     }
 
-    // Both commands are bounded by `timeout`; this ends the wait if a process never reported its end (it could not start).
+    Process {
+        id: otherRun
+        property int code: -1
+        command: ["/usr/bin/timeout", "-k", "2", "20", "/usr/lib/grassfield/grassfield-login", "set", "omarchy"]
+        onExited: (exitCode, exitStatus) => otherRun.code = exitStatus === 0 ? exitCode : -1
+        onRunningChanged: if (!otherRun.running)
+            Qt.callLater(() => root.finish("other", otherRun.code))
+    }
+
+    // The commands are bounded by `timeout`; this ends the wait if a process never reported its end (it could not start).
     Timer {
         id: actionGuard
         interval: Model.ACTION_GUARD_MS
@@ -282,6 +330,18 @@ Scope {
         value: root.failure
         when: notice.item !== null
     }
+    Binding {
+        target: notice.item
+        property: "offerOther"
+        value: root.offerOther
+        when: notice.item !== null
+    }
+    Binding {
+        target: notice.item
+        property: "otherChosen"
+        value: root.otherChosen
+        when: notice.item !== null
+    }
     Connections {
         target: notice.item
         ignoreUnknownSignals: true
@@ -292,6 +352,10 @@ Scope {
 
         function onLogOut(): void {
             root.logOut();
+        }
+
+        function onOpenOther(): void {
+            root.openOther();
         }
     }
 
@@ -315,6 +379,8 @@ Scope {
                 armed: root.armed,
                 running: root.running,
                 failure: root.failure,
+                offerOther: root.offerOther,
+                otherChosen: root.otherChosen,
                 dark: Appearance.dark
             });
         }
@@ -329,8 +395,8 @@ Scope {
             return on ? "stopped" : "running";
         }
 
-        // A press of the notice's button `tryAgain` or `logOut`, through the same refusals ("ok" or "refused"); in a dev
-        // session the actions themselves are suppressed.
+        // A press of the notice's button `tryAgain`, `logOut` or `other`, through the same refusals ("ok" or "refused"); in a
+        // dev session the actions themselves are suppressed.
         function devPress(button: string): string {
             if (!root.devHooks)
                 return RunMode.REFUSED;
@@ -338,6 +404,8 @@ Scope {
                 return root.tryAgain();
             if (button === "logOut")
                 return root.logOut();
+            if (button === "other")
+                return root.openOther();
             return "unknown";
         }
     }

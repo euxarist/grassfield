@@ -126,7 +126,9 @@ Item {
         x: root.labelX
         // A row narrower than its label (a menu at menu.maxWidth, the Sound menu's fixed width) shortens it in the middle, so a
         // long file or device name keeps its start and its end (UI audit 2026-11-05 U10).
-        width: Math.max(0, root.width - root.labelX - root.trailRoom - Tokens.menuItemPadding)
+        // Rounded up: at a fractional scale the room comes out a hair under the label it was computed from (112.49999999999997 for
+        // 112.5 at 1.25), and Qt cuts a label for that. The part of a pixel is taken from the gap.
+        width: Math.max(0, Math.ceil(root.width - root.labelX - root.trailRoom - Tokens.menuItemPadding))
         elide: Text.ElideMiddle
         // Beside the icon in every script (ElidedText).
         horizontalAlignment: Text.AlignLeft
@@ -135,7 +137,7 @@ Item {
         color: root.foreground
         font.family: Appearance.fontFamily
         font.pixelSize: Tokens.typographyMenuSize
-        font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
+        font.variableAxes: Appearance.axes(Tokens.typographyMenuSize)
         font.weight: Tokens.typographySmallWeight
     }
 
@@ -162,7 +164,7 @@ Item {
             color: root.trailColor
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyMenuSize
-            font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
+            font.variableAxes: Appearance.axes(Tokens.typographyMenuSize)
             font.weight: Tokens.typographySmallWeight
         }
 
@@ -175,7 +177,7 @@ Item {
             color: root.trailColor
             font.family: Appearance.fontFamily
             font.pixelSize: Tokens.typographyMenuSize
-            font.letterSpacing: Appearance.tracking(Tokens.typographyMenuSize)
+            font.variableAxes: Appearance.axes(Tokens.typographyMenuSize)
             font.weight: Tokens.typographySmallWeight
         }
 

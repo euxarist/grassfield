@@ -1,4 +1,4 @@
-// The QR code of a one-time code, in a picture (docs/specs/passwords.md section "One-time codes"; ADR-0121): decoded here, within Preview's bounds, and handed to
+// The QR code of a one-time code, in a picture (docs/specs/passwords.md section "One-time codes"; ADR-0125): decoded here, within Preview's bounds, and handed to
 // zbarimg on its standard input, as grey points. Only the decoders of five formats are given the file, no program is, and the app writes none.
 #pragma once
 

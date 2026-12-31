@@ -7,7 +7,7 @@ import qs.services
 import "../LockMachine.js" as Machine
 
 // Content of one lock surface (one per screen): the output's wallpaper, sharp, under Highland Mist of the lock class, date and
-// clock (Fraunces) at the top centre, avatar, user name and password field near the bottom centre. Nothing else is
+// clock at the top centre, avatar, user name and password field near the bottom centre. Nothing else is
 // rendered here on purpose: no notifications, no window thumbnails, no media (gate L4). At the foot, "Change User" when the computer has
 // several accounts (LockSwitchUser.qml, ADR-0096: a login screen on another console, this session stays locked), and in the field
 // the keyboard layout in use when there are several (LockLayout.qml).
@@ -28,8 +28,8 @@ import "../LockMachine.js" as Machine
 // Reduce Transparency; Increase Contrast adds mist.contrastBoost to both planes and takes the grain away. No blur: the
 // compositor draws nothing behind a session lock, so the Mist here is the one without blur, tint and grain kept (the Reduced
 // profile of § 5.2), over the sharp backdrop (ADR-0040 IQ-W4 A). The band edges (lock.scrimFeather) lie outside every text
-// line at every text scale: they follow the two columns' geometry. The clock is the heading face's clock role (ClockText:
-// Fraunces 96/400, digits in fixed cells), the date and the name are Inter.
+// line at every text scale: they follow the two columns' geometry. The clock is the clock role (ClockText: 96/400,
+// tabular digits).
 // The lock face (the date and clock, the picture or initials, the password field, the line under it and the wrong-password
 // cue) is Grassfield.Ui's LockClock, AccountPicture, PasswordField, LockMessage and ShakeCue, which the login screen draws too
 // (ADR-0071, amendment of the shared lock face): presentation only; what the lock does with the password (Lock.qml, PAM,
@@ -345,7 +345,7 @@ Item {
         onPressed: root.focusField()
     }
 
-    // The date in the region's order and the clock in the heading face (LockClock: Inter Display, ClockText).
+    // The date in the region's order and the clock (LockClock, ClockText).
     LockClock {
         id: dateClock
         date: FixedTime.date(clock.date)

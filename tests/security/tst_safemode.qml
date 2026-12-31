@@ -32,6 +32,10 @@ Item {
         id: logOutSpy
         signalName: "logOut"
     }
+    SignalSpy {
+        id: openOtherSpy
+        signalName: "openOther"
+    }
 
     TestCase {
         name: "SafeModeModel"
@@ -160,6 +164,33 @@ Item {
             compare(Model.failureOf("logOut", 124), "logOut");
             compare(Model.failureOf("logOut", -1), "logOut");
             verify(Model.ACTION_GUARD_MS > 330000, "above the Log Out command's own bound (330 s + 5)");
+            compare(Model.failureOf("other", 0), "");
+            compare(Model.failureOf("other", 1), "other", "the choice of the other session not saved");
+            compare(Model.failureOf("other", -1), "other");
+        }
+
+        // ST-L05 (the stability audit of 2026-12-30): the look also says whether Try Again's file is there, and the other
+        // session is offered only then. A look without the line, or one that cannot be read, never offers it on a guess.
+        function test_again() {
+            verify(!Model.parseLook(hostItem.stoppedAfterLoop).again, "no line: not offered");
+            verify(Model.parseLook("again=1\n" + hostItem.stoppedAfterLoop).again);
+            verify(Model.parseLook("again=1\n" + hostItem.stoppedAfterLoop).ok);
+            verify(!Model.parseLook("again=0\n" + hostItem.stoppedAfterLoop).again);
+            verify(!Model.parseLook("again=yes\n" + hostItem.stoppedAfterLoop).ok, "anything but 0 or 1 is an answer that cannot be read");
+            verify(!Model.parseLook("again=1\nagain=1\n" + hostItem.stoppedAfterLoop).ok, "a line given twice");
+            verify(Model.wanted(Model.parseLook("again=1\n" + hostItem.stoppedAfterLoop)), "the line changes nothing to what safe mode is");
+            verify(!Model.wanted(Model.parseLook("again=1\n" + hostItem.running)), "Try Again's file alone is never safe mode");
+            const tried = Model.parseLook("again=1\n" + hostItem.stoppedAfterLoop);
+            const first = Model.parseLook("again=0\n" + hostItem.stoppedAfterLoop);
+            const unread = Model.parseLook("garbage");
+            verify(Model.offerOther(false, tried));
+            verify(!Model.offerOther(true, first), "the file gone: no offer");
+            verify(Model.offerOther(true, unread), "a look that cannot be read leaves the offer as it was");
+            verify(!Model.offerOther(false, unread));
+            verify(!Model.offerOther(false, undefined) && !Model.offerOther("yes", unread) && !Model.offerOther(1, null), "anything but exactly true is no offer");
+            compare(Model.AGAIN, "shell-safe-mode-again", "the file Try Again leaves (packaging/bin/grassfield-shell-failed --try-again)");
+            verify(Model.parseLook(Model.devLook(true, true)).again && Model.wanted(Model.parseLook(Model.devLook(true, true))));
+            verify(!Model.parseLook(Model.devLook(true)).again && !Model.parseLook(Model.devLook(true, "true")).again);
         }
 
         // A look that cannot be read changes nothing: no notice on a guess, none hidden either.
@@ -232,8 +263,10 @@ Item {
             verify(card !== null);
             tryAgainSpy.target = card;
             logOutSpy.target = card;
+            openOtherSpy.target = card;
             tryAgainSpy.clear();
             logOutSpy.clear();
+            openOtherSpy.clear();
             card.forceActiveFocus();
             card.takeFocus();
             return card;
@@ -398,6 +431,63 @@ Item {
             verify(status.text.indexOf("weren’t logged out") >= 0);
             card.failure = "logOut";
             verify(status.text.indexOf("couldn’t be ended") >= 0);
+        }
+
+        // ST-L05: a first safe mode shows two buttons and no word of the other session. Once the controller offers it, a
+        // sentence says why and how to write a report, and a third button asks for it; Return stays Try Again, Tab reaches
+        // the three in the order they are drawn, and once the choice is made the button leaves and a line says so.
+        function test_otherSession() {
+            const card = make();
+            const other = findChild(card, "safeModeOpenOther");
+            const words = findChild(card, "safeModeOtherMessage");
+            verify(other !== null && words !== null);
+            verify(!other.visible && !words.visible, "a first safe mode: neither the button nor its sentence");
+            compare(card.keyOrder.length, 2);
+            keyClick(Qt.Key_Tab);
+            keyClick(Qt.Key_Tab);
+            compare(card.keyTarget, 1, "two buttons: two Tabs come back to Try Again");
+            const before = card.height;
+            card.offerOther = true;
+            tryVerify(() => other.visible && words.visible, 1000, "offered: the button and its sentence");
+            verify(card.height > before, "the alert grows by what it now says");
+            compare(other.Accessible.name, "Switch to Omarchy");
+            compare(other.focusPolicy, Qt.NoFocus);
+            verify(words.text.indexOf("next login") >= 0 && words.text.indexOf("grassfield-report") >= 0, "says when Omarchy opens and how to write a report");
+            compare(words.textFormat, Text.PlainText);
+            verify(card.Accessible.description.indexOf("grassfield-report") >= 0, "a screen reader hears it with the message");
+            verify(other.width <= card.width && other.x >= 0, "the button stays inside the alert");
+            mouseClick(other);
+            compare(openOtherSpy.count, 1);
+            compare(tryAgainSpy.count, 0);
+            compare(logOutSpy.count, 0);
+            keyClick(Qt.Key_Return);
+            compare(tryAgainSpy.count, 1, "Return stays Try Again");
+            compare(openOtherSpy.count, 1);
+            keyClick(Qt.Key_Tab);
+            compare(card.keyTarget, 2, "Tab from the default button reaches the first one drawn");
+            compare(card.announced, "Switch to Omarchy");
+            verify(other.Accessible.focused);
+            keyClick(Qt.Key_Space);
+            compare(openOtherSpy.count, 2, "Space presses it once it is the target");
+            keyClick(Qt.Key_Tab);
+            compare(card.keyTarget, 0);
+            keyClick(Qt.Key_Backtab);
+            compare(card.keyTarget, 2, "Shift+Tab goes back");
+            card.running = "other";
+            verify(!other.enabled && !findChild(card, "safeModeTryAgain").enabled && !findChild(card, "safeModeLogOut").enabled);
+            compare(findChild(card, "safeModeStatus").text, "Saving your choice…");
+            card.running = "";
+            card.failure = "other";
+            verify(findChild(card, "safeModeStatus").text.indexOf("couldn’t be saved") >= 0);
+            card.failure = "";
+            card.keyTarget = 2;
+            card.otherChosen = true;
+            tryVerify(() => !other.visible, 1000, "chosen: the button leaves");
+            compare(card.keyTarget, 1, "the keyboard never stays on a button that left");
+            verify(findChild(card, "safeModeStatus").visible && findChild(card, "safeModeStatus").text.indexOf("Omarchy opens at the next login") >= 0);
+            keyClick(Qt.Key_Space);
+            compare(openOtherSpy.count, 2, "nothing asks for it again");
+            compare(tryAgainSpy.count, 2);
         }
 
         // Light and dark (ADR-0041 S4): the alert draws from the current palette, the one the security host binds from the

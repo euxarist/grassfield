@@ -52,7 +52,7 @@ Grid {
                 color: Appearance.windowSecondary
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeFactLabelSize
-                font.letterSpacing: Appearance.tracking(Tokens.storeFactLabelSize)
+                font.variableAxes: Appearance.axes(Tokens.storeFactLabelSize)
                 Accessible.ignored: true
             }
 
@@ -69,7 +69,7 @@ Grid {
                 font.family: Appearance.fontFamily
                 font.pixelSize: Tokens.storeFactValueSize
                 font.weight: Tokens.typographyTitleWeight
-                font.letterSpacing: Appearance.tracking(Tokens.storeFactValueSize)
+                font.variableAxes: Appearance.axes(Tokens.storeFactValueSize)
                 Accessible.ignored: true
             }
         }

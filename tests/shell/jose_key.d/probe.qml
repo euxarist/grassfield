@@ -273,6 +273,33 @@ ShellRoot {
                     Jose.readSelected("org.mozilla.firefox", false);
                     when("the same text", () => Jose.note !== "" || Jose.offered !== null, () => {
                         check("nor over another app once it was seen there: " + Jose.note, Jose.given === null && Jose.offered === null && Jose.note.indexOf("marked as a password") > 0);
+                        Popups.close();
+                        Jose.passed("org.keepassxc.KeePassXC");
+                        select("correct horse", root.plain, near);
+                    });
+                });
+            });
+        });
+    }
+
+    // Selected in a password manager, where José was not opened: nothing says so of the text, but that window was in front since the last reading.
+    function near(): void {
+        Jose.readSelected("org.mozilla.firefox", false);
+        when("a text after a password manager", () => Jose.given !== null || Jose.offered !== null, () => {
+            check("it does not go along by itself: " + JSON.stringify(Jose.offered), Jose.given === null && Jose.offered !== null && Jose.offered.kind === "own");
+            named("joseOffered").clicked();
+            check("taken, it stays on this computer, and the panel says why: " + named("joseGivenNote").text, Jose.given.kind === "own" && !Jose.choices.some(c => c.id !== "")
+                && named("joseGivenNote").text.startsWith("A password manager was in front just before"));
+            Jose.given = null;
+            Popups.close();
+            Jose.readSelected("org.mozilla.firefox", false);
+            when("the same text again", () => Jose.offered !== null, () => {
+                check("and so it does the next time", Jose.offered.kind === "own");
+                Popups.close();
+                select("a poem of the web", root.plain, () => {
+                    Jose.readSelected("org.mozilla.firefox", false);
+                    when("another text", () => Jose.given !== null || Jose.offered !== null, () => {
+                        check("the text selected after that one is like any other: " + JSON.stringify(Jose.given), Jose.given !== null && Jose.given.kind === "given");
                         finish();
                     });
                 });

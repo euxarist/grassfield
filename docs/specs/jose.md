@@ -106,7 +106,8 @@ tool has `jose.voiceWriteMs` to write. No wake word: it would need a microphone 
 - **New since the last time**, it stands beside the question with its first words and their number. Backspace in the empty field, or its button, takes it off.
 - **The same as the last time**, it is offered ("Use the Selected Text"), because it may have nothing to do with the question.
 - A text a password manager marks is not read, and the panel says so. **Over a password manager nothing is read at all**: what is selected there with the mouse carries no mark. They are those of
-  `shell/services/protected-classes.txt`, as for the clipboard's history; when that list cannot be read, no selection is. With a menu or a panel open, the app is the one that was in front before it. A password selected there, then José opened for the first time over another app, is not seen for what it is; one he saw there once stays a password over any other app (`Selected.seenKind`).
+  `shell/services/protected-classes.txt`, as for the clipboard's history; when that list cannot be read, no selection is. With a menu or a panel open, the app is the one that was in front before it. José never saw a password that is selected there, and nothing marks it, so what is
+  selected once such an app was in front since the last reading (`Jose.nearPasswords`) is offered, does not go along by itself, and goes only to a model of this computer; the panel says why, and that text stays so (`Selected.seenKind`).
 - A text longer than what a model is given (`TextCommands.MAX_TEXT`) is not read either, and the panel says so.
 - Beside a text, Ask comes first and Return asks: a sentence such as "make it shorter" is about the text, not about the windows. Show Actions stays the second button.
 - A service gets it only after the panel showed it whole, with Send (Q-183).
@@ -211,6 +212,9 @@ model, which changed nothing. The two others found none: "quand passe le plombie
 **Not verified:** the panel over a real Hyprland session (blur, several displays, a hidden bar), his key held there, Ask José… from the real apps (a text an app selects by itself must be taken by the compositor as the primary selection), a paste in a real terminal, Superwhisper, Hex and voxtype themselves, the messages of a real phone, the time it takes to open (95 % within 300 ms, Q-166), and a screen reader.
 
 ## 10. Known limits, to be looked at after the 1.0
+- **A shell that starts again** forgets that a password manager was in front, and which text was a password or the person's own: a text selected there before is then a text like any other. A service still gets it only once it was shown whole.
+- **Nobody left to answer**: when the model of this computer is gone, Try Again under an answer that failed does nothing until the person chooses who answers.
+- **A window whose app Hyprland does not name** is not known for a terminal: an answer of several lines can be pasted there, by a press on Paste.
 - **The Return of a dictation tool** is told from the person's for `jose.voiceWriteMs` (20 s) at most when the tool does not say that it has written: for that long, a Return of the person's may do nothing.
 - **Signs that do not show**: `Details.cleanText` keeps U+061C, U+3164 and U+2800, so an answer can hold them. No line with one is pasted in a terminal (`Jose.oneLine`). One rule for the whole shell is being written in another change; José takes it
   when it is there.

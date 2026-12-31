@@ -16,8 +16,11 @@ ExecStart=/usr/lib/grassfield/grassfield-backup run --scheduled
 Slice=background.slice
 Nice=10
 IOSchedulingClass=idle
-# Hours for a first backup. A stop reaches grassfield-backup alone, which has restic end as if interrupted: what is saved stays valid.
-TimeoutStartSec=infinity
+# Hours for a first backup, not for ever (stability audit 2026-12-30, ST-B09): a run that hangs kept the unit active, and the timer starts
+# nothing while it is. grassfield-backup ends its own run after twelve hours and says why (engine.cpp kRunLimitMs); this limit, half an hour
+# later, is for a program that cannot end by itself. A stop reaches grassfield-backup alone, which has restic end as if interrupted: what is
+# saved stays valid, and the next hour's run goes on from it.
+TimeoutStartSec=12h 30min
 KillMode=mixed
 TimeoutStopSec=30
 UMask=0077

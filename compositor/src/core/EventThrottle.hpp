@@ -151,4 +151,28 @@ namespace gf::events {
     // Counters that are worth a log line: 1, 10, 100, 1000, ... (a per-object request counter logs at these).
     bool isLogMilestone(uint64_t count);
 
+    // How many protocol objects of one kind one client may hold in the plugin's servers (stability audit of 2026-12-30,
+    // ST-P03: nothing bounded them, the lists were walked at each pointer motion and searched at each object's end).
+    struct ObjectLimit {
+        size_t live  = 0; // served ones
+        size_t inert = 0; // more, whose requests are ignored (what an unload leaves too)
+    };
+
+    // What a client gets that asks for one more object while it holds `live` served ones and `inert` inert ones.
+    enum class Admission : uint8_t {
+        Live,    // a served object
+        Inert,   // an object whose requests are ignored: the client goes on, without the feature for that object. Never a
+                 // protocol error for a client that only holds many (an error disconnects it, and closes all its windows)
+        Refused, // no object: the request fails as out of memory (wl_client_post_no_memory), which disconnects the client. Only
+                 // past both numbers, which no working program reaches
+    };
+
+    // `serving`: the plugin serves the protocol now and the object's manager is a served one; otherwise the object can only
+    // be inert.
+    constexpr Admission admit(bool serving, size_t live, size_t inert, ObjectLimit limit) {
+        if (serving && live < limit.live)
+            return Admission::Live;
+        return inert < limit.inert ? Admission::Inert : Admission::Refused;
+    }
+
 } // namespace gf::events

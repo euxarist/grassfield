@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -68,5 +69,37 @@ namespace gf::monitorReapply {
     // The DRM devices to re-check for the monitors of one reapply: each device of an output rechecksOutputs names, once, in
     // the order of the monitors (one re-check covers every connector of its device); none for an unknown device.
     std::vector<int> recheckDevices(std::span<const SOutput> outputs);
+
+    // The pace of the reapply (stability audit of 2026-12-30, ST-P04). A reapply is a mode set that blocks Hyprland's thread
+    // (tens to hundreds of milliseconds) and, for a lost CRTC, a re-check of the DRM device's connectors; nothing limited how
+    // often a caller could ask. One monitor is reapplied at most once per kMinIntervalMs: the shell's two callers ask once per
+    // failing display, then look again 2.5 s later at the earliest (shell/lib/MonitorRecovery.js DPMS_CYCLE_MS + LOOK_AGAIN_MS),
+    // so their cadence is untouched, and a request for another display is never held back by this one's.
+    inline constexpr uint64_t kMinIntervalMs = 1000;
+
+    class CPace {
+      public:
+        // Whether `monitor` may be reapplied at `nowMs` (a monotonic clock): it was not within the last kMinIntervalMs.
+        bool allows(std::string_view monitor, uint64_t nowMs) const;
+
+        // `monitor` is reapplied at `nowMs`. Entries older than the interval go (the list never outgrows the monitors
+        // reapplied within one interval).
+        void note(std::string_view monitor, uint64_t nowMs);
+
+        size_t size() const {
+            return m_last.size();
+        }
+
+      private:
+        struct SLast {
+            std::string name;
+            uint64_t    atMs = 0;
+        };
+        std::vector<SLast> m_last;
+    };
+
+    // Whether a request is already waiting for the event loop (`waiting`: the requests not run yet, "" = every monitor): a
+    // caller that asks again before the reapply ran adds nothing to the list.
+    bool waitingAlready(std::span<const std::string> waiting, std::string_view request);
 
 } // namespace gf::monitorReapply

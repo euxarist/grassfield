@@ -85,8 +85,10 @@ namespace gf::layerPointer {
                 // What the refresh causes (Hyprland sets the keyboard focus again on an on-demand layer under the cursor) is
                 // its own effect, never a new reason to refresh.
                 const CRefreshScope scope(s.refresh);
-                g_pInputManager->simulateMouseMovement();
-                g_pSeatManager->sendPointerFrame();
+                if (g_pInputManager && g_pSeatManager) { // gone while Hyprland starts or ends: no pointer to refresh
+                    g_pInputManager->simulateMouseMovement();
+                    g_pSeatManager->sendPointerFrame();
+                }
             }
             const auto n = s.refresh.refreshes();
             if (events::isLogMilestone(n))

@@ -560,7 +560,7 @@ TestCase {
         verify(weather.indexOf("StateMessage {") > 0, "the shared state form for a failure with nothing known");
         verify(/Spinner \{[^}]*color: Appearance\.colors\.textSecondary/.test(weather), "the shared Spinner while loading, with its colour");
         verify(weather.indexOf('"tnum": 1') > 0, "the temperature's digits are tabular");
-        compare(weather.indexOf("ClockText"), -1, "Fraunces is for the clock, not for the temperature (R-5.3.2)");
+        compare(weather.indexOf("ClockText"), -1, "the clock role is for the clock, not for the temperature (R-5.3.2)");
         compare(weather.indexOf("Partly Cloudy"), -1, "conditions in sentence case");
         verify(weather.indexOf("Tokens.widgetWeatherHours") > 0, "the medium list's rows");
         compare(Tokens.widgetWeatherHours, 5);

@@ -166,7 +166,8 @@ Window {
                 focus: true
                 horizontalAlignment: TextInput.AlignHCenter
                 font.pixelSize: Tokens.phoneNumberSize
-                font.family: Appearance.fontFamilyFor(Tokens.phoneNumberSize)
+                font.family: Appearance.fontFamily
+                font.variableAxes: Appearance.axes(Tokens.phoneNumberSize)
                 accessibleName: qsTr("Name or number")
                 onTextEdited: root.typed()
                 Keys.onDownPressed: people.currentIndex = Math.min(people.count - 1, people.currentIndex + 1)
@@ -237,8 +238,9 @@ Window {
                             text: key.modelData
                             textFormat: Text.PlainText
                             color: key.labelColor
-                            font.family: Appearance.fontFamilyFor(Tokens.phoneNumberSize)
+                            font.family: Appearance.fontFamily
                             font.pixelSize: Tokens.phoneNumberSize
+                            font.variableAxes: Appearance.axes(Tokens.phoneNumberSize)
                             Accessible.ignored: true
                         }
                         Icon {

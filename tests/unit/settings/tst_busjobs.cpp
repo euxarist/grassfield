@@ -4,10 +4,12 @@
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <QEventLoopLocker>
 #include <QPair>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QThread>
+#include <QTimer>
 
 #include <unistd.h>
 
@@ -103,6 +105,105 @@ TEST_F(BusJobsTest, ResultComesBackOnTheStartingThreadOnce)
     EXPECT_EQ(seen->thread, QThread::currentThread());
     spinUntil([] { return false; }, 100);
     EXPECT_EQ(seen->calls.load(), 1);
+}
+
+// Stability audit 2026-12-30, ST-F06: the process left 300 ms after the last window closed, between the two steps of a change
+// that asks for a password twice (Remote Login enabled, never started). A change holds the application's quit lock until its
+// `done` ran. "The last window closed" is played here by a quit lock given back: both ask the application to quit by itself,
+// and both are refused while another lock is held (QCoreApplicationPrivate::canQuitAutomatically).
+namespace {
+// Runs the application's loop as main() does; `closeMs` after its start the last window closes. {exit code, milliseconds}.
+QPair<int, qint64> execUntilItQuitsByItself(int closeMs = 0)
+{
+    QTimer::singleShot(closeMs, QCoreApplication::instance(), [] { QEventLoopLocker lastWindow; });
+    QTimer failsafe;
+    failsafe.setSingleShot(true);
+    QObject::connect(&failsafe, &QTimer::timeout, QCoreApplication::instance(), [] { QCoreApplication::exit(3); });
+    failsafe.start(4000);
+    QElapsedTimer t;
+    t.start();
+    const int code = QCoreApplication::exec();
+    return {code, t.elapsed()};
+}
+} // namespace
+
+TEST_F(BusJobsTest, AChangeInFlightKeepsTheApplicationUntilItEnded)
+{
+    auto seen = std::make_shared<Seen>();
+    auto release = std::make_shared<std::atomic<bool>>(false);
+    BusJobs jobs(callers());
+    jobs.start(blockedJob(release), [seen](const QString &reason, const QString &) {
+        ++seen->calls;
+        seen->reason = reason;
+    }, 5000, BusJobs::Finish::BeforeQuit);
+    // The second step's password dialog is answered a moment after the window closed.
+    QTimer::singleShot(200, QCoreApplication::instance(), [release] { release->store(true); });
+    const auto r = execUntilItQuitsByItself();
+    EXPECT_EQ(r.first, 0) << "the application did not quit by itself once the change ended";
+    EXPECT_EQ(seen->calls.load(), 1) << "the application quit while the change was between two steps";
+    EXPECT_EQ(seen->reason, QString());
+    EXPECT_GE(r.second, 200);
+}
+
+TEST_F(BusJobsTest, AChangeThatNeverEndsKeepsTheApplicationUntilItsTimeLimitOnly)
+{
+    auto seen = std::make_shared<Seen>();
+    auto release = std::make_shared<std::atomic<bool>>(false);
+    {
+        BusJobs jobs(callers(), 2000, [] {});
+        jobs.start(blockedJob(release), [seen](const QString &reason, const QString &) {
+            ++seen->calls;
+            seen->reason = reason;
+        }, 150, BusJobs::Finish::BeforeQuit);
+        const auto r = execUntilItQuitsByItself();
+        EXPECT_EQ(r.first, 0);
+        EXPECT_EQ(seen->calls.load(), 1);
+        EXPECT_EQ(seen->reason, QStringLiteral("timed out"));
+        EXPECT_GE(r.second, 150);
+        EXPECT_LT(r.second, 2000) << "the stuck change held the application past its time limit";
+        release->store(true); // the worker ends before the jobs go: nothing is abandoned in this test
+    }
+}
+
+TEST_F(BusJobsTest, AReadingNeverKeepsTheApplication)
+{
+    auto seen = std::make_shared<Seen>();
+    auto release = std::make_shared<std::atomic<bool>>(false);
+    {
+        BusJobs jobs(callers(), 2000, [] {});
+        jobs.start(blockedJob(release), [seen](const QString &, const QString &) { ++seen->calls; }, 5000);
+        const auto r = execUntilItQuitsByItself();
+        EXPECT_EQ(r.first, 0);
+        EXPECT_EQ(seen->calls.load(), 0);
+        EXPECT_LT(r.second, 1000);
+        release->store(true);
+    }
+}
+
+// Two changes: the application stays for the last one, and the jobs going give the lock back whatever is left.
+TEST_F(BusJobsTest, TheApplicationStaysForTheLastOfSeveralChangesAndNotPastTheJobs)
+{
+    auto calls = std::make_shared<std::atomic<int>>(0);
+    auto first = std::make_shared<std::atomic<bool>>(false);
+    auto second = std::make_shared<std::atomic<bool>>(false);
+    auto jobs = std::make_unique<BusJobs>(callers(), 2000, [] {});
+    const auto count = [calls](const QString &, const QString &) { ++*calls; };
+    jobs->start(blockedJob(first), count, 5000, BusJobs::Finish::BeforeQuit);
+    jobs->start(blockedJob(second), count, 5000, BusJobs::Finish::BeforeQuit);
+    QTimer::singleShot(100, QCoreApplication::instance(), [first] { first->store(true); });
+    QTimer::singleShot(300, QCoreApplication::instance(), [second] { second->store(true); });
+    const auto r = execUntilItQuitsByItself();
+    EXPECT_EQ(r.first, 0);
+    EXPECT_EQ(calls->load(), 2);
+    EXPECT_GE(r.second, 300);
+    // A change still running when its owner goes holds nothing afterwards: the next "last window closed" quits at once.
+    auto third = std::make_shared<std::atomic<bool>>(false);
+    jobs->start(blockedJob(third), count, 5000, BusJobs::Finish::BeforeQuit);
+    third->store(true);
+    jobs.reset();
+    const auto after = execUntilItQuitsByItself();
+    EXPECT_EQ(after.first, 0);
+    EXPECT_LT(after.second, 1000);
 }
 
 // fprintd's enrolment statuses (ADR-0045 OC-0.7): what a job posts runs on the starting thread, in order, before its `done`;

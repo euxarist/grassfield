@@ -67,6 +67,10 @@ public:
         // One read of the file, on a worker thread (the tests pass one that hangs or counts).
         std::function<FileRead(const QString &)> reader = readSettingsFile;
         int readCutMs = 5000;              // ADR-0020 §2: a read that takes longer is not waited for (logged once)
+        // A read that passed readCutMs is given up (stability audit ST-A10: one that never answered kept every later change
+        // of the file unread): a change then starts another read beside it. At most this many given-up reads wait at once,
+        // each a thread that ends when its disk answers.
+        int givenUpMax = 3;
         // Where the shell writes the custom cursor theme (PointerColors.iconsDir), "" for none; read with each read of the file
         // (the shell writes pointer-theme.json next to grassfield.json after each build, so a new theme is a change in the
         // directory already watched).
@@ -105,7 +109,7 @@ private Q_SLOTS:
 
 private:
     void startRead();
-    void readDone(const FileRead &read);
+    void readDone(const FileRead &read, int id);
     void watch(const FileRead &read);
     void recompute();
 
@@ -123,9 +127,12 @@ private:
     QTimer m_recheck;
     QTimer m_cut;
     std::shared_ptr<Alive> m_alive = std::make_shared<Alive>();
-    bool m_reading = false;   // a read is on its way (at most one at a time)
-    bool m_readAgain = false; // a change came during it: read once more when it answers
+    bool m_reading = false;   // the last read started is on its way (one at a time, beside those given up)
+    bool m_readAgain = false; // a change came during it: read once more when it answers, or when it is given up
     bool m_hung = false;      // the read in flight passed readCutMs
+    int m_lastRead = 0;       // the number of the last read started
+    int m_applied = 0;        // the number of the read whose answer the settings are (a given-up read that answers after a later one says nothing new)
+    int m_givenUp = 0;        // reads given up that have not answered yet
     QEventLoop *m_startLoop = nullptr;
     Values m_values;
     SettingsMap m_map;

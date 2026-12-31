@@ -2,7 +2,7 @@
 
 Cahier des charges section 6.20 (Q-174), ADR-0114. The passwords that Sanaga keeps in the Vault, and those of the network places: seen, copied, changed, made,
 checked, brought in and taken out. The Vault is the Secret Service (gnome-keyring in a Grassfield session): the app keeps nothing of its own there but the password of the file that goes between the person's
-devices, when they turned that on (ADR-0120), and the keys of the one-time codes (Q-175, ADR-0121). A second part of the window is for the passkeys of the browsers (section 6.21, ADR-0117).
+devices, when they turned that on (ADR-0120), and the keys of the one-time codes (Q-175, ADR-0125). A second part of the window is for the passkeys of the browsers (section 6.21, ADR-0117).
 
 ## Goals
 
@@ -95,7 +95,7 @@ guess: `P@ssw0rd123!` and `azertyuiop` are, eight characters drawn at random amo
 
 ## One-time codes
 
-The code of six digits that a site asks for after the password (TOTP, RFC 6238; ADR-0121). `otp.cpp` reads the keys and makes the codes, `codes.cpp` is what the window sees, `otppicture.cpp` reads a picture.
+The code of six digits that a site asks for after the password (TOTP, RFC 6238; ADR-0125). `otp.cpp` reads the keys and makes the codes, `codes.cpp` is what the window sees, `otppicture.cpp` reads a picture.
 
 - **What is kept**: an item of the schema `org.grassfield.OneTimeCode`, whose secret is `otpauth://totp/…` in one form. Its attributes are the `profile`, `site` and `user` of its login, or the `issuer` and `account` of one that stands alone. Nothing of the key is in
   them, nor in the label. It has no `application`: Sanaga does not meet it, and neither do the check, the export and the synchronisation.

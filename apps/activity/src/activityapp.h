@@ -16,6 +16,7 @@
 #include "processtable.h"
 #include "runtimefiles.h"
 #include "samplerworker.h"
+#include "secondstart.h"
 #include "summary.h"
 
 #include <QDBusConnection>
@@ -292,12 +293,18 @@ class QProcess *runWithTimeout(const QStringList &command, const QProcessEnviron
 // AM1: one instance. The running app owns org.grassfield.Activity on the session bus (".Dev" in a dev session, which
 // shares the owner's bus); a second launch calls Activate with its activation token and leaves.
 class ActivityService;
-enum class Launch { Run, Leave };
+enum class Launch {
+    Run,    // the name is this process's
+    Leave,  // the running app has the token
+    Silent, // the running app did not answer in time (secondstart.h, ST-A03): main() says so and leaves
+};
 // A launch takes the bus name (Run), or hands its activation token over to the app that holds it and leaves (Leave). The
 // running app answers once its window exists, which a slow start delays (the review of PR #47: a launch that gave up after
-// 2 s ran a second window and a second sampler): a launch leaves whatever the answer, and runs only when the name has
-// no owner left, after taking it. `answerMs` bounds the wait for the token's delivery.
-Launch claimOrHandOver(QDBusConnection &bus, ActivityService *service, const QString &token, int answerMs = 25000);
+// 2 s ran a second window and a second sampler): a launch never runs beside a running app, only when the name has no owner
+// left, after taking it. `answerMs` bounds the wait for the token's delivery; an app started less than `startingMs` ago that
+// says nothing is still starting (Leave), an older one is Silent.
+Launch claimOrHandOver(QDBusConnection &bus, ActivityService *service, const QString &token, int answerMs = grassfield::apps::secondstart::kAnswerMs,
+                       int startingMs = grassfield::apps::secondstart::kStartingMs);
 
 class ActivityService : public QObject
 {

@@ -401,7 +401,7 @@ TestCase {
         const t = make(pageComp);
         const unknown = t.item.words.reason("?");
         for (const code of ["absent", "missing", "other", "none", "needsKey", "key", "vault", "sheet", "nosheet", "othersheet", "offline", "login", "hostkey", "metered", "battery", "full", "readonly",
-                "busy", "occupied", "already", "outside", "homefull", "onplace", "plain", "interrupted", "stopped", "program", "state", "address", "bucket", "user", "port", "folder", "share", "certificate", "rclone", "locked", "cloud"])
+                "busy", "occupied", "already", "outside", "homefull", "onplace", "plain", "interrupted", "stopped", "timeout", "program", "state", "address", "bucket", "user", "port", "folder", "share", "certificate", "rclone", "locked", "cloud"])
             verify(t.item.words.reason(code) !== unknown, code);
         verify(t.item.words.reason("vault").indexOf("Use Existing Backups…") > 0, "a Vault that lost its key: the way out");
         // A full place: only what can help there.

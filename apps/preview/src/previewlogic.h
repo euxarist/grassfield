@@ -125,7 +125,7 @@ bool isOpenableLink(const QString &link);
 // Command line: accepted local paths (at most kMaxFiles, duplicates removed) and one message per rejected argument. Regular files
 // only, or with `anyItem` (a Glance, R-6.13.5) every item: a folder, a link whose target is gone, a socket. Nothing is opened here.
 // `errors` is for the terminal, in English. `refusal` is why the first refused argument was, for the window: "missing" (no such file),
-// "remote" (not on this computer) or "notFile" (a folder, a device); `refused`: its name.
+// "remote" (not on this computer), "silent" (its folder does not answer) or "notFile" (a folder, a device); `refused`: its name.
 struct Arguments {
     QStringList paths;
     QStringList errors;

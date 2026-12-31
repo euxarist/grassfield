@@ -150,6 +150,38 @@ namespace {
     }
 
     pid_t clientPid(wl_client* client);
+    bool  pinLibrary();
+
+    // The objects (or the manager's bindings) of `client` in `list`.
+    template <typename T>
+    size_t heldBy(const std::vector<UP<T>>& list, const wl_client* client) {
+        size_t held = 0;
+        for (const auto& e : list) {
+            if (e->resource && e->resource->client() == client)
+                ++held;
+        }
+        return held;
+    }
+
+    // What `client` gets when it asks for one more object or binding (core/EventThrottle.hpp admit, core kObjectLimit and
+    // kManagerLimit; ST-P03). `serving`: it would be a live one. An inert one is kept in retired(), as those an unload leaves;
+    // its callbacks are code of this library, so the first one made while serving pins the library (an unload then leaves it
+    // mapped, as with live client objects). Without the pin nothing is turned away: an inert object must never outlive the
+    // code its destroy callback runs. One line for the first one turned away, then at 10, 100, ...
+    gf::events::Admission admit(bool serving, size_t live, size_t inert, gf::events::ObjectLimit limit, std::string_view what, wl_client* client) {
+        const auto verdict = gf::events::admit(serving, live, inert, limit);
+        if (!serving || verdict == gf::events::Admission::Live)
+            return verdict;
+        static bool     pinned     = false; // plain data, as `turnedAway`: nothing of this library is called through them
+        static uint64_t turnedAway = 0;
+        pinned = pinned || pinLibrary();
+        if (!pinned)
+            return gf::events::Admission::Live;
+        if (gf::events::isLogMilestone(++turnedAway))
+            gf::logRequest(Log::WARN, "appmenu: pid {} holds {} {} already: the next one is {} ({} turned away so far)", clientPid(client), live, what,
+                           verdict == gf::events::Admission::Inert ? "inert" : "refused (out of memory)", turnedAway);
+        return verdict;
+    }
 
     // A mapped Wayland window without a set_address registration: the pid of its client (wl_client_get_credentials).
     // Electron announces its menu through com.canonical.AppMenu.Registrar.RegisterWindow instead, and the bridge serves
@@ -250,13 +282,20 @@ namespace {
     void onCreate(SManager* m, uint32_t id, wl_resource* surfaceResource) {
         gf::guarded("appmenu create", [&] {
             wl_client* client = m->resource->client();
-            auto       o      = makeUnique<SObject>();
-            o->resource       = makeUnique<COrgKdeKwinAppmenu>(client, m->resource->version(), id);
+            // ST-P03: a client past its number of live objects gets an inert one; past its number of inert ones too, none.
+            const auto admission =
+                admit(m->live && st().ready, heldBy(st().live.objects, client), heldBy(retired().objects, client), am::kObjectLimit, "appmenu objects", client);
+            if (admission == gf::events::Admission::Refused) {
+                m->resource->noMemory();
+                return;
+            }
+            auto o      = makeUnique<SObject>();
+            o->resource = makeUnique<COrgKdeKwinAppmenu>(client, m->resource->version(), id);
             if (!o->resource->resource()) {
                 m->resource->noMemory();
                 return;
             }
-            o->live   = m->live && st().ready;
+            o->live   = admission == gf::events::Admission::Live;
             auto* raw = o.get();
             raw->resource->setSetAddress([raw](COrgKdeKwinAppmenu* /*r*/, const char* service, const char* path) { onSetAddress(raw, service, path); });
             raw->resource->setRelease([raw](COrgKdeKwinAppmenu* /*r*/) { onRelease(raw); });
@@ -285,13 +324,20 @@ namespace {
 
     void bindManager(wl_client* client, void* /*data*/, uint32_t version, uint32_t id) {
         gf::guarded("appmenu bind", [&] {
+            // ST-P03: as for the objects; what an inert binding makes is inert too.
+            const auto admission = admit(st().ready, heldBy(st().live.managers, client), heldBy(retired().managers, client), am::kManagerLimit,
+                                         "bindings of org_kde_kwin_appmenu_manager", client);
+            if (admission == gf::events::Admission::Refused) {
+                wl_client_post_no_memory(client);
+                return;
+            }
             auto m      = makeUnique<SManager>();
             m->resource = makeUnique<COrgKdeKwinAppmenuManager>(client, version, id);
             if (!m->resource->resource()) {
                 wl_client_post_no_memory(client);
                 return;
             }
-            m->live   = st().ready;
+            m->live   = admission == gf::events::Admission::Live;
             auto* raw = m.get();
             raw->resource->setCreate([raw](COrgKdeKwinAppmenuManager* /*r*/, uint32_t newId, wl_resource* surface) { onCreate(raw, newId, surface); });
             raw->resource->setRelease([raw](COrgKdeKwinAppmenuManager* /*r*/) { onManagerRelease(raw); });
