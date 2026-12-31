@@ -95,9 +95,10 @@ function flatten(text, cap) {
 }
 
 // A name in a sentence of Grassfield's, between Grassfield's quotation marks: its own become an apostrophe, so it never seems to
-// end before it does. The marks of every language the shell speaks, and the signs drawn like them.
+// end before it does. The marks of every language, the signs drawn like them, and two or more apostrophes or angle brackets in a row.
 function inQuotes(name) {
-    return String(name).replace(/["\u00ab\u00bb\u201c-\u201f\u2039\u203a\u275d\u275e\u276e\u276f\u301d-\u301f\uff02]/g, "'");
+    const marks = /["\u00ab\u00bb\u02ba\u02dd\u02ee\u05f4\u201c-\u201f\u2033\u2034\u2036\u2037\u2039\u203a\u2057\u226a\u226b\u275d-\u2760\u276e\u276f\u27ea\u27eb\u2e42\u3003\u300a\u300b\u301d-\u301f\uff02]|\ud83d[\ude76-\ude78]/g;
+    return String(name).replace(marks, "'").replace(/['`\u00b4\u02b9\u02bb-\u02bd\u02c8\u02ca\u02cb\u2018-\u201b\u2032\u2035\uff07]{2,}|[<>\u2329\u232a\u27e8\u27e9\u3008\u3009]{2,}/g, "'");
 }
 
 // The path of a program that is about to run, as one plain line: a sign that flatten() would take out, or read as a space, shows as
@@ -111,5 +112,5 @@ function pathLine(path, cap) {
         out += plain ? s : "\ufffd";
         last = plain ? c : 0xFFFD;
     }
-    return flatten(out, cap);
+    return flatten(last === 0x20 ? out.slice(0, -1) + "\ufffd" : out, cap);
 }

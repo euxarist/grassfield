@@ -509,8 +509,8 @@ Scope {
             id: holder
             active: dialogModel.active
             anchors.centerIn: parent
-            // Never above the top of the screen: a tall sheet is raised by less.
-            anchors.verticalCenterOffset: -Math.min(win.height * Tokens.panelDialogRaise, Math.max(0, (win.height - height) / 2))
+            // A tall sheet is raised by less, so its top stays on the screen. One taller than the screen has its bottom there: its buttons.
+            anchors.verticalCenterOffset: height > win.height ? (win.height - height) / 2 : -Math.min(win.height * Tokens.panelDialogRaise, (win.height - height) / 2)
 
             sourceComponent: AuthDialog {
                 model: dialogModel

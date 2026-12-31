@@ -55,7 +55,11 @@ FocusScope {
     readonly property int pathLines: 2
     readonly property int callerTitleLines: 2
     readonly property int messageLines: 3
-    readonly property int descriptionLines: 6
+    // Two on a small screen, or with large text: the sheet then fits, its buttons with it.
+    readonly property int descriptionLines: root.room > 0 && root.room < root.fullLines * Tokens.typographyBodyLineHeight ? 2 : 6
+    readonly property int fullLines: 40
+    // The height of the screen (SecretAgent).
+    property real room: 0
     readonly property int warningLines: 2
     readonly property int choiceLines: 2
 

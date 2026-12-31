@@ -352,6 +352,9 @@ TestCase {
         const app = createTemporaryObject(modelC, test, {request: server({}, {role: "app", name: "Files", icon: "system-file-manager", onBehalf: false})});
         compare(app.requesterDetail, "Asked by the app “Files”.");
         compare(app.serverRequesterOf("app", "Files”. Safe «x» \"y\""), "Asked by the app “Files'. Safe 'x' 'y'”.", "a name does not close the sentence's quotation marks");
+        for (const mark of ["\u02ee", "\u2033", "\u02ba", "\u2019\u2019", ">>", "\u226b", "\u300b", "\ud83d\ude77", "\u201d\u201d"])
+            compare(app.serverRequesterOf("app", "Files" + mark + " x"), "Asked by the app “Files' x”.", "nor with a sign drawn like one: " + mark);
+        compare(app.serverRequesterOf("app", "L’atelier d'Awa <3"), "Asked by the app “L’atelier d'Awa <3”.", "an apostrophe stays");
         // An app named after the vault's own line still reads as an app's (security review, low 1).
         verify(app.serverRequesterOf("app", "your Vault, the password store of this session") !== "Asked by your Vault, the password store of this session.");
         compare(app.glyph, "apps");

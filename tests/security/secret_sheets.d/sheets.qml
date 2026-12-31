@@ -1022,6 +1022,27 @@ Item {
             }
         }
 
+        // The buttons of the tallest sheet a program can ask for stay on the screen, with large text too.
+        function test_15f_aTallSheetKeepsItsButtons() {
+            const app = {role: "app", name: "W".repeat(128), desktopId: "x", icon: "", path: "/usr/bin/x", identified: true, onBehalf: false};
+            const words = n => "Lorem ipsum dolor sit amet ".repeat(40).slice(0, n);
+            let k = 0;
+            for (const scale of [1, 1.3]) {
+                Appearance.textScale = scale;
+                k++;
+                client.prompt("tall" + k, {requester: app, passwordNew: true, strength: true, choice: "Remember", texts: {title: words(128), message: words(256), description: words(1000), warning: words(256), "continue": "", cancel: ""}});
+                shown("tall" + k);
+                const title = named("secretTitle"), ok = named("secretOk");
+                tryVerify(() => title.lineCount > 1, 1000);
+                const bottom = ok.mapToItem(rig, 0, ok.height).y;
+                verify(bottom <= rig.height, scale + ": the buttons end at " + bottom + " of " + rig.height);
+                verify(ok.mapToItem(rig, 0, 0).y > 0, "and are there");
+                rig.secret.model.cancel();
+                tryVerify(() => !rig.secret.model.active, 4000);
+            }
+            Appearance.textScale = 1;
+        }
+
         // GF-RQ-003: the title says what is asked, whatever the name in it and at every text size: its words are never cut, a name
         // drawn wider than two of the sheet's lines is.
         function test_15e_titlesAreWhole() {

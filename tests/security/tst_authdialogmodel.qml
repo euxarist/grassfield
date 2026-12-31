@@ -89,6 +89,10 @@ TestCase {
         // A path is the path of one file: what would not show, or would be taken out, shows.
         flow.message = "Authentication is needed to run `/tmp/a\u200bb\u3164c  d\u00a0e' as the super user";
         compare(model.message, "Run “/tmp/a\ufffdb\ufffdc \ufffdd\ufffde” with administrator rights");
+        flow.message = "Authentication is needed to run `/usr/bin/true ' as the super user";
+        compare(model.message, "Run “/usr/bin/true\ufffd” with administrator rights");
+        flow.message = "Authentication is needed to run `/usr/bin/pac\u200bman' as user bob";
+        compare(model.message, "Authentication is needed to run `/usr/bin/pac\ufffdman' as user bob", "also when it is not said in Grassfield's words");
         flow.message = "Authentication is needed to run `/tmp/x” y' as the super user";
         compare(model.message, "Run “/tmp/x' y” with administrator rights");
         flow.actionId = "org.example.other";
@@ -290,6 +294,20 @@ TestCase {
             model.request = null;
         }
         compare(flow.cancels, 0, "only the request PAM talks for");
+    }
+
+    // Another account was chosen while a password was asked: PAM starts again, and the flow may still say that a password is asked when
+    // a reader waits already. What PAM says then counts.
+    function test_anotherAccountsReaderIsNotMissed() {
+        model.request = flow;
+        model.answerable = true;
+        flow.isResponseRequired = true;
+        model.selectIdentity({string: "awa", displayName: "Awa"});
+        flow.supplementaryMessage = "Place your right index finger on the fingerprint reader";
+        verify(!model.refusesUnseen, "the person can answer it");
+        model.answerable = false;
+        verify(model.refusesUnseen);
+        tryCompare(flow, "cancels", 1);
     }
 
     // PAM asking for a password ends nothing (the sheet shows it after the unlock), with a line above the prompt or not; a

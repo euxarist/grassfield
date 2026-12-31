@@ -36,7 +36,7 @@ QtObject {
     // The program pkexec runs as root when the action is pkexec's own (it has no French): its path, else "".
     readonly property string execProgram: flow ? execProgramOf(flow.actionId, flow.message) : ""
     readonly property string message: storeRequest ? storeMessage(storeRequest) : execProgram !== "" ? qsTr("Run “%1” with administrator rights").arg(PlainLine.inQuotes(execProgram))
-        : flow ? plainLine(flow.message, maxMessageLength) : ""
+        : !flow ? "" : flow.actionId === execActionId ? PlainLine.pathLine(String(flow.message ?? ""), maxMessageLength) : plainLine(flow.message, maxMessageLength)
     readonly property string actionId: flow ? plainLine(flow.actionId, maxDetailLength) : ""
     // The program polkit will run, when the request names it in a form this sheet reads (Grassfield Store's helper), else "":
     // an identifier, shown under the sheet's Details.
@@ -150,7 +150,7 @@ QtObject {
     // a line of
     // signs that do not show is a line all the same, and a device may be waiting behind it.
     function pamTalks(f: var): bool {
-        return !!f && f.isResponseRequired !== true && String(f.supplementaryMessage ?? "").trim() !== "";
+        return !!f && (f.isResponseRequired !== true || f === priv.switched) && String(f.supplementaryMessage ?? "").trim() !== "";
     }
 
     // The user answered the request in the sheet (sent a password or cancelled it) and polkit has not asked again since: a
@@ -273,6 +273,8 @@ QtObject {
         // The request last seen and the replaced ones still watched (refuseReplaced).
         property var seen: null
         property var replaced: []
+        // The request whose account the person changed, until PAM asks again (selectIdentity).
+        property var switched: null
     }
 
     readonly property Private priv: Private {}
@@ -361,8 +363,13 @@ QtObject {
     }
 
     function selectIdentity(identity: var): void {
-        if (active && identity && !priv.submitted)
-            flow.selectedIdentity = identity;
+        if (!active || !identity || priv.submitted)
+            return;
+        // PAM starts again for the other account, while the flow still says that a password is asked: what it says is listened to from now on
+        // (pamTalks), until a password is really asked, or sent.
+        if (flow.selectedIdentity !== identity)
+            priv.switched = flow;
+        flow.selectedIdentity = identity;
     }
 
     // `answered` is cleared only for a new request, never when the flow goes (the agent reads it at the end, in whichever order
@@ -380,6 +387,7 @@ QtObject {
         ignoreUnknownSignals: true
 
         function onIsResponseRequiredChanged(): void {
+            root.priv.switched = null;
             if (root.flow && root.flow.isResponseRequired) {
                 root.priv.submitted = false;
                 root.priv.answered = false;

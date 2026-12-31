@@ -585,7 +585,7 @@ expect("polkit sheet: a request the user cannot answer is refused as soon as PAM
        and re.search(r"onRefusesUnseenChanged:\s*if\s*\(refusesUnseen\)\s*Qt\.callLater\(root\.refuseUnseen\)\s*\n", model) is not None
        and re.search(r"function refuseUnseen\(\):\s*void\s*\{\s*if\s*\(refusesUnseen\)\s*request\.cancelAuthenticationRequest\(\);\s*\}", model) is not None
        and len(re.findall(r"\brefuseUnseen\b", model)) == 2
-       and re.search(r"function pamTalks\(f:\s*var\):\s*bool\s*\{\s*return\s+!!f\s*&&\s*f\.isResponseRequired\s*!==\s*true\s*&&\s*"
+       and re.search(r"function pamTalks\(f:\s*var\):\s*bool\s*\{\s*return\s+!!f\s*&&\s*\(f\.isResponseRequired\s*!==\s*true\s*\|\|\s*f\s*===\s*priv\.switched\)\s*&&\s*"
                      r"String\(f\.supplementaryMessage \?\? \"\"\)\.trim\(\)\s*!==\s*\"\";\s*\}", model) is not None
        and len(re.findall(r"\.cancelAuthenticationRequest\(\)", model)) == 4 and len(re.findall(r"\.submit\(", model)) == 1
        and re.search(r"\bflow\.submit\(password\);", model) is not None

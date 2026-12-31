@@ -3751,12 +3751,14 @@ end, the words that say what is asked: "Un programme non identifié demande un n
   Options: more lines for all, which a long name fills; a count of characters, which bounds nothing (U+FDFD is as wide as ten letters: forty of them made
   a sheet higher than the screen); the drawn width. A network's name, 32 bytes, fits unless its letters are all wide; a device's address is under the title; an
   app's whole name introduces its text when it sends one.
-- *A name in quotation marks stays between them*: its own, of any language, are drawn as an apostrophe (`PlainLine.inQuotes`), in a title, in "Asked by the
+- *A name in quotation marks stays between them*: its own, of any language, the signs drawn like them and several apostrophes in a row are drawn as one apostrophe (`PlainLine.inQuotes`), in a title, in "Asked by the
   app" and in the program that pkexec runs.
 - *A path is the path of one file*: in the authorization sheet, a sign of the program's path that the rule removes, or reads as a space, shows as U+FFFD
   (`PlainLine.pathLine`), so the line never is the path of another file.
+- *Another account chosen while a password is asked*: PAM starts again, so what it says counts from then on, as when nothing is asked.
 - *What PAM said is read as it came* to know whether a device is awaited: only its drawing is made plain.
-- *A tall sheet* is raised by less than `panel.dialogRaise` when its top would leave the screen.
+- *A tall sheet* is raised by less than `panel.dialogRaise` when its top would leave the screen; one taller than the screen keeps its bottom there, where the buttons are.
+  On a screen of fewer than forty lines of text, a program's description has two lines and not six.
 
 **Consequences.** Some text is drawn in its plain form in a prompt, never as another word: an ideographic variant (U+E0100 and after), a Mongolian letter
 with a free variation selector or the vowel separator, a Korean syllable of the old script written with a filler, and "©", "™", "ℹ", "‼" and a keycap, which
