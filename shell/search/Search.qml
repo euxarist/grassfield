@@ -686,7 +686,7 @@ Scope {
     // "task call Ewa tomorrow" (Tasks.asked): the row Return adds it with.
     function mkTask(asked: var): var {
         const more = Tasks.askedText(asked);
-        return {kind: "task", key: "task", title: asked.text, glyph: "checklist", asked: asked, ordered: !Tasks.full,
+        return {kind: "task", key: "task", title: asked.text, glyph: "tasks", asked: asked, ordered: !Tasks.full,
             subtitle: Tasks.full ? qsTr("The list is full: finish one first.") : (more !== "" ? more + " " : "") + qsTr("(%1 adds it)", "a key: Return").arg(keyNames.enter)};
     }
 

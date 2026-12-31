@@ -54,7 +54,8 @@ public:
     void deleteAll();
     // The clear the person asked for: it is carried out in a run that may not write the store too (readOnly), or the items would be there
     // again at the next start while the clear is recorded as done (never fewer deletions than asked, ADR-0034 §6).
-    void deleteAsked();
+    // True when no file of the store is left: only then is the clear recorded as done.
+    bool deleteAsked();
     // Deletes what load() set aside for this store at or before `notAfterMs` (ms since the epoch; by default all of it): the
     // person's clear of the pinned items covers the items that could not be read too.
     void deleteSetAside(qint64 notAfterMs = std::numeric_limits<qint64>::max());

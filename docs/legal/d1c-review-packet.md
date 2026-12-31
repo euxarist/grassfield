@@ -47,8 +47,8 @@ charges, Q-152 to Q-160). What follows is kept for the day a reviewer is consult
   `BlinkMacSystemFont` to Liberation Sans; Grassfield's session no longer names them (ADR-0003 amendment of 2026-12-02).
 - **Grassfield Sans and Grassfield Glyphs** (owner decisions Q-176, Q-177; ADR-0121, ADR-0122, 2026-12-30): a typeface and a set of symbols drawn for
   Grassfield by programs that an AI assistant wrote, from the owner's directions (`branding/type/`, `branding/glyphs/`). No outline comes from another font or set.
-  To look at: who holds the rights on them, the name "Grassfield Sans" beside other fonts' names, the licences (OFL 1.1 and CC-BY-SA-4.0, to be confirmed by
-  the owner before the public release), and a likeness that a type designer would see. No designer outside the project has reviewed them.
+  To look at: who holds the rights on them, the name "Grassfield Sans" beside other fonts' names, the licences (OFL 1.1 and CC-BY-SA-4.0, confirmed by
+  the owner on 2026-12-31), and a likeness that a type designer would see. No designer outside the project has reviewed them.
 - **Screenshot's "pixelate" glyph** (`apps/screenshot/qml/icons/pixelate.svg`) is a checkerboard of five squares that
   can recall the ⌘ symbol at small sizes (flagged in lot 4; not traced from anything).
 - **The Mist shelf form of the Dock**, closer to a shelf Dock: its D1b result comes here.

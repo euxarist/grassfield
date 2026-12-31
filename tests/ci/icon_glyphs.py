@@ -14,10 +14,13 @@ reads its result with the standard library alone:
   tells whether it comes from them);
 - a bold symbol has its regular twin under the same name;
 - the window's symbols are the capsule's, lines of 1.75 with round ends (R-4.1), the same file at the three sizes;
-- a symbol of TURNED is another one turned about the centre of the grid: the chevron is drawn once.
+- a symbol of TURNED is another one turned about the centre of the grid: the chevron is drawn once;
+- a name written in the QML or JavaScript of the shell and the apps, as the `name` of an Icon or as a `glyph`, has its file, in the bold
+  set for a bold Icon (`heavy: true`). A name that is computed is not seen here.
 """
 import hashlib
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -36,6 +39,11 @@ KEPT = re.compile(r'<svg xmlns="http://www\.w3\.org/2000/svg" viewBox="0 0 24 24
                   r'stroke-linecap="round" stroke-linejoin="round">(?:<path d="[^"]+"/>)+</svg>\n?')
 NUMBER = r"-?(?:\d+\.?\d*|\.\d+)"
 STEP = re.compile(rf"([MLCQZ])((?: ?{NUMBER})*)")
+# A name written out: the whole value, or one branch of a choice; not what a value is compared with.
+WRITTEN = re.compile(r'(?:^|[?:]\s*)"([a-z][a-z0-9-]*)"\s*(?=$|[:,;})])')
+GLYPH = re.compile(r"(?:^|(?<=[{,(\s]))glyph\s*:\s*([^\n;,}]+)", re.M)
+# The parts that draw the window's own symbols, from tokens (R-4.1.3).
+CAPSULE = "ui/Grassfield/Ui/WindowControls.qml"
 TAKES = {"M": 2, "L": 2, "C": 6, "Q": 4, "Z": 0}
 
 
@@ -110,6 +118,36 @@ def turned_problems(name, text, original_name, original, quarters):
     return [] if near(a, b) and near(b, a) else [f"{name}: not {original_name} turned (one drawing per symbol, R-4.9.2)"]
 
 
+def asked(text):
+    """The symbols that a QML or JavaScript file names: [(line, name, bold)]"""
+    out = [(text.count("\n", 0, m.start(1)) + 1, name, False) for m in GLYPH.finditer(text) for name in WRITTEN.findall(m[1].strip())]
+    for m in re.finditer(r"\bIcon\s*\{", text):
+        depth, end = 1, m.end()
+        while depth and end < len(text):
+            depth += {"{": 1, "}": -1}.get(text[end], 0)
+            end += 1
+        body = text[m.end():end - 1]
+        name = re.search(r"(?:^|;)\s*name:\s*([^\n;]+)", body, re.M)
+        if name:
+            line = text.count("\n", 0, m.end() + name.start(1)) + 1
+            out += [(line, n, bool(re.search(r"\bheavy:\s*true\b", body))) for n in WRITTEN.findall(name[1].strip())]
+    return out
+
+
+def missing(rows):
+    """Every name that the code writes and no file has."""
+    bold = {file for _, weight, file in rows if weight == "bold"}
+    regular = {file for _, weight, file in rows if weight != "bold"} | MARK
+    files = subprocess.run(["git", "-C", str(REPO), "ls-files", "shell", "apps", "ui"], capture_output=True, text=True, check=True).stdout
+    out = []
+    for path in files.splitlines():
+        if path.endswith((".qml", ".js")) and path != CAPSULE and (REPO / path).is_file():
+            for line, name, heavy in asked((REPO / path).read_text(encoding="utf-8")):
+                if name not in (bold if heavy else regular):
+                    out.append(f"{path}:{line}: no {'bold ' if heavy else ''}symbol is called {name} (branding/glyphs/names.txt)")
+    return out
+
+
 def selftest():
     path = "M4 11L20 11L20 13C15 13.5 9 13.5 4 13Z"
     ok = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#000" d="{path}"/></svg>\n'
@@ -137,6 +175,10 @@ def selftest():
     if listed("# c\n[a regular]\nx\ny = z.solid\nw of v\n[b bold]\nx\n") != [("a", "regular", "x"), ("a", "regular", "y"),
                                                                              ("a", "regular", "w"), ("b", "bold", "x")]:
         failed.append("names.txt")
+    code = ('Icon {\n    size: 3\n    heavy: true\n    name: a === "b" ? "c" : "d"\n}\n{kind: "k", glyph: "e", x: 1}\n'
+            'glyph: f(x)\nIcon { name: root.glyph }\nText { name: "no" }\nIcon { size: 2; name: "g" }\n')
+    if sorted(asked(code)) != [(4, "c", True), (4, "d", True), (6, "e", False), (10, "g", False)]:
+        failed.append("the names in the code")
     for n in failed:
         print("FAIL: icon_glyphs selftest:", n)
     if not failed:
@@ -184,6 +226,7 @@ def main():
         a, b = (f"{SHARED}/{n}.svg" for n in (name, original))
         if a in read and b in read:
             found += turned_problems(a, read[a], b, read[b], quarters)
+    found += missing(rows)
     for line in found:
         print("FAIL:", line)
     if not found:

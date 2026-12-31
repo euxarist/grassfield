@@ -10,5 +10,6 @@ ElidedText {
     color: Appearance.colors.text
     font.family: Appearance.fontFamily
     font.pixelSize: size
+    font.variableAxes: Appearance.axes(size)
     font.weight: Tokens.typographyMenuWeight
 }

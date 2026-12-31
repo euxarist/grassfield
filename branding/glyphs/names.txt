@@ -204,6 +204,7 @@ gauge-alert
 gauge
 globe
 handset = phone
+lock
 microphone
 moon
 more-circle

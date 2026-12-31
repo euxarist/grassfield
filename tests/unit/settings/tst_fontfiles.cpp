@@ -32,7 +32,7 @@ QByteArray read(const QString &path)
 // A font fontconfig reads: the repository's own (the binary is in .dev/build).
 QByteArray realFont()
 {
-    return read(QFileInfo(QFileInfo(QStringLiteral("/proc/self/exe")).canonicalFilePath()).path() + QStringLiteral("/../../ui/Grassfield/Ui/fonts/Fraunces-VF.ttf"));
+    return read(QFileInfo(QFileInfo(QStringLiteral("/proc/self/exe")).canonicalFilePath()).path() + QStringLiteral("/../../ui/Grassfield/Ui/fonts/GrassfieldSans-Regular.ttf"));
 }
 
 bool hasScanner()

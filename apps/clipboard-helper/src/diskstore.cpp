@@ -139,25 +139,24 @@ bool hasItemFile(int dirfd)
 
 // Removes the store at <path>: its own files (ownFileName), the items before the index, then the directory; a link goes alone,
 // never what it points to. With the index last, a removal that is interrupted never leaves "items without an index", which
-// load() takes for a store to set aside.
-void removeStoreAt(const QByteArray &path)
+// load() takes for a store to set aside. True when none of its files is left.
+bool removeStoreAt(const QByteArray &path)
 {
     struct stat st {};
     if (::lstat(path.constData(), &st) != 0)
-        return;
+        return errno == ENOENT || errno == ENOTDIR;
     if (S_ISLNK(st.st_mode)) {
-        ::unlink(path.constData()); // the link, never what it points to
-        return;
+        return ::unlink(path.constData()) == 0; // the link, never what it points to
     }
     if (!S_ISDIR(st.st_mode))
-        return;
+        return true;
     const int dirfd = ::open(path.constData(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (dirfd < 0)
-        return;
+        return false;
     DIR *d = ::fdopendir(dirfd);
     if (!d) {
         ::close(dirfd);
-        return;
+        return false;
     }
     QList<QByteArray> names;
     while (const dirent *e = ::readdir(d)) {
@@ -166,13 +165,15 @@ void removeStoreAt(const QByteArray &path)
             names << QByteArray(e->d_name);
     }
     std::stable_partition(names.begin(), names.end(), [](const QByteArray &name) { return !name.startsWith("index.json"); });
+    bool gone = true;
     for (const QByteArray &name : std::as_const(names)) {
         struct stat fst {};
         if (::fstatat(dirfd, name.constData(), &fst, AT_SYMLINK_NOFOLLOW) == 0 && (S_ISREG(fst.st_mode) || S_ISLNK(fst.st_mode)))
-            ::unlinkat(dirfd, name.constData(), 0);
+            gone = ::unlinkat(dirfd, name.constData(), 0) == 0 && gone;
     }
     ::closedir(d);
     ::rmdir(path.constData());
+    return gone;
 }
 } // namespace
 
@@ -613,9 +614,9 @@ void DiskStore::deleteAll()
     removeStoreAt(QFile::encodeName(m_dir));
 }
 
-void DiskStore::deleteAsked()
+bool DiskStore::deleteAsked()
 {
-    removeStoreAt(QFile::encodeName(m_dir));
+    return removeStoreAt(QFile::encodeName(m_dir));
 }
 
 void DiskStore::deleteSetAside(qint64 notAfterMs)

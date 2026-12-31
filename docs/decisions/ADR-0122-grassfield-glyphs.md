@@ -29,7 +29,7 @@ Ways looked at:
 3. **The names do not change.** `branding/glyphs/names.txt` says which symbol each file shows, so no screen, plugin or setting is renamed. Symbols that the interface did not have were added for
    the Viewer and Capture (20).
 4. **The files are written by `branding/glyphs/build.py`** from one line of text a symbol, and nobody edits them. `tests/ci/icon_glyphs.py` holds that they are the ones the build wrote, that the
-   three sizes exist, that they are filled outlines in one colour, and that every name that the code asks for exists.
+   three sizes exist, that they are filled outlines in one colour, and that every name written out in the code (an Icon's `name`, a `glyph`) exists, in the bold set for a bold Icon.
 5. **What does not change**: the mark (Q-141), the app icons, the cursors, and the capsule's own symbols (close, reduce, enlarge: R-4.1.3), which are tokens and keep the chrome weight.
 6. **Licence**: CC-BY-SA-4.0, that of the rest of Grassfield's art. Confirmed by the owner on 2026-12-31 with the typeface's.
 

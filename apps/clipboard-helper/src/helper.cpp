@@ -366,6 +366,7 @@ DiskStore::Clears Helper::applyClears(const QString &stateDir, qint64 clearedAtM
     const DiskStore::Clears record = DiskStore::readClears(stateDir);
     DiskStore::Clears next = record;
     next.known = true;
+    // A clear that could not be carried out is not recorded: the next start does it.
     const auto carryOut = [&](const char *name, qint64 asked, qint64 applied, bool pinned, qint64 *slot) {
         // The pinned store is never erased for a rule it breaks (ST-A01); what a load set aside goes with a clear of the pins.
         DiskStore store(stateDir + QLatin1Char('/') + QLatin1String(name), pinned ? DiskStore::Broken::SetAside : DiskStore::Broken::Delete);
@@ -373,8 +374,9 @@ DiskStore::Clears Helper::applyClears(const QString &stateDir, qint64 clearedAtM
         case ClipLogic::ClearAction::Keep:
             break;
         case ClipLogic::ClearAction::DeleteAll:
-            store.deleteAll();
             store.deleteSetAside();
+            if (!store.deleteAsked())
+                return;
             std::fprintf(stderr, "grassfield-clipboard: a clear asked while no helper ran was carried out (the %s store)\n", name);
             break;
         case ClipLogic::ClearAction::DropOlder: {
@@ -383,13 +385,21 @@ DiskStore::Clears Helper::applyClears(const QString &stateDir, qint64 clearedAtM
             // What was set aside before the clear was asked held only items from before it. What this load could not read is of
             // an unknown date: it goes too (never fewer deletions, ADR-0034 §6).
             store.deleteSetAside(loaded.aside.isEmpty() ? asked : std::numeric_limits<qint64>::max());
-            if (loaded.status != DiskStore::Status::Loaded || store.readOnly())
+            if (store.readOnly()) {
+                // Its items could not be read, so nothing says which are older. With no record, the next start looks at their dates again.
+                next.known = false;
+                return;
+            }
+            if (loaded.status != DiskStore::Status::Loaded)
                 break;
             const QList<ClipLogic::Item> kept = ClipLogic::keptAfterClear(loaded.items, asked, pinned);
             if (kept.size() == loaded.items.size())
                 break;
             if (kept.isEmpty()) {
-                store.deleteAll();
+                if (!store.deleteAsked()) {
+                    next.known = false;
+                    return;
+                }
             } else {
                 for (const ClipLogic::Item &it : loaded.items) {
                     if (!std::any_of(kept.cbegin(), kept.cend(), [&](const ClipLogic::Item &k) { return k.id == it.id; }))
@@ -406,7 +416,7 @@ DiskStore::Clears Helper::applyClears(const QString &stateDir, qint64 clearedAtM
     };
     carryOut("history", clearedAtMs, record.history, false, &next.history);
     carryOut("pinned", pinnedClearedAtMs, record.pinned, true, &next.pinned);
-    if (!record.known || next.history != record.history || next.pinned != record.pinned)
+    if (next.known && (!record.known || next.history != record.history || next.pinned != record.pinned))
         DiskStore::writeClears(stateDir, next);
     return next;
 }
@@ -959,8 +969,9 @@ void Helper::command(const QByteArray &line)
     } else if (verb == "CH" || verb == "CP") {
         // `CH <ms>` / `CP <ms>`: Settings asked the clear at that time; it is recorded, so the next start does not carry it out
         // again. Without a time (Search's Clear History) only the clear.
+        bool done = false;
         if (verb == "CH") {
-            clearHistory();
+            done = clearHistory();
             // What the person has cleared never comes back: neither the copy kept, nor the one served for an application that is gone.
             dropKept();
             if (m_served) {
@@ -971,12 +982,12 @@ void Helper::command(const QByteArray &line)
             }
         }
         else
-            clearPinnedItems();
+            done = clearPinnedItems();
         bool ok = false;
         const qint64 at = arg.toLongLong(&ok);
-        if (ok && at > 0) {
+        // Recorded once nothing of it is left. With no record (applyClears), the next start goes by the items' dates.
+        if (ok && at > 0 && done && m_clears.known) {
             (verb == "CH" ? m_clears.history : m_clears.pinned) = at;
-            m_clears.known = true;
             DiskStore::writeClears(m_options.stateDir, m_clears);
         }
     } else if (verb == "X") {
@@ -1089,22 +1100,24 @@ void Helper::remove(const QByteArray &id)
     emitRemoved({id});
 }
 
-void Helper::clearHistory()
+bool Helper::clearHistory()
 {
     cancelNewImages();
     const QList<QByteArray> ids = m_store.clearHistory();
     m_historyIndexDirty = false;
-    m_historyDisk.deleteAsked();
+    const bool gone = m_historyDisk.deleteAsked();
     emitRemoved(ids);
+    return gone;
 }
 
-void Helper::clearPinnedItems()
+bool Helper::clearPinnedItems()
 {
     cancelNewImages();
     const QList<QByteArray> ids = m_store.clearPinned();
-    m_pinnedDisk.deleteAsked();
+    const bool gone = m_pinnedDisk.deleteAsked();
     m_pinnedDisk.deleteSetAside();
     emitRemoved(ids);
+    return gone;
 }
 
 void Helper::setHistoryStore(bool on)

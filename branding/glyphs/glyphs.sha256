@@ -685,6 +685,7 @@ bdf7b950df0eb86c29c2d361de3cba45430b57493435b1e9ae15d6ee02dd1b71  ui/Grassfield/
 fc3ded2c388db4068549e8c224afa913e4b658877f3bbde9d26667b6015857ed  ui/Grassfield/Ui/icons-bar/16/gauge.svg
 1d5de250b4b091868ea22fc52279471d5733eb79b419f3b6cd09ac0af8364793  ui/Grassfield/Ui/icons-bar/16/globe.svg
 f52949e9fa6d9202faafb742a0d4e2bcd15bee83196b65f85a2d5b8158b125a4  ui/Grassfield/Ui/icons-bar/16/handset.svg
+b5ea74de68247b285680d45bad2e7f40daaca3f239a249cc4e2d49ad80c896cf  ui/Grassfield/Ui/icons-bar/16/lock.svg
 f82213f9dc9bd3fcd0b2fea57290de5979ec2c37310aa4038691eca0104ae555  ui/Grassfield/Ui/icons-bar/16/microphone.svg
 e7867c7fca146974c108a14f8f94a08e92b7daf9fa6c1d4354e5bce3279ba4e5  ui/Grassfield/Ui/icons-bar/16/moon.svg
 cf2deb5daf3bc41c95dc0bda5037e0a9e259bece9a8ad3cace78799563f63dc7  ui/Grassfield/Ui/icons-bar/16/more-circle.svg
@@ -728,6 +729,7 @@ b821c6c445efe50c8c96ebbda36168df05eb4168d019cf0625f0d1874b2603bd  ui/Grassfield/
 fc3ded2c388db4068549e8c224afa913e4b658877f3bbde9d26667b6015857ed  ui/Grassfield/Ui/icons-bar/20/gauge.svg
 1d5de250b4b091868ea22fc52279471d5733eb79b419f3b6cd09ac0af8364793  ui/Grassfield/Ui/icons-bar/20/globe.svg
 f52949e9fa6d9202faafb742a0d4e2bcd15bee83196b65f85a2d5b8158b125a4  ui/Grassfield/Ui/icons-bar/20/handset.svg
+3899bcbaf8076102935f6144b98a0032b8dc4d502ace0be2d920d4caf1453db8  ui/Grassfield/Ui/icons-bar/20/lock.svg
 7ea1ae28cd896134e95334f05b444c0e7a5bd2db6bed5c3632c77dcfdcce8509  ui/Grassfield/Ui/icons-bar/20/microphone.svg
 e7867c7fca146974c108a14f8f94a08e92b7daf9fa6c1d4354e5bce3279ba4e5  ui/Grassfield/Ui/icons-bar/20/moon.svg
 cf2deb5daf3bc41c95dc0bda5037e0a9e259bece9a8ad3cace78799563f63dc7  ui/Grassfield/Ui/icons-bar/20/more-circle.svg
@@ -771,6 +773,7 @@ b8692081f297aa02dd04cf178d18ecef662d97c8d8d902370df2b5d85b9c87b7  ui/Grassfield/
 fc3ded2c388db4068549e8c224afa913e4b658877f3bbde9d26667b6015857ed  ui/Grassfield/Ui/icons-bar/gauge.svg
 1d5de250b4b091868ea22fc52279471d5733eb79b419f3b6cd09ac0af8364793  ui/Grassfield/Ui/icons-bar/globe.svg
 f52949e9fa6d9202faafb742a0d4e2bcd15bee83196b65f85a2d5b8158b125a4  ui/Grassfield/Ui/icons-bar/handset.svg
+938eda6db2ca96c6cdc777850c12dc66cb5c07e74da487cc659e76e439f41c06  ui/Grassfield/Ui/icons-bar/lock.svg
 0bdd01171cff4cc81eaff1b4f43195cbb97d9b37f970c7704b01434df454aadc  ui/Grassfield/Ui/icons-bar/microphone.svg
 e7867c7fca146974c108a14f8f94a08e92b7daf9fa6c1d4354e5bce3279ba4e5  ui/Grassfield/Ui/icons-bar/moon.svg
 cf2deb5daf3bc41c95dc0bda5037e0a9e259bece9a8ad3cace78799563f63dc7  ui/Grassfield/Ui/icons-bar/more-circle.svg

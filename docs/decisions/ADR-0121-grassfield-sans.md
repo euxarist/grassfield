@@ -51,5 +51,5 @@ Ways looked at:
 - The letters are strokes that cover one another, as in most variable fonts. The files say so (the overlap flags): without them Qt counted the covered edges twice, and "y" looked bold.
 - A program that sizes its text in points (GTK) gets the optical size of the points, a third smaller than the pixels: its small text is drawn a little looser than in Grassfield's apps. Accepted.
 - The lock screen, the login screen and the password prompt draw it too: through the shared parts of `Grassfield.Ui`. In `shell/security/`,
-  only comments of the lock's view change (R12, to be reviewed).
+  comments of the lock's view change, and `SecretSheet.qml` loses an italic (R12: read on 2026-12-31 by a reader other than the author).
 - **Not done**: no type designer outside the project and no native reader of Hebrew, Arabic, Greek or Cyrillic has reviewed it. `branding/type/README.md` lists what the automatic checks cover.
