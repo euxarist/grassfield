@@ -59,6 +59,8 @@ void runTool(QObject *owner, const QString &program, const QStringList &argument
         end(status == QProcess::NormalExit && output->size() <= kMaxAnswer ? code : -1);
     });
     QTimer::singleShot(ms, process, [end] { end(-1); });
+    // The program is stopped with its owner, and says so while the owner is being taken apart: that is for nobody.
+    QObject::connect(owner, &QObject::destroyed, process, [over] { *over = true; });
     // (never from inside the call)
     QMetaObject::invokeMethod(process, [process, program, arguments, mode = input ? QIODevice::ReadWrite : QIODevice::ReadOnly] { process->start(program, arguments, mode); }, Qt::QueuedConnection);
 }
