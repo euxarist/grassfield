@@ -7,6 +7,7 @@
 #include "placesymbols.h"
 #include "recents.h"
 #include "runmode.h"
+#include "serversession.h"
 #include "taglogic.h"
 #include "volumeactions.h"
 #include "workers.h"
@@ -226,6 +227,7 @@ PlacesModel::PlacesModel(QObject *parent, const DiskProbe::Options &disk)
 
     // trashChanged marks KIO's cached listing of trash:/ out of date, or updates the listings of it that are shown: KIO keeps
     // one cache of listings per process (KCoreDirListerCache), which any lister reaches.
+    ServerSession::leaveNetworkFoldersToUs();
     m_trashLister = new KCoreDirLister(this);
     m_trashLister->setAutoErrorHandlingEnabled(false);
     connect(this, &PlacesModel::trashChanged, m_trashLister, [this] {

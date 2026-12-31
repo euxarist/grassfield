@@ -603,6 +603,17 @@ installed (not built here).
   whether folders can be customized, the type and the Terminal entry of Open With) is read on the GUI thread only when
   every item is in a folder known to be on a local disk; otherwise on a worker waited for 250 ms, and an item whose folder
   is known not to be a local disk has its type from its name, unread. Without an answer the menu offers no quick action.
+  The tags and the comment of the selection, whether an item may be read or written, and the type its content tells follow the same
+  rule. A share too slow to say in time whether it may be written is believed to allow what the item's own permissions do.
+- A folder that is not known to be on a local disk is asked whether it answers before it is opened, opened again or expanded: KIO
+  resolves its path and puts a watch on it on the GUI thread. One that answers within 250 ms opens as any other; otherwise the view
+  shows no row of the folder before, and after 5 s "This folder is not answering." with Try Again. The update every 10 s asks the
+  same way, so a share that is away keeps its rows and one waiting thread, and is updated once it is back.
+- Files tells KDirWatch to listen on network mounts as it does on a disk (`KDIRWATCH_NFSMETHOD`, for its own process only): by
+  itself KDirWatch looks at each watched folder of such a mount every five seconds, on the GUI thread, and a share that stopped
+  answering held every window with nobody touching it. A value the person set is kept.
+- A folder that holds the mount point of a share that does not answer (the home folder, for one in `~/Server`) stays on
+  "Loading…": KIO's worker looks at each item in turn. The window can go elsewhere meanwhile.
 - Thumbnails (ST-F04): a batch that gives no sign of life for 30 s (no thumbnail made or refused) is given up and the next
   one starts; its items stay without a thumbnail.
 - A drop from another app (ST-F12): the files it names are asked of the documents portal without waiting on the GUI thread;

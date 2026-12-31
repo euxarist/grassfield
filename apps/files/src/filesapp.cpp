@@ -348,7 +348,7 @@ void withNames(FilesApp *app, const QUrl &directory, const std::function<void(co
 // thread, as the launch rules do (LaunchGuard::inspect opens each item). False after saying FilesApp::notAnswering when an
 // item's folder is not a local disk and did not answer within Workers::kQuickMs (stability audit ST-F02). It decides nothing
 // else: what follows reads the items as it always did.
-bool answering(FilesApp *app, const QList<QUrl> &urls)
+bool answers(const QList<QUrl> &urls)
 {
     const auto seen = readOf<bool>(urls, [urls] {
         for (const QUrl &url : urls) {
@@ -358,9 +358,15 @@ bool answering(FilesApp *app, const QList<QUrl> &urls)
         }
         return true;
     });
+    return seen.has_value();
+}
+
+bool answering(FilesApp *app, const QList<QUrl> &urls)
+{
+    const bool seen = answers(urls);
     if (!seen)
         emit app->operationFailed(FilesApp::notAnswering());
-    return seen.has_value();
+    return seen;
 }
 
 // Scripted scenarios set GRASSFIELD_FILES_NO_LAUNCH=1: opening reports an error instead of starting
@@ -3527,7 +3533,7 @@ void FilesApp::emptyTrash()
 
 bool FilesApp::isPicture(const QUrl &url) const
 {
-    return url.isLocalFile() && QMimeDatabase().mimeTypeForUrl(url).name().startsWith(QLatin1String("image/"));
+    return url.isLocalFile() && mimeTypeOf(url).startsWith(QLatin1String("image/"));
 }
 
 void FilesApp::useAsWallpaper(const QUrl &url) const
@@ -5354,7 +5360,9 @@ void FilesApp::startMoveHere(const QList<QUrl> &sources, const QUrl &dest, const
 
 QString FilesApp::mimeTypeOf(const QUrl &url) const
 {
-    return QMimeDatabase().mimeTypeForUrl(url).name();
+    // A name that does not tell the type has the file's first bytes read: from its name alone when its folder does not answer (ST-F02).
+    const auto type = readOf<QString>({url}, [url] { return QMimeDatabase().mimeTypeForUrl(url).name(); });
+    return type ? *type : QMimeDatabase().mimeTypeForFile(url.fileName(), QMimeDatabase::MatchExtension).name();
 }
 
 QString FilesApp::defaultApplication(const QString &mimeType) const
@@ -6118,14 +6126,57 @@ QString FilesApp::schemeReason(const QUrl &url) const
     return QString();
 }
 
+std::optional<QList<TagStore::Info>> FilesApp::tagInfos(const QList<QUrl> &urls) const
+{
+    QList<TagStore::Info> infos;
+    const std::optional<QString> key = offDisk(urls);
+    QStringList asked;
+    for (const QUrl &url : urls) {
+        const QString path = url.isLocalFile() ? url.toLocalFile() : QString();
+        if (path.isEmpty())
+            infos.append(TagStore::Info());
+        else if (!key)
+            infos.append(m_tagCache.info(path));
+        else if (const TagStore::Info *kept = m_tagCache.kept(path))
+            infos.append(*kept);
+        else {
+            infos.append(TagStore::Info());
+            asked.append(path);
+        }
+    }
+    if (asked.isEmpty())
+        return infos;
+    // One read for all of them: a worker each would wait once per item of a long selection.
+    const auto found = Workers::readNow<QHash<QString, TagStore::Info>>(*key, [asked] {
+        QHash<QString, TagStore::Info> out;
+        for (const QString &path : asked)
+            out.insert(path, TagStore::probe(path));
+        return out;
+    });
+    if (!found)
+        return std::nullopt;
+    for (auto it = found->cbegin(); it != found->cend(); ++it)
+        m_tagCache.keep(it.key(), it.value());
+    for (qsizetype i = 0; i < urls.size(); ++i) {
+        const auto it = found->constFind(urls.at(i).toLocalFile());
+        if (it != found->cend())
+            infos[i] = *it;
+    }
+    return infos;
+}
+
 QString FilesApp::tagsUnavailable(const QList<QUrl> &urls) const
 {
     // Answered from the short-lived cache (the selection is asked on every selection change); a write decides afresh.
-    for (const QUrl &url : urls) {
+    const auto infos = tagInfos(urls);
+    for (qsizetype i = 0; i < urls.size(); ++i) {
+        const QUrl &url = urls.at(i);
         const QString scheme = schemeReason(url);
         if (!scheme.isEmpty())
             return scheme;
-        const QString why = tagsReason(url, m_tagCache.info(url.toLocalFile()).support);
+        if (!infos)
+            return notAnswering();
+        const QString why = tagsReason(url, infos->at(i).support);
         if (!why.isEmpty())
             return why;
     }
@@ -6135,9 +6186,10 @@ QString FilesApp::tagsUnavailable(const QList<QUrl> &urls) const
 QVariantList FilesApp::colorTagStates(const QList<QUrl> &urls) const
 {
     QList<QStringList> lists;
-    for (const QUrl &url : urls) {
-        if (url.isLocalFile())
-            lists.append(m_tagCache.info(url.toLocalFile()).tags);
+    const auto infos = tagInfos(urls);
+    for (qsizetype i = 0; i < urls.size(); ++i) {
+        if (urls.at(i).isLocalFile())
+            lists.append(infos ? infos->at(i).tags : QStringList());
     }
     QVariantList out;
     const QList<int> states = TagLogic::colorStates(lists);
@@ -6151,7 +6203,8 @@ QStringList FilesApp::tagNamesOf(const QUrl &url) const
     QStringList names;
     if (!url.isLocalFile())
         return names;
-    const QStringList tags = TagLogic::displayOrder(TagStore::read(url.toLocalFile()));
+    const auto stored = readOf<QStringList>({url}, [path = url.toLocalFile()] { return TagStore::read(path); });
+    const QStringList tags = TagLogic::displayOrder(stored.value_or(QStringList()));
     for (const QString &tag : tags)
         names.append(TagLogic::displayName(tag));
     return names;
@@ -6160,7 +6213,7 @@ QStringList FilesApp::tagNamesOf(const QUrl &url) const
 void FilesApp::toggleColorTag(const QList<QUrl> &urls, int index)
 {
     const QString key = TagLogic::colorKey(index);
-    if (key.isEmpty() || urls.isEmpty())
+    if (key.isEmpty() || urls.isEmpty() || !answering(this, urls))
         return;
     // The same rule as the menu's checkmark (colour names match without regard to case: another application's "red" is
     // Red), read afresh. A read that fails stops everything: nothing is written from a guess.
@@ -6271,7 +6324,9 @@ void FilesApp::attributesWritten(const BatchOps::Steps &steps)
 
 QString FilesApp::commentOf(const QUrl &url) const
 {
-    return url.isLocalFile() ? TagStore::readComment(url.toLocalFile()) : QString();
+    if (!url.isLocalFile())
+        return QString();
+    return readOf<QString>({url}, [path = url.toLocalFile()] { return TagStore::readComment(path); }).value_or(QString());
 }
 
 QVariantList FilesApp::factsOf(const QUrl &url, const QString &stamp)
@@ -6285,7 +6340,10 @@ QString FilesApp::commentUnavailable(const QUrl &url) const
         return tr("Items in the Trash can’t have a comment.");
     if (!url.isLocalFile())
         return tr("Comments are available for files on this computer only.");
-    switch (m_tagCache.info(url.toLocalFile()).support) {
+    const auto infos = tagInfos({url});
+    if (!infos)
+        return notAnswering();
+    switch (infos->constFirst().support) {
     case TagStore::Support::Supported:
         break;
     case TagStore::Support::Missing:
@@ -6795,7 +6853,7 @@ QVariantList FilesApp::startWindows() const
 
 bool FilesApp::opensWithoutWindow() const
 {
-    if (!m_openInitial || m_initialUrls.isEmpty())
+    if (!m_openInitial || m_initialUrls.isEmpty() || !answers(m_initialUrls))
         return false;
     return std::all_of(m_initialUrls.cbegin(), m_initialUrls.cend(), [this](const QUrl &url) {
         const LaunchGuard::Facts facts = LaunchGuard::inspect(url);

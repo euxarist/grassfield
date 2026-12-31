@@ -5,6 +5,7 @@
 #include "archivefolder.h"
 #include "connectdevices.h"
 #include "filelogic.h"
+#include "filesapp.h"
 #include "filesearch.h"
 #include "glancewire.h"
 #include "folderstylestore.h"
@@ -242,6 +243,7 @@ FolderModel::FolderModel(QObject *parent)
     : QSortFilterProxyModel(parent)
 {
     m_folder = new ListingModel(this);
+    ServerSession::leaveNetworkFoldersToUs();
     m_lister = new ServerSession::Lister(this); // one question per server, not one per folder
     m_results = new ListingModel(this);
     m_appsTimer.setSingleShot(true);
@@ -268,14 +270,7 @@ FolderModel::FolderModel(QObject *parent)
     m_gatherWaitMs = kGatherMs;
     connect(&m_gatherTimer, &QTimer::timeout, this, &FolderModel::fill);
     listInto(m_lister, nullptr);
-    connect(m_lister, qOverload<>(&KCoreDirLister::clear), this, [this] {
-        for (const ListingModel::Branch *branch : m_folder->branches()) {
-            branch->lister->disconnect(this);
-            branch->lister->deleteLater();
-        }
-        m_gathered.clear();
-        m_folder->clear();
-    });
+    connect(m_lister, qOverload<>(&KCoreDirLister::clear), this, &FolderModel::clearListing);
     m_dayTimer.setSingleShot(true);
     connect(&m_dayTimer, &QTimer::timeout, this, [this] { lookAtDay(); });
     m_dayTimer.setTimerType(Qt::VeryCoarseTimer);
@@ -496,6 +491,8 @@ void FolderModel::setUrl(const QUrl &url)
     if (clean == m_url && (search || applications || m_lister->url().isValid()))
         return;
     m_url = clean;
+    ++m_openAsked; // a folder still asked whether it answers is no longer the shown one
+    m_unopened = false;
     if (m_archiveCheck)
         m_archiveCheck->store(true);
     m_archiveCheck.reset();
@@ -555,7 +552,7 @@ void FolderModel::setUrl(const QUrl &url)
         // A local folder may come from KIO's cache of recent listings (3 minutes): KDirWatch keeps a cached folder up to date.
         // Nothing watches the others (the Trash, a server): a copy kept there can be minutes old (audit 2026-11-30, 3.2: an
         // emptied Trash still listed its items when opened again), so they are always listed afresh.
-        m_lister->openUrl(m_url, m_url.isLocalFile() ? KDirLister::NoFlags : KDirLister::Reload);
+        openShown(!m_url.isLocalFile());
     }
     m_trashStatAgain = false;
     // The shown folder's file system is probed off the GUI thread (audit F2): nothing here resolves its path or watches it;
@@ -777,8 +774,8 @@ bool FolderModel::writable() const
     // Nothing can be created in a trash or a tag search (its items keep their own folders).
     if (isTrash() || isSearch() || isApplications())
         return false;
-    const KFileItem root = m_lister->rootItem();
-    return !root.isNull() && root.isWritable();
+    const KFileItem root = rootItem();
+    return !root.isNull() && allowed(root, true);
 }
 
 QString FolderModel::title() const
@@ -1104,6 +1101,23 @@ bool FolderModel::onDisk(const KFileItem &item) const
             waiting.insert(item.url());
     }
     return kind == FsKind::Kind::Disk;
+}
+
+// KFileItem asks the disk whether an item may be read or written, on the calling thread. Off a local disk a worker asks instead, for a
+// moment (stability audit ST-F02); a share too slow to say so in time is believed to allow what the item's own permissions do, and the
+// operation says otherwise if it must.
+bool FolderModel::allowed(const KFileItem &item, bool write) const
+{
+    const QString path = item.localPath();
+    const QString dir = item.isDir() ? path : parentFolder(path);
+    if (path.isEmpty() || FsKindCache::instance()->kindOf(dir) == FsKind::Kind::Disk)
+        return write ? item.isWritable() : item.isReadable();
+    if (item.permissions() != KFileItem::Unknown && !(item.permissions() & (write ? 0222 : 0444)))
+        return false;
+    return Workers::readNow<bool>(dir, [path, write] {
+        const QFileInfo info(path);
+        return write ? info.isWritable() : info.isReadable();
+    }).value_or(true);
 }
 
 QString FolderModel::folderSizeText(const KFileItem &item) const
@@ -1821,7 +1835,8 @@ KFileItem FolderModel::rootItem() const
     // A tag search or a search stands for its folder (Get Info without a selection).
     if (isSearch() && !isRecents())
         return KFileItem(searchBase());
-    return m_lister->rootItem();
+    // While a folder is waited for the lister still holds the one before.
+    return m_unopened ? KFileItem() : m_lister->rootItem();
 }
 
 QUrl FolderModel::urlAt(int row) const
@@ -2000,7 +2015,7 @@ QVariantMap FolderModel::info(int row) const
     m[QStringLiteral("thumbnail")] = thumbnailFor(m_small, item.url());
     m[QStringLiteral("largeThumbnail")] = thumbnailFor(m_large, item.url());
     m[QStringLiteral("kind")] = kindOf(item);
-    m[QStringLiteral("mimeType")] = item.mimetype();
+    m[QStringLiteral("mimeType")] = item.localPath().isEmpty() || onDisk(item) ? item.mimetype() : mimeNameOf(item);
     m[QStringLiteral("isDir")] = item.isDir();
     m[QStringLiteral("size")] = size;
     m[QStringLiteral("sizeText")] = FileLogic::formatSize(size);
@@ -2018,8 +2033,8 @@ QVariantMap FolderModel::info(int row) const
     m[QStringLiteral("permissions")] = item.permissionsString();
     m[QStringLiteral("owner")] = item.user();
     m[QStringLiteral("group")] = item.group();
-    m[QStringLiteral("readable")] = item.isReadable();
-    m[QStringLiteral("writable")] = item.isWritable();
+    m[QStringLiteral("readable")] = allowed(item, false);
+    m[QStringLiteral("writable")] = allowed(item, true);
     m[QStringLiteral("linkDest")] = item.isLink() ? item.linkDest() : QString();
     // Tags in display order, by their shown names, and the colour dots.
     const QStringList tags = TagLogic::displayOrder(tagsOf(item));
@@ -2357,7 +2372,56 @@ void FolderModel::reload()
     m_listedOnce = false;
     if (m_git && !m_gitFolder.isEmpty())
         m_git->ask();
-    m_lister->openUrl(m_url, KDirLister::Reload);
+    openShown(true);
+}
+
+void FolderModel::clearListing()
+{
+    for (const ListingModel::Branch *branch : m_folder->branches()) {
+        branch->lister->disconnect(this);
+        branch->lister->deleteLater();
+    }
+    m_gathered.clear();
+    m_folder->clear();
+}
+
+// KIO resolves a local folder's path and puts a watch on it, on the calling thread: a share that stopped answering held the window there
+// (stability audit ST-F02). So a folder that is not known to be on a local disk is looked at first, on a worker: one that answers at once
+// opens as before, one that does not is said, with Try Again.
+void FolderModel::openShown(bool afresh)
+{
+    const KCoreDirLister::OpenUrlFlags flags = afresh ? KDirLister::Reload : KDirLister::NoFlags;
+    const int asked = ++m_openAsked;
+    m_unopened = false;
+    const QString dir = m_url.isLocalFile() ? m_url.toLocalFile() : QString();
+    if (dir.isEmpty() || FsKindCache::instance()->kindOf(dir) == FsKind::Kind::Disk) {
+        m_lister->openUrl(m_url, flags);
+        return;
+    }
+    m_unopened = true;
+    Workers::answer(this, dir, [dir] { FsKind::look(dir); }, [this, asked, flags](bool answered) {
+        if (asked != m_openAsked)
+            return;
+        if (answered) {
+            m_unopened = false;
+            m_lister->openUrl(m_url, flags);
+            return;
+        }
+        qWarning().noquote() << "files: listing" << m_url.toDisplayString() << "failed: the folder does not answer";
+        leaveListing(false);
+        setError(FilesApp::notAnswering(), QString(), true);
+    });
+    if (m_unopened && m_error.isEmpty())
+        leaveListing(true);
+}
+
+// No row of the folder shown before while this one is waited for, or when it does not answer.
+void FolderModel::leaveListing(bool loading)
+{
+    m_lister->stop();
+    clearListing();
+    m_loading = loading;
+    emit loadingChanged();
 }
 
 void FolderModel::trashChanged()
@@ -2454,9 +2518,23 @@ void FolderModel::refreshRemote()
     // message came and went. Try Again is the person's.
     if (!m_refreshRemote || m_loading || sourceModel() != m_folder || !m_listedOnce || !m_error.isEmpty())
         return;
-    m_lister->updateDirectory(m_url);
-    for (const ListingModel::Branch *branch : m_folder->branches())
-        branch->lister->updateDirectory(branch->lister->url());
+    const auto update = [this] {
+        m_lister->updateDirectory(m_url);
+        for (const ListingModel::Branch *branch : m_folder->branches())
+            branch->lister->updateDirectory(branch->lister->url());
+    };
+    if (m_localDir.isEmpty()) {
+        update();
+        return;
+    }
+    // A share that stopped answering is asked by one worker until it does, not listed again every time (each listing left a KIO
+    // worker behind it): its rows stay, and are updated once it is back.
+    const QString dir = m_localDir;
+    const int asked = m_openAsked;
+    Workers::answer(this, dir, [dir] { FsKind::look(dir); }, [this, asked, update](bool answered) {
+        if (answered && asked == m_openAsked && !m_loading && sourceModel() == m_folder && m_error.isEmpty())
+            update();
+    }, 0);
 }
 
 void FolderModel::loadApplications()
@@ -3062,6 +3140,20 @@ void FolderModel::openBranch(ListingModel::Branch *branch, bool probed)
         }
         if (!known)
             return;
+        // As openShown: a share known since it was last asked may have stopped answering meanwhile.
+        if (kinds->kindOf(dir) != FsKind::Kind::Disk) {
+            Workers::answer(this, dir, [dir] { FsKind::look(dir); }, [this, url, lister = QPointer(branch->lister)](bool answered) {
+                const auto branches = m_folder->branches();
+                const auto it = std::find_if(branches.cbegin(), branches.cend(), [&lister](const ListingModel::Branch *b) { return lister && b->lister == lister; });
+                if (it == branches.cend() || !lister->url().isEmpty())
+                    return;
+                if (answered)
+                    lister->openUrl(url);
+                else
+                    refuseBranch(*it, FilesApp::notAnswering());
+            });
+            return;
+        }
     }
     branch->lister->openUrl(url);
 }

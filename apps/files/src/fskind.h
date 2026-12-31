@@ -34,6 +34,11 @@ struct Probe {
 
 // Blocking: statfs and realpath of `dir`. Only ever called on a worker (FsKindCache).
 Probe probe(const QString &dir);
+// Blocking: what KIO is about to do with `dir` on the thread that lists it (resolve it, look at it). A folder this comes back from
+// answers. Only ever called on a worker (FolderModel::openShown).
+void look(const QString &dir);
+// Tests: what look() does (null: the real one).
+void setLookForTest(std::function<void(const QString &)> look);
 } // namespace FsKind
 
 class FsKindCache : public QObject

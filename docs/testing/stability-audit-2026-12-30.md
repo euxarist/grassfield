@@ -75,7 +75,7 @@ shown since is in "The bench, replayed".
 | ST-P10 | Fixed for the `popen` of the configuration: it runs only for a person whose own build could pass. Not changed in the extension: one `access()` per new window stays, on the program's own folder |
 | ST-B01 to ST-B10 | Fixed. ST-B06 and ST-B07 have no test of their own |
 | ST-F01 | Fixed: Log Out, Restart and Shut Down ask while Files works, and go on by themselves when it has finished; a short copy also holds the power off for a few seconds. A journal of unfinished copies at the next start would be a new feature (Q-163): not done |
-| ST-F02 | Fixed for the reads: each one a person's gesture needs of a folder that is not on a local disk runs on a worker, with a deadline and "This folder is not answering." The writes that follow (a rename in place, permissions, tags) stay on the interface thread, right after a read that answered: a share that dies between the two still holds the window. The tests use a stand-in for the dead share |
+| ST-F02 | Fixed for the reads: each one a person's gesture needs of a folder that is not on a local disk runs on a worker, with a deadline and "This folder is not answering." The writes that follow (a rename in place, permissions, tags) stay on the interface thread, right after a read that answered: a share that dies between the two still holds the window. The bench found four more reads (run 29), corrected too. A folder that holds the mount point of a dead share stays on "Loading…" |
 | ST-F03 to ST-F12 | Fixed. ST-F11: the effect described does not happen (Omarchy's own command refuses less than 1 %); Settings now holds the floor itself |
 | ST-A01 to ST-A04, ST-A06 to ST-A12 | Fixed |
 | ST-A05 | By design |
@@ -144,6 +144,7 @@ After the corrections, on the same bench. A run whose result is "tests only" was
 | 26 | Log Out during a copy of 4.4 GB (ST-F01) | windows close, "Files is still working: Copying… When it has finished, this goes on by itself."; the copy ended whole (4,501 MB), then the login screen came by itself | pass |
 | 27 | the only display removed, then put back, with Quick Settings open (ST-V03) | the same processes; menu bar, Dock and the open panel are on the display again | pass |
 | 28 | the keyboard modes of the Dock and the Plateaus (ST-V05) | failed first (below); then Tab, a press elsewhere, Search, Esc, a pointer at rest and 60 s without a key each do what is written | pass |
+| 29 | a share that stops answering while Files shows it (ST-F02) | failed first (below): then select, rename, New Folder, the card, the menu, another folder and back; "This folder is not answering." each time, the interface thread never inside the share (463 looks in 170 s), Try Again once the server is back | pass |
 
 **What only the bench found.** None of these was in the 84 findings; each is corrected, with a test.
 
@@ -159,6 +160,8 @@ After the corrections, on the same bench. A run whose result is "tests only" was
   showed; and an answer that came late made the shell and the extension answer each other without end.
 - **A slow start taken for a hang**: the probe killed a shell that was still loading, then its replacement. A process that works is given 240 s.
 - **The login screen's interface outlived its compositor**, and the next one could not start beside it.
+- **Files froze with a dead share although nobody touched it.** KDE's folder watch looks at each network folder every five seconds, on the thread that draws.
+  Selecting an item (its tags), opening a folder and asking whether it may be written read the disk there too. The tests' stand-in for a share could show none of it.
 - Quickshell reports a small file as written before it is: records that must survive (the crash notice, the marker of the lock) are read again.
 - The lock screen without its padlock; a blink of the desktop as the lock came; "The configuration could not be read" said of a good one; a crash notice
   lost when the shell started slowly; the portal refused by its own start limit; Try Again without effect; logind asked twice a second for a lock

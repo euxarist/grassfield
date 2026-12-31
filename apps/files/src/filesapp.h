@@ -1004,6 +1004,9 @@ private:
     void unhideTag(const QString &tag);
     // Why `url` can't be tagged, "" when it can (`support`: what TagStore found).
     QString tagsReason(const QUrl &url, TagStore::Support support) const;
+    // What the disk says of each local item of `urls`, in their order (a place for the others too); nothing when their folder does not
+    // answer (stability audit ST-F02).
+    std::optional<QList<TagStore::Info>> tagInfos(const QList<QUrl> &urls) const;
     QString schemeReason(const QUrl &url) const;
     void styleMoved(const QUrl &from, const QUrl &to);
     // Every folder pair a job moved, in one call (each pair protected before any is handled); and the registration of the
